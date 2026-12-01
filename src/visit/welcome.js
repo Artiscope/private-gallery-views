@@ -18,7 +18,7 @@ export function renderWelcome({ gallery, staff, viewing, works }, base) {
       </h1>
       <p class="welcome__from">Prepared by ${esc(staff.name)}</p>
       ${viewing.note ? `<p class="welcome__note">${esc(viewing.note)}</p>` : ''}
-      <p class="welcome__meta">${count}, open until ${esc(formatDate(viewing.ends_at))}</p>
+      <p class="welcome__meta">${viewing.exhibition_title ? `${esc(viewing.exhibition_title)}. ` : ''}${count}, open until ${esc(formatDate(viewing.ends_at))}</p>
       <div class="welcome__actions">
         <a class="button" href="${base}/room" data-link>Enter the gallery</a>
         <a class="text-link" href="${base}/list" data-link>View as a list</a>

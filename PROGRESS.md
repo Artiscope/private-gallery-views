@@ -39,10 +39,33 @@
 - Measured on Intel UHD 730: about 12ms a frame at full laptop size,
   3ms at phone size.
 
+### Stage 3: Hanging and the guided tour (approved 1 December 2026)
+- Auto-hang in `src/viewer/hang.js`: tour order round the walls, lead
+  centred on the feature wall, at least 80cm between frames, bigger works
+  on longer walls, side room only when needed. Tested with 4, 10, 17 and
+  20 works (`npm test`).
+- Each work: true size, centre at 150cm, slim frame (or canvas edge),
+  soft wall shadow, additive light pool, brass picture light.
+- Artworks are unlit with tone mapping off; screen pixels checked to match
+  the image files exactly.
+- Guided tour: "Begin the tour", then "Next work", "Previous work",
+  "Look around freely". Waits at each work. Last work offers "Return to
+  the first work". Arrow keys and Escape work too.
+- Free walking: drag to look, select the floor to walk (brass ring on
+  laptops), select a work to walk to it. Routes go round the bench and
+  through the opening; every route checked by `npm test`.
+- Works framed above the controls using a lens shift, so frames stay
+  square on phones.
+- Thumbnails first; large images only for the current and next work.
+- Reduced motion: short fade instead of walking.
+- Optional exhibition title on the viewing (welcome and room).
+- `/view/demo-four` shows a four-work viewing for checking.
+- Measured on Intel UHD 730: about 9ms a frame at laptop size, 4ms at
+  phone size.
+
 ## Next
-Stage 3: hanging and the guided tour. Works at true scale, frames, light
-pools, auto-hang, walk from work to work. Rebalance plaster wall
-brightness once the light pools are in.
+Stage 4: standing at a work. Details panel, look closer, show scale,
+shortlist, email / WhatsApp / request a call. Match /reference/artwork.png.
 
 ## Decisions
 - Contact on the work panel will follow the brief (email, WhatsApp,
@@ -50,6 +73,11 @@ brightness once the light pools are in.
 - No floor plan link for now (it appears in the reference but not the brief).
 - Floor is herringbone (brief) rather than the reference's large boards.
 - Ceiling keeps the two rows of round downlights from the reference.
+- Free walking built in stage 3 alongside the tour.
+- The tour waits at each work until the visitor chooses "Next work".
+- Viewings have an optional exhibition title (`exhibition_title`); add it
+  to the viewings table in stage 6.
+- Gallery name hidden in the room on phones narrower than 420px.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view

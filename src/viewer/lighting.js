@@ -12,13 +12,13 @@ export function addLights(scene) {
   // Warm lamps down the middle of the main room, and one in the side room.
   const lamps = [[0, -2.6], [0, -6.6], [0, -10.4], [ROOM.side.minX + 2.5, -2.7]];
   for (const [x, z] of lamps) {
-    const l = new PointLight('#ffe4c4', 4.5, 0, 2);
+    const l = new PointLight('#ffe4c4', 3.2, 0, 2);
     l.position.set(x, 2.9, z);
     scene.add(l);
   }
 
   // A soft wash on the feature wall, where the lead work will hang.
-  const wash = new SpotLight('#ffd8b8', 60, 0, 0.62, 1, 2);
+  const wash = new SpotLight('#ffd8b8', 38, 0, 0.62, 1, 2);
   wash.position.set(0, 3.8, ROOM.main.minZ + 4.2);
   wash.target.position.set(0, 1.7, ROOM.main.minZ);
   scene.add(wash, wash.target);

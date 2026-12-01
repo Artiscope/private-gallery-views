@@ -7,7 +7,7 @@ import { loadViewing } from './data/index.js';
 import { renderWelcome } from './visit/welcome.js';
 import { renderList } from './visit/list.js';
 import { renderClosed, renderNotFound, renderUnavailable } from './visit/calm.js';
-import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing } from './visit/room.js';
+import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi } from './visit/room.js';
 
 const app = document.getElementById('app');
 const cache = new Map();
@@ -56,6 +56,7 @@ async function enterRoom(data, base) {
     return;
   }
   show(renderRoomUi(data, base));
+  attachTourUi(app, data);
   showRoom();
 }
 

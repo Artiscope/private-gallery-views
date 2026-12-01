@@ -10,7 +10,8 @@
     "demo:art": "node scripts/make-demo-art.mjs",
     "fonts": "node scripts/copy-fonts.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
-    "textures": "node scripts/make-textures.mjs"
+    "textures": "node scripts/make-textures.mjs",
+    "test": "node scripts/test-hang.mjs && node scripts/test-paths.mjs && node scripts/check-contrast.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

@@ -164,6 +164,7 @@ const viewing = {
     staff_id: 'staff-demo',
     token: 'demo',
     collector_name: '[Collector name]',
+    exhibition_title: '[Exhibition title]', // optional, may be null
     note: '[Optional personal note from the salesperson]',
     show_prices: true,
     ends_at: '2026-12-31T23:59:00Z',

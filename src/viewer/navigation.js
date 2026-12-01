@@ -1,0 +1,122 @@
+// Where the visitor may stand, and how to get from one place to another
+// without walking through a wall or the bench.
+import { ROOM } from './layout.js';
+
+export const EYE = 1.64;
+const INSET = 0.45;          // keep this far from walls
+const BENCH_CLEAR = 0.45;    // and this far from the bench
+
+const { main, side, opening, bench } = ROOM;
+const benchBox = {
+  minX: bench.x - bench.length / 2 - BENCH_CLEAR, maxX: bench.x + bench.length / 2 + BENCH_CLEAR,
+  minZ: bench.z - bench.depth / 2 - BENCH_CLEAR, maxZ: bench.z + bench.depth / 2 + BENCH_CLEAR,
+};
+const rooms = [
+  { id: 'main', minX: main.minX + INSET, maxX: main.maxX - INSET, minZ: main.minZ + INSET, maxZ: main.maxZ - INSET },
+  { id: 'side', minX: side.minX + INSET, maxX: side.maxX - INSET, minZ: side.minZ + INSET, maxZ: side.maxZ - INSET },
+  // Through the opening.
+  { id: 'door', minX: side.maxX - INSET, maxX: main.minX + INSET, minZ: opening.minZ + INSET, maxZ: opening.maxZ - INSET },
+];
+const inBox = (b, x, z) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
+
+export const roomOf = (x) => (x < main.minX - 0.1 ? 'side' : 'main');
+
+export function isWalkable(x, z) {
+  return rooms.some((r) => inBox(r, x, z)) && !inBox(benchBox, x, z);
+}
+
+// Nearest place the visitor can actually stand.
+export function nearestWalkable(x, z) {
+  if (isWalkable(x, z)) return [x, z];
+  let best = null;
+  for (const r of rooms.slice(0, 2)) {
+    const cx = Math.min(r.maxX, Math.max(r.minX, x));
+    const cz = Math.min(r.maxZ, Math.max(r.minZ, z));
+    const d = (cx - x) ** 2 + (cz - z) ** 2;
+    if (!best || d < best.d) best = { d, p: [cx, cz] };
+  }
+  let [px, pz] = best.p;
+  if (inBox(benchBox, px, pz)) {
+    // Step out of the bench zone by the shortest way.
+    const pushes = [
+      [benchBox.minX - 0.01 - px, 0], [benchBox.maxX + 0.01 - px, 0],
+      [0, benchBox.minZ - 0.01 - pz], [0, benchBox.maxZ + 0.01 - pz],
+    ].sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    px += pushes[0][0];
+    pz += pushes[0][1];
+  }
+  return [px, pz];
+}
+
+function segmentHitsBox(a, b, box) {
+  // Slab test on the x/z plane.
+  let t0 = 0, t1 = 1;
+  for (const [p, d, lo, hi] of [[a[0], b[0] - a[0], box.minX, box.maxX], [a[1], b[1] - a[1], box.minZ, box.maxZ]]) {
+    if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; }
+    let ta = (lo - p) / d, tb = (hi - p) / d;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+// Way-points from a to b (each [x, z]), going round the bench and through
+// the opening when changing rooms.
+export function planPath(a, b) {
+  const doorZ = (opening.minZ + opening.maxZ) / 2;
+  const doorMain = [main.minX + 0.9, doorZ];
+  const doorSide = [side.maxX - 0.9, doorZ];
+  let points = [a];
+  const ra = roomOf(a[0]);
+  const rb = roomOf(b[0]);
+  if (ra !== rb) points.push(...(ra === 'main' ? [doorMain, doorSide] : [doorSide, doorMain]));
+  points.push(b);
+
+  // Go round the bench where a leg would cross it: try passing one corner,
+  // then two, and keep the shortest route that stays clear.
+  const m = 0.3;
+  const corners = [
+    [benchBox.minX - m, benchBox.minZ - m], [benchBox.maxX + m, benchBox.minZ - m],
+    [benchBox.minX - m, benchBox.maxZ + m], [benchBox.maxX + m, benchBox.maxZ + m],
+  ];
+  const len = (route) => route.reduce((s2, p, i) => (i ? s2 + Math.hypot(p[0] - route[i - 1][0], p[1] - route[i - 1][1]) : 0), 0);
+  const clear = (route) => route.every((p, i) => !i || !segmentHitsBox(route[i - 1], p, benchBox));
+  const out = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const p = out[out.length - 1];
+    const q = points[i];
+    if (segmentHitsBox(p, q, benchBox)) {
+      const options = [];
+      for (const c of corners) options.push([p, c, q]);
+      for (const c1 of corners) for (const c2 of corners) if (c1 !== c2) options.push([p, c1, c2, q]);
+      const best = options.filter(clear).sort((r1, r2) => len(r1) - len(r2))[0];
+      if (best) out.push(...best.slice(1, -1));
+    }
+    out.push(q);
+  }
+  return out;
+}
+
+// Where to stand to see a work comfortably: far enough that it sits well
+// inside the part of the screen not covered by controls, never closer than
+// 1.2m, and inside the room. `insets` are the shares of the screen height
+// covered at the top and bottom.
+export function standPoint(placement, camera, insets = { top: 0, bottom: 0 }) {
+  const vHalf = (camera.fov * Math.PI) / 360;
+  const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+  const avail = Math.max(0.35, 1 - insets.top - insets.bottom);
+  const needH = (placement.height + 0.4) / (avail * 0.9) / 2 / Math.tan(vHalf);
+  const needW = (placement.width + 0.3) / 0.8 / 2 / Math.tan(hHalf);
+  const roomDepth = placement.room === 'side' ? 5 : (placement.wall === 'feature' ? 12 : 8);
+  const d = Math.min(Math.max(1.2, needH, needW), roomDepth - 1.2);
+  const [cx, , cz] = placement.centre;
+  const [nx, , nz] = placement.normal;
+  const [x, z] = nearestWalkable(cx + nx * d, cz + nz * d);
+  const yaw = Math.atan2(nx, nz);
+  const dist = Math.hypot(cx - x, cz - z);
+  // The viewer shifts the lens so the clear band is the centre of view,
+  // so the camera looks straight at the work and frames stay square.
+  const pitch = Math.atan2(placement.centre[1] - EYE, dist);
+  return { x, z, yaw, pitch };
+}

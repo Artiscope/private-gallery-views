@@ -1,17 +1,18 @@
-// The 3D gallery viewer. Self-contained: it is handed the gallery details by
-// the visit screens (which get them from /src/data) and knows nothing about
-// where they came from.
+// The 3D gallery viewer. Self-contained: it is handed the gallery details
+// and works by the visit screens (which get them from /src/data) and knows
+// nothing about where they came from. It talks back only through events.
 //
 // Colour handling:
 //  - Output is sRGB, and every colour we type in (walls, bench, brass) is
 //    treated as sRGB and converted properly before lighting.
-//  - The room uses AgX filmic tone mapping, which keeps the dim, warm mood
-//    without harsh blown-out highlights.
-//  - In stage 3 the artworks will opt out of tone mapping and lighting
-//    (toneMapped false, unlit material), so each picture shows exactly the
-//    colours in its file and the light pool is added around it, not on it.
+//  - The room uses AgX filmic tone mapping for a dim, warm mood without
+//    harsh blown-out highlights.
+//  - The artworks use unlit materials with tone mapping off, so each picture
+//    shows exactly the colours in its file.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, AgXToneMapping, MathUtils,
+  Raycaster, Vector2, Vector3, Mesh, RingGeometry, CircleGeometry, MeshBasicMaterial, AdditiveBlending,
+  CatmullRomCurve3, Group,
 } from 'three';
 import { colours } from '../theme.js';
 import { ROOM } from './layout.js';
@@ -20,6 +21,32 @@ import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
 import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
+import { autoHang } from './hang.js';
+import { buildArtworks } from './artworks.js';
+import { EYE, isWalkable, nearestWalkable, planPath, standPoint } from './navigation.js';
+
+// A gently rounded path through the way-points, walked at an even pace.
+function smoothPath(pts) {
+  let samples = pts.map(([x, z]) => new Vector3(x, EYE, z));
+  if (pts.length > 2) {
+    try {
+      const rounded = new CatmullRomCurve3(samples, false, 'centripetal').getPoints(24 * (pts.length - 1));
+      if (rounded.every((p) => Number.isFinite(p.x) && Number.isFinite(p.z))) samples = rounded;
+    } catch { /* keep the straight legs */ }
+  }
+  const lengths = [0];
+  for (let i = 1; i < samples.length; i++) lengths.push(lengths[i - 1] + samples[i].distanceTo(samples[i - 1]));
+  const total = lengths[lengths.length - 1] || 1;
+  return {
+    at(t, target) {
+      const d = Math.min(1, Math.max(0, t)) * total;
+      let i = 1;
+      while (i < lengths.length - 1 && lengths[i] < d) i++;
+      const span = lengths[i] - lengths[i - 1] || 1;
+      return target.lerpVectors(samples[i - 1], samples[i], Math.min(1, (d - lengths[i - 1]) / span));
+    },
+  };
+}
 
 export function canShow3D() {
   try {
@@ -31,36 +58,45 @@ export function canShow3D() {
 }
 
 const isSmallTouch = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const angleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-// Wide on a laptop, a touch narrower on a tall phone so it does not stretch.
-function fitFov(camera) {
+function fitFov(camera, insets) {
   const targetHorizontal = 74;
   const v = 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(targetHorizontal / 2)) / camera.aspect));
   camera.fov = MathUtils.clamp(v, 48, 88);
   camera.updateProjectionMatrix();
+  // Lens shift (like a tilt-shift camera): moves the centre of view into the
+  // band not covered by controls, without tilting the camera, so walls and
+  // frames stay upright and square.
+  const bandCentre = insets.top + (1 - insets.top - insets.bottom) / 2;
+  camera.projectionMatrix.elements[9] = -(1 - 2 * bandCentre);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
-export async function createViewer({ container, gallery }) {
+export async function createViewer({ container, gallery, works }) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = AgXToneMapping;
-  renderer.toneMappingExposure = 1.0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmallTouch() ? 1.5 : 2));
   renderer.domElement.className = 'viewer-canvas';
-  renderer.domElement.setAttribute('aria-label', 'The gallery room. Drag to look around.');
-  renderer.domElement.setAttribute('role', 'img');
+  renderer.domElement.setAttribute('aria-hidden', 'true');
   container.appendChild(renderer.domElement);
+
+  const fade = document.createElement('div');
+  fade.className = 'viewer-fade';
+  container.appendChild(fade);
 
   const scene = new Scene();
   scene.background = new Color('#0e0a09');
   const reflections = makeEnvironment(renderer);
 
   const textures = await loadSurfaceTextures(renderer);
-  scene.add(buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, textures }));
-  scene.add(buildBench(colours));
+  const roomGroup = buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, textures });
+  const benchGroup = buildBench(colours);
+  scene.add(roomGroup, benchGroup);
   addLights(scene);
-  // Only the polished things (oak floor, brass, velvet sheen) get the
-  // reflection map. Walls stay matt and are lit by the lamps alone.
   scene.traverse((o) => {
     if (o.material?.userData.reflective) {
       o.material.envMap = reflections;
@@ -68,22 +104,164 @@ export async function createViewer({ container, gallery }) {
     }
   });
 
-  const camera = new PerspectiveCamera(60, 1, 0.05, 60);
-  camera.position.set(ROOM.entrance.x, ROOM.entrance.eye, ROOM.entrance.z);
+  // Hang the works.
+  const hang = autoHang(works);
+  const art = buildArtworks(hang.placements, { colours, renderer, reflections });
+  scene.add(art.group);
+  await Promise.all(art.items.map((i) => i.loadThumb().catch(() => {})));
+  const clickTargets = art.items.flatMap((i) => i.targets);
+  const floor = scene.getObjectByName('floor');
+  const solids = [];
+  for (const g of [roomGroup, benchGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
 
-  // Draw only when something changed, to save battery on phones.
+  // Ring that shows where you will stand.
+  const ring = new Group();
+  const ringMat = new MeshBasicMaterial({ color: new Color(colours.brass), transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false });
+  ring.add(new Mesh(new RingGeometry(0.26, 0.3, 48), ringMat));
+  ring.add(new Mesh(new CircleGeometry(0.045, 24), ringMat));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.006;
+  ring.visible = false;
+  scene.add(ring);
+
+  const camera = new PerspectiveCamera(60, 1, 0.05, 60);
+  // Share of the screen covered by controls, set by whoever draws them.
+  let insets = { top: 0, bottom: 0 };
+  camera.position.set(ROOM.entrance.x, EYE, ROOM.entrance.z);
+
   let dirty = true;
   let visible = false;
   const requestRender = () => { dirty = true; };
-  const look = attachLook(camera, renderer.domElement, requestRender);
-  look.set(0, -0.04);
 
+  // ---- State and events ----
+  const listeners = new Set();
+  const state = { mode: 'entrance', index: -1, total: works.length, roomsUsed: hang.roomsUsed };
+  const emit = () => listeners.forEach((fn) => fn({ ...state }));
+  const setState = (patch) => { Object.assign(state, patch); emit(); };
+
+  // ---- Movement ----
+  let walk = null; // { curve, from, to, start, duration, onDone }
+  const look = attachLook(camera, renderer.domElement, {
+    onChange: requestRender,
+    onDragStart: () => {},
+    onTap: (x, y) => tap(x, y),
+    onHover: (x, y) => hover(x, y),
+  });
+  look.set(0, 0);
+
+  function walkTo(x, z, yaw, pitch, onDone) {
+    const from = { x: camera.position.x, z: camera.position.z, ...look.get() };
+    // Drop way-points that sit on top of each other.
+    const pts = [];
+    for (const p of planPath([from.x, from.z], [x, z])) {
+      const last = pts[pts.length - 1];
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
+      if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.05) pts.push(p);
+    }
+    if (pts.length < 2) pts.push([x, z]);
+    const length = pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
+    const turn = Math.abs(angleDiff(from.yaw, yaw));
+    if (reducedMotion() || length < 0.05) {
+      // Short fade instead of movement.
+      fade.classList.add('viewer-fade--on');
+      setTimeout(() => {
+        camera.position.set(x, EYE, z);
+        look.set(yaw, pitch);
+        fade.classList.remove('viewer-fade--on');
+        onDone?.();
+      }, reducedMotion() ? 200 : 0);
+      return;
+    }
+    const curve = smoothPath(pts);
+    // About two seconds, a little longer for long walks or big turns.
+    const duration = Math.max(1.8 + Math.min(length, 12) * 0.08, (turn / (Math.PI / 2)) * 1.4) * 1000;
+    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone };
+  }
+
+  function stepWalk(now) {
+    if (!walk) return;
+    const t = Math.min(1, (now - walk.start) / walk.duration);
+    const e = ease(t);
+    walk.curve.at(e, camera.position);
+    look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * e, walk.from.pitch + (walk.pitch - walk.from.pitch) * e);
+    if (t >= 1) {
+      const done = walk.onDone;
+      walk = null;
+      done?.();
+    }
+  }
+
+  // Keep the large image only for the work in view and its neighbours,
+  // so phones do not run out of memory.
+  function manageImages(index) {
+    const n = works.length;
+    const next = (index + 1) % n;
+    const keep = new Set([index, next, (index - 1 + n) % n]);
+    art.items.forEach((item, i) => {
+      if (i === index || i === next) item.loadLarge().then(requestRender).catch(() => {});
+      else if (!keep.has(i)) item.dropLarge();
+    });
+  }
+
+  function goTo(index) {
+    const i = ((index % works.length) + works.length) % works.length;
+    ring.visible = false;
+    setState({ mode: 'walking', index: i }); // lets the controls update first
+    const s = standPoint(hang.placements[i], camera, insets);
+    walkTo(s.x, s.z, s.yaw, s.pitch, () => {
+      setState({ mode: 'work', index: i });
+      manageImages(i);
+    });
+  }
+
+  // ---- Picking things with the pointer ----
+  const raycaster = new Raycaster();
+  const ndc = new Vector2();
+  function pick(clientX, clientY) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    // First solid thing under the pointer: a work, the floor, or a wall.
+    const hit = raycaster.intersectObjects([...clickTargets, ...solids], false)[0];
+    if (!hit) return null;
+    if (hit.object.userData.workIndex !== undefined) return { work: hit.object.userData.workIndex };
+    if (hit.object === floor) return { floor: [hit.point.x, hit.point.z] };
+    return null;
+  }
+
+  function tap(x, y) {
+    const hit = pick(x, y);
+    if (!hit) return;
+    if (hit.work !== undefined) { goTo(hit.work); return; }
+    const [px, pz] = nearestWalkable(...hit.floor);
+    ring.position.set(px, 0.006, pz);
+    ring.visible = true;
+    const { yaw, pitch } = look.get();
+    setState({ mode: 'walking' });
+    walkTo(px, pz, yaw, Math.max(pitch, -0.1), () => {
+      ring.visible = false;
+      setState({ mode: 'free' });
+    });
+    requestRender();
+  }
+
+  function hover(x, y) {
+    if (walk || x === null) { if (ring.visible && !walk) { ring.visible = false; requestRender(); } return; }
+    const hit = pick(x, y);
+    const overFloor = hit?.floor && isWalkable(...hit.floor);
+    renderer.domElement.style.cursor = hit?.work !== undefined || overFloor ? 'pointer' : '';
+    ring.visible = Boolean(overFloor);
+    if (overFloor) ring.position.set(hit.floor[0], 0.006, hit.floor[1]);
+    requestRender();
+  }
+
+  // ---- Sizing and drawing ----
   const resize = () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    fitFov(camera);
+    fitFov(camera, insets);
     requestRender();
   };
   const ro = new ResizeObserver(resize);
@@ -92,16 +270,30 @@ export async function createViewer({ container, gallery }) {
 
   await renderer.compileAsync(scene, camera);
 
-  renderer.setAnimationLoop(() => {
-    if (!visible || !dirty) return;
+  renderer.setAnimationLoop((now) => {
+    if (!visible) return;
+    if (walk) { stepWalk(now); dirty = true; }
+    if (!dirty) return;
     dirty = false;
     renderer.render(scene, camera);
   });
 
   return {
+    on(fn) { listeners.add(fn); fn({ ...state }); return () => listeners.delete(fn); },
+    get state() { return { ...state }; },
     show() { visible = true; requestRender(); },
     hide() { visible = false; },
-    // For checking speed: draws continuously for a while and counts frames.
+    beginTour() { goTo(0); },
+    next() { goTo(state.index < 0 ? 0 : state.index + 1); },
+    previous() { goTo(state.index <= 0 ? works.length - 1 : state.index - 1); },
+    goTo,
+    setInsets(next) {
+      if (Math.abs(next.top - insets.top) < 0.005 && Math.abs(next.bottom - insets.bottom) < 0.005) return;
+      insets = next;
+      resize();
+    },
+    lookFreely() { if (!walk) setState({ mode: 'free' }); },
+    continueTour() { goTo(state.index < 0 ? 0 : state.index); },
     async measureFps(seconds = 3) {
       let frames = 0;
       const start = performance.now();
@@ -115,13 +307,14 @@ export async function createViewer({ container, gallery }) {
       });
       return Math.round((frames / (performance.now() - start)) * 1000);
     },
-    debug: import.meta.env.DEV ? { scene, camera, renderer, requestRender } : undefined,
+    debug: import.meta.env.DEV ? { scene, camera, renderer, requestRender, hang, art, look } : undefined,
     dispose() {
       renderer.setAnimationLoop(null);
       ro.disconnect();
       look.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      fade.remove();
     },
   };
 }
