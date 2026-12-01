@@ -1,0 +1,501 @@
+{
+  "gallery": {
+    "id": "gallery-demo",
+    "name": "[Gallery name]",
+    "logo": null,
+    "accent_colour": "#c9a35c",
+    "feature_wall_colour": "#3a1f2b",
+    "privacy_notice_url": "[PRIVACY NOTICE URL]"
+  },
+  "staff": {
+    "id": "staff-demo",
+    "gallery_id": "gallery-demo",
+    "name": "[Salesperson name]",
+    "email": "[salesperson email]",
+    "phone": "[salesperson phone]",
+    "whatsapp": "[salesperson WhatsApp number]"
+  },
+  "viewing": {
+    "id": "viewing-demo",
+    "gallery_id": "gallery-demo",
+    "staff_id": "staff-demo",
+    "token": "demo",
+    "collector_name": "[Collector name]",
+    "note": "[Optional personal note from the salesperson]",
+    "show_prices": true,
+    "ends_at": "2026-12-31T23:59:00Z",
+    "closed_at": null,
+    "created_at": "2026-12-01T09:00:00Z"
+  },
+  "works": [
+    {
+      "id": "work-01",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 1]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 180,
+      "height_cm": 120,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-01-thumb.jpg",
+        "large": "/demo/works/work-01-large.jpg",
+        "detail": "/demo/works/work-01-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-02",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 2]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 120,
+      "height_cm": 135,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-02-thumb.jpg",
+        "large": "/demo/works/work-02-large.jpg",
+        "detail": "/demo/works/work-02-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-03",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 3]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 60,
+      "height_cm": 80,
+      "framed": true,
+      "frame_colour": "#2b1d14",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-03-thumb.jpg",
+        "large": "/demo/works/work-03-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-04",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 4]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 40,
+      "height_cm": 50,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-04-thumb.jpg",
+        "large": "/demo/works/work-04-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-05",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 5]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 100,
+      "height_cm": 140,
+      "framed": false,
+      "frame_colour": null,
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-05-thumb.jpg",
+        "large": "/demo/works/work-05-large.jpg",
+        "detail": "/demo/works/work-05-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-06",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 6]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 150,
+      "height_cm": 100,
+      "framed": true,
+      "frame_colour": "#2b1d14",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-06-thumb.jpg",
+        "large": "/demo/works/work-06-large.jpg",
+        "detail": "/demo/works/work-06-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-07",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 7]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 80,
+      "height_cm": 80,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-07-thumb.jpg",
+        "large": "/demo/works/work-07-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-08",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 8]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 50,
+      "height_cm": 70,
+      "framed": true,
+      "frame_colour": "#2b1d14",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-08-thumb.jpg",
+        "large": "/demo/works/work-08-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-09",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 9]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 140,
+      "height_cm": 180,
+      "framed": false,
+      "frame_colour": null,
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-09-thumb.jpg",
+        "large": "/demo/works/work-09-large.jpg",
+        "detail": "/demo/works/work-09-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-10",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 10]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 70,
+      "height_cm": 50,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-10-thumb.jpg",
+        "large": "/demo/works/work-10-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-11",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 11]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 90,
+      "height_cm": 120,
+      "framed": true,
+      "frame_colour": "#2b1d14",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-11-thumb.jpg",
+        "large": "/demo/works/work-11-large.jpg",
+        "detail": "/demo/works/work-11-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-12",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 12]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 45,
+      "height_cm": 60,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-12-thumb.jpg",
+        "large": "/demo/works/work-12-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-13",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 13]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 160,
+      "height_cm": 110,
+      "framed": false,
+      "frame_colour": null,
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-13-thumb.jpg",
+        "large": "/demo/works/work-13-large.jpg",
+        "detail": "/demo/works/work-13-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-14",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 14]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 110,
+      "height_cm": 110,
+      "framed": true,
+      "frame_colour": "#2b1d14",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-14-thumb.jpg",
+        "large": "/demo/works/work-14-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-15",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 15]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 60,
+      "height_cm": 40,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-15-thumb.jpg",
+        "large": "/demo/works/work-15-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-16",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 16]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 75,
+      "height_cm": 100,
+      "framed": true,
+      "frame_colour": "#2b1d14",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-16-thumb.jpg",
+        "large": "/demo/works/work-16-large.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    },
+    {
+      "id": "work-17",
+      "gallery_id": "gallery-demo",
+      "title": "[Artwork title 17]",
+      "artist": "[Artist name]",
+      "year": "[Year]",
+      "medium": "[Medium]",
+      "width_cm": 130,
+      "height_cm": 90,
+      "framed": true,
+      "frame_colour": "#16110f",
+      "price": "[Price]",
+      "url": null,
+      "images": {
+        "thumb": "/demo/works/work-17-thumb.jpg",
+        "large": "/demo/works/work-17-large.jpg",
+        "detail": "/demo/works/work-17-detail.jpg"
+      },
+      "source": "manual",
+      "external_id": null,
+      "archived": false
+    }
+  ],
+  "viewing_works": [
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-01",
+      "position": 1,
+      "is_lead": true
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-02",
+      "position": 2,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-03",
+      "position": 3,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-04",
+      "position": 4,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-05",
+      "position": 5,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-06",
+      "position": 6,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-07",
+      "position": 7,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-08",
+      "position": 8,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-09",
+      "position": 9,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-10",
+      "position": 10,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-11",
+      "position": 11,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-12",
+      "position": 12,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-13",
+      "position": 13,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-14",
+      "position": 14,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-15",
+      "position": 15,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-16",
+      "position": 16,
+      "is_lead": false
+    },
+    {
+      "viewing_id": "viewing-demo",
+      "work_id": "work-17",
+      "position": 17,
+      "is_lead": false
+    }
+  ]
+}

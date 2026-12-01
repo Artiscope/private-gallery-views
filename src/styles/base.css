@@ -1,0 +1,59 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.08; margin: 0; letter-spacing: 0.005em; }
+p { margin: 0; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; border-radius: 2px; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Words, not icons. */
+.eyebrow {
+  font-family: var(--sans); font-weight: 600; font-size: 0.78rem;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass);
+}
+.gallery-name {
+  font-family: var(--serif); font-weight: 500; font-size: 1.6rem;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text);
+  text-decoration: none;
+}
+a.gallery-name { display: inline-flex; align-items: center; min-height: var(--touch); }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 0 2.25rem;
+  background: var(--brass); color: var(--panel);
+  font: 600 1rem/1 var(--sans); letter-spacing: 0.04em;
+  border: 0; border-radius: 2px; cursor: pointer; text-decoration: none;
+  transition: background-color 160ms ease;
+}
+.button:hover { background: #d4b06c; }
+
+.text-link {
+  display: inline-flex; align-items: center; min-height: var(--touch);
+  font: 600 1rem/1.2 var(--sans); color: var(--text); letter-spacing: 0.02em;
+  text-decoration: underline; text-decoration-color: rgba(201, 163, 92, 0.55);
+  text-decoration-thickness: 1px; text-underline-offset: 0.35em;
+  cursor: pointer; background: none; border: 0; padding: 0;
+}
+.text-link:hover { text-decoration-color: var(--brass); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

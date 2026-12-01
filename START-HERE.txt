@@ -1,0 +1,15 @@
+VIRTUAL GALLERY: HOW TO START
+
+1. Keep CLAUDE.md and BRIEF.md together in this folder.
+
+2. In the "reference" folder, save screenshots of the two sample
+   views from the design canvas, named:
+     entrance.png   (the room from the entrance)
+     artwork.png    (standing at a work, with the details panel)
+
+3. Open Claude Code in this folder and paste this as your first
+   message:
+
+Read CLAUDE.md and BRIEF.md, and look at the two images in
+/reference. Then tell me in plain language what you will build in
+stage 1 and wait for my go ahead.

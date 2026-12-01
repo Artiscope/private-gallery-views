@@ -1,0 +1,60 @@
+import './styles/fonts.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/visit.css';
+
+import { loadViewing } from './data/index.js';
+import { renderWelcome } from './visit/welcome.js';
+import { renderList } from './visit/list.js';
+import { renderClosed, renderNotFound, renderUnavailable, renderRoomComing } from './visit/calm.js';
+
+const app = document.getElementById('app');
+const cache = new Map();
+
+// Addresses: /view/<token>, /view/<token>/list, /view/<token>/room
+function parse(pathname) {
+  const m = pathname.match(/^\/view\/([A-Za-z0-9_-]+)(?:\/(list|room))?\/?$/);
+  return m ? { token: m[1], page: m[2] ?? 'welcome' } : null;
+}
+
+async function render() {
+  if (location.pathname === '/' || location.pathname === '') {
+    history.replaceState(null, '', '/view/demo'); // the demo viewing, until stage 6
+  }
+  const route = parse(location.pathname);
+  if (!route) { show(renderNotFound()); return; }
+
+  if (!cache.has(route.token)) cache.set(route.token, loadViewing(route.token));
+  const data = await cache.get(route.token);
+  if (data.status === 'unavailable') cache.delete(route.token);
+
+  const base = `/view/${route.token}`;
+  if (data.status === 'not-found') show(renderNotFound());
+  else if (data.status === 'unavailable') show(renderUnavailable());
+  else if (data.status === 'closed') show(renderClosed(data));
+  else if (route.page === 'list') show(renderList(data, base));
+  else if (route.page === 'room') show(renderRoomComing(data, base));
+  else show(renderWelcome(data, base));
+}
+
+let first = true;
+function show(html) {
+  app.innerHTML = html;
+  window.scrollTo(0, 0);
+  // After the first screen, move focus to the new heading so screen readers announce it.
+  if (!first) app.querySelector('h1')?.focus({ preventScroll: true });
+  first = false;
+}
+
+document.addEventListener('click', (e) => {
+  const retry = e.target.closest('[data-action="retry"]');
+  if (retry) { render(); return; }
+  const link = e.target.closest('a[data-link]');
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  e.preventDefault();
+  if (link.getAttribute('href') !== location.pathname) history.pushState(null, '', link.getAttribute('href'));
+  render();
+});
+window.addEventListener('popstate', render);
+
+render();

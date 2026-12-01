@@ -1,0 +1,17 @@
+/* House colours. Keep in step with src/theme.js. */
+:root {
+  --plaster: #e9dfcd;
+  --feature-wall: #3a1f2b;
+  --oak: #2a1b12;
+  --brass: #c9a35c;
+  --velvet: #27483f;
+  --panel: #1b1317;
+  --text: #efe6d6;
+  --quiet: #b3a895;
+
+  --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Mulish', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --touch: 44px;
+}

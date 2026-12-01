@@ -1,0 +1,113 @@
+/* ---------- Welcome ---------- */
+.welcome {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(1.5rem, 4vw, 3.25rem) var(--gutter);
+  gap: 2.5rem;
+}
+.welcome__body { align-self: center; max-width: 38rem; }
+.welcome__body .eyebrow { margin-bottom: 1.75rem; }
+.welcome__title { font-size: clamp(2.7rem, 6.4vw, 5.25rem); }
+.welcome__title span { display: block; }
+.welcome__from { margin-top: 1.25rem; color: var(--quiet); font-size: 1.1rem; }
+.welcome__note {
+  margin-top: 2.25rem; max-width: 30rem;
+  font-family: var(--serif); font-style: italic; font-size: 1.45rem; line-height: 1.4; color: var(--text);
+}
+.welcome__meta { margin-top: 2.25rem; color: var(--quiet); font-size: 0.95rem; }
+.welcome__actions {
+  margin-top: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 2.25rem;
+}
+.welcome__privacy { color: var(--quiet); font-size: 0.85rem; max-width: 42rem; }
+.welcome__privacy a { color: var(--text); text-underline-offset: 0.3em; text-decoration-color: rgba(201, 163, 92, 0.55); }
+
+/* The lead work, hung on the feature wall, wide screens only. */
+.welcome__wall { display: none; }
+
+@media (min-width: 960px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+    column-gap: clamp(3rem, 6vw, 7rem);
+    padding-right: 0; padding-top: 0; padding-bottom: 0;
+  }
+  .welcome > header { grid-column: 1; padding-top: clamp(1.5rem, 4vw, 3.25rem); }
+  .welcome__body { grid-column: 1; }
+  .welcome > footer { grid-column: 1; padding-bottom: clamp(1.5rem, 4vw, 3.25rem); }
+  .welcome__wall {
+    display: flex; grid-column: 2; grid-row: 1 / span 3;
+    background: var(--feature-wall);
+    align-items: center; justify-content: center; flex-direction: column;
+    padding: 4rem 3rem;
+  }
+  .welcome__lamp { width: 30%; height: 6px; background: var(--brass); border-radius: 1px; margin-bottom: 1.75rem; }
+  .welcome__lead { width: min(86%, 40rem); }
+  .welcome__lead-caption { margin-top: 2rem; color: var(--quiet); font-size: 0.9rem; text-align: center; }
+}
+
+/* ---------- Shared top bar ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap;
+  padding: clamp(1.25rem, 3vw, 2.5rem) var(--gutter);
+}
+
+/* ---------- Framed artwork ---------- */
+.artwork { display: block; width: 100%; height: auto; }
+.artwork--framed { border: solid var(--frame, #16110f); border-width: var(--frame-width, 8px); }
+
+/* ---------- List view ---------- */
+.list-intro { padding: clamp(1.5rem, 5vw, 4rem) var(--gutter) 0; max-width: 60rem; }
+.list-intro h1 { font-size: clamp(2.6rem, 5.5vw, 4.25rem); }
+.list-intro p { margin-top: 1rem; color: var(--quiet); font-size: 1.05rem; }
+
+.works {
+  list-style: none; margin: 0;
+  padding: clamp(2.5rem, 6vw, 5rem) var(--gutter);
+  display: grid; gap: clamp(3.5rem, 6vw, 5.5rem) clamp(2rem, 4vw, 4rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 700px) { .works { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .works { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.work__wall {
+  background: var(--plaster);
+  aspect-ratio: 5 / 4;
+  display: flex; align-items: center; justify-content: center;
+  padding: 11%;
+}
+.work__wall .artwork { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.work__text { margin-top: 1.75rem; }
+.work__text .eyebrow { margin-bottom: 0.85rem; }
+.work__title { font-size: 2rem; }
+.work__byline { margin-top: 0.4rem; color: var(--quiet); font-size: 1.05rem; }
+
+.details { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.55rem 1.25rem; margin: 1.5rem 0 0; font-size: 0.95rem; }
+.details dt { color: var(--quiet); }
+.details dd { margin: 0; color: var(--text); }
+
+.list-end {
+  padding: 1rem var(--gutter) clamp(4rem, 8vw, 7rem);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem;
+}
+.list-end h2 { font-size: clamp(2rem, 4vw, 2.75rem); }
+.list-end p { color: var(--quiet); max-width: 34rem; }
+
+/* ---------- Calm pages (closed, not found, room coming) ---------- */
+.calm {
+  min-height: 100svh; display: grid; grid-template-rows: auto 1fr;
+  background: var(--feature-wall);
+}
+.calm__body { align-self: center; padding: 2rem var(--gutter) 5rem; max-width: 40rem; }
+.calm__body h1 { font-size: clamp(2.4rem, 5.5vw, 3.75rem); }
+.calm__body p { margin-top: 1.25rem; color: var(--quiet); font-size: 1.1rem; max-width: 32rem; }
+.calm__actions { margin-top: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 2.25rem; }
+
+.loading { min-height: 100svh; display: grid; place-items: center; color: var(--quiet); font-family: var(--serif); font-size: 1.5rem; }
+
+/* Phone tidy-ups */
+@media (max-width: 599px) {
+  .gallery-name { font-size: 1.3rem; }
+  .topbar { row-gap: 0.25rem; }
+  .welcome { gap: 2rem; }
+}
