@@ -1,7 +1,7 @@
 import { esc, framedImage } from './html.js';
 import { formatSize, formatFramed } from '../data/index.js';
 
-export function renderList({ gallery, staff, viewing, works }, base) {
+export function renderList({ gallery, staff, viewing, works }, base, { no3d = false } = {}) {
   document.title = `The works, a private view for ${viewing.collector_name}`;
   const total = works.length;
 
@@ -30,12 +30,13 @@ export function renderList({ gallery, staff, viewing, works }, base) {
   </header>
   <section class="list-intro">
     <h1 tabindex="-1">The works</h1>
+    ${no3d ? '<p class="list-intro__notice">This device cannot show the gallery room, so here is every work as a list.</p>' : ''}
     <p>${total} ${total === 1 ? 'work' : 'works'} chosen for ${esc(viewing.collector_name)} by ${esc(staff.name)}.</p>
   </section>
   <ol class="works">${items}</ol>
-  <section class="list-end">
+  ${no3d ? '' : `<section class="list-end">
     <h2>See them on the wall</h2>
     <p>Walk through the gallery and stand in front of each work at its true size.</p>
     <a class="button" href="${base}/room" data-link>Enter the gallery</a>
-  </section>`;
+  </section>`}`;
 }

@@ -6,7 +6,8 @@ import './styles/visit.css';
 import { loadViewing } from './data/index.js';
 import { renderWelcome } from './visit/welcome.js';
 import { renderList } from './visit/list.js';
-import { renderClosed, renderNotFound, renderUnavailable, renderRoomComing } from './visit/calm.js';
+import { renderClosed, renderNotFound, renderUnavailable } from './visit/calm.js';
+import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing } from './visit/room.js';
 
 const app = document.getElementById('app');
 const cache = new Map();
@@ -29,12 +30,33 @@ async function render() {
   if (data.status === 'unavailable') cache.delete(route.token);
 
   const base = `/view/${route.token}`;
+  if (route.page !== 'room') hideRoom();
   if (data.status === 'not-found') show(renderNotFound());
   else if (data.status === 'unavailable') show(renderUnavailable());
   else if (data.status === 'closed') show(renderClosed(data));
-  else if (route.page === 'list') show(renderList(data, base));
-  else if (route.page === 'room') show(renderRoomComing(data, base));
-  else show(renderWelcome(data, base));
+  else if (route.page === 'list') show(renderList(data, base, { no3d: history.state?.no3d }));
+  else if (route.page === 'room') await enterRoom(data, base);
+  else {
+    show(renderWelcome(data, base));
+    prepareRoom(data); // build the room quietly behind the welcome
+  }
+}
+
+async function enterRoom(data, base) {
+  const pending = prepareRoom(data);
+  let settled = false;
+  pending.then(() => { settled = true; });
+  await Promise.resolve();
+  if (!settled) show(renderRoomPreparing(data));
+  const viewer = await pending;
+  if (!location.pathname.endsWith('/room')) return; // visitor left while it loaded
+  if (!viewer) {
+    history.replaceState({ no3d: true }, '', `${base}/list`);
+    show(renderList(data, base, { no3d: true }));
+    return;
+  }
+  show(renderRoomUi(data, base));
+  showRoom();
 }
 
 let first = true;

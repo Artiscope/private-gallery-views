@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "demo:art": "node scripts/make-demo-art.mjs",
     "fonts": "node scripts/copy-fonts.mjs",
-    "check:contrast": "node scripts/check-contrast.mjs"
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "textures": "node scripts/make-textures.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

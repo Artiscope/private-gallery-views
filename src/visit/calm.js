@@ -32,15 +32,3 @@ export function renderUnavailable() {
     <p>This is usually a weak connection. Please try again in a moment.</p>
     <div class="calm__actions"><button class="button" type="button" data-action="retry">Try again</button></div>`);
 }
-
-// Temporary page until the 3D room exists (stage 2).
-export function renderRoomComing({ gallery }, base) {
-  document.title = 'The gallery room is being prepared';
-  return shell(gallery, `
-    <h1 tabindex="-1">The gallery room is being prepared.</h1>
-    <p>The walk-through room arrives in the next stage of the build. Until then, every work is here as a list.</p>
-    <div class="calm__actions">
-      <a class="button" href="${base}/list" data-link>View as a list</a>
-      <a class="text-link" href="${base}" data-link>Return to the welcome</a>
-    </div>`);
-}
