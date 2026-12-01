@@ -1,9 +1,12 @@
 import { esc, framedImage } from './html.js';
-import { formatSize, formatFramed } from '../data/index.js';
+import { getShortlist } from '../data/index.js';
+import { detailsList, keepButton, enquireBlock } from './work-bits.js';
+import { shortlistCountText } from './actions.js';
 
 export function renderList({ gallery, staff, viewing, works }, base, { no3d = false } = {}) {
   document.title = `The works, a private view for ${viewing.collector_name}`;
   const total = works.length;
+  const kept = new Set(getShortlist(viewing.token));
 
   const items = works.map((w, i) => `
     <li class="work">
@@ -14,19 +17,21 @@ export function renderList({ gallery, staff, viewing, works }, base, { no3d = fa
         <p class="eyebrow">Work ${i + 1} of ${total}</p>
         <h2 class="work__title">${esc(w.title)}</h2>
         <p class="work__byline">${esc(w.artist)}, ${esc(w.year)}</p>
-        <dl class="details">
-          <dt>Medium</dt><dd>${esc(w.medium)}</dd>
-          <dt>Size</dt><dd>${esc(formatSize(w))}</dd>
-          <dt>Framed</dt><dd>${esc(formatFramed(w))}</dd>
-          ${viewing.show_prices ? `<dt>Price</dt><dd>${esc(w.price)}</dd>` : ''}
-        </dl>
+        ${detailsList(w, viewing)}
+        <div class="work__actions">
+          ${enquireBlock(staff, w)}
+          ${keepButton(w, kept.has(w.id))}
+        </div>
       </div>
     </li>`).join('');
 
   return `
   <header class="topbar">
     <a class="gallery-name" href="${base}" data-link>${esc(gallery.name)}</a>
-    <a class="text-link" href="${base}" data-link>Return to the welcome</a>
+    <div class="topbar__right">
+      <a class="text-link" href="${base}/shortlist" data-link data-shortlist-link ${kept.size ? '' : 'hidden'}>${shortlistCountText(kept.size)}</a>
+      <a class="text-link" href="${base}" data-link>Return to the welcome</a>
+    </div>
   </header>
   <section class="list-intro">
     <h1 tabindex="-1">The works</h1>

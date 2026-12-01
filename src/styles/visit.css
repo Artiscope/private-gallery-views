@@ -167,3 +167,112 @@
   .room-ui .topbar .gallery-name { display: none; }
   .room-ui .topbar { justify-content: flex-end; }
 }
+
+/* ================= Stage 4: standing at a work ================= */
+.room-ui [hidden] { display: none !important; }
+.topbar__right { display: flex; align-items: center; gap: 0.75rem 1.5rem; margin-left: auto; }
+.room-ui .topbar button.room-chip { font-size: 1rem; }
+
+/* The details panel: right-hand side on wide screens, as in the reference. */
+.work-panel {
+  pointer-events: auto;
+  position: absolute; right: var(--gutter); top: clamp(5.5rem, 12vh, 7rem);
+  width: min(27rem, 34vw); max-height: calc(100% - clamp(5.5rem, 12vh, 7rem) - 2rem);
+  scrollbar-width: thin; scrollbar-color: #4a3a42 transparent;
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel); border-radius: 2px;
+  padding: clamp(1.75rem, 3vw, 2.75rem);
+  display: flex; flex-direction: column;
+}
+.work-panel__body .eyebrow { margin-bottom: 1.4rem; }
+.work-panel__title { font-size: clamp(2.1rem, 3.1vw, 2.9rem); line-height: 1.05; }
+.work-panel__byline { margin-top: 0.6rem; color: var(--quiet); font-size: 1.1rem; }
+.work-panel .details { margin-top: 1.9rem; grid-template-columns: 1fr 1.15fr; row-gap: 0.75rem; }
+.work-panel .enquire { margin-top: 2rem; }
+.work-panel__tools { display: flex; flex-wrap: wrap; gap: 0.25rem 1.6rem; margin-top: 1.25rem; }
+.work-panel__nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
+
+.button--full { width: 100%; }
+
+/* Enquiry choices: three calm, equal options under the brass button. */
+.enquire__options { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+.contact-option {
+  display: flex; align-items: center; min-height: 48px; padding: 0 1.1rem;
+  background: #2a1f25; color: var(--text); border: 0; border-radius: 2px;
+  font: 600 0.98rem/1.2 var(--sans); letter-spacing: 0.02em; text-decoration: none; cursor: pointer; text-align: left;
+}
+.contact-option:hover { background: #34272e; }
+
+/* Looking closer: a slim bar, so the work fills the screen. */
+.closer-bar {
+  pointer-events: auto; background: var(--panel); border-radius: 2px;
+  margin: 0 var(--gutter) clamp(1.25rem, 3vw, 2.25rem); padding: 1rem 1.25rem 1rem 1.5rem;
+  display: flex; align-items: center; gap: 1rem 2rem; flex-wrap: wrap; align-self: flex-start; max-width: 40rem;
+}
+.closer-bar__title { font-family: var(--serif); font-size: 1.35rem; }
+
+.true-size-note {
+  position: absolute; left: var(--gutter); right: calc(min(27rem, 34vw) + var(--gutter) * 2);
+  bottom: 1.75rem; text-align: center; color: var(--text); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.02em;
+}
+
+@media (max-width: 899px) {
+  .work-panel {
+    left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 56vh;
+    padding: 1.25rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+  .work-panel__body { display: flex; flex-direction: column; }
+  .work-panel__body .eyebrow { margin-bottom: 0.5rem; }
+  .work-panel__title { font-size: 1.75rem; }
+  .work-panel__byline { margin-top: 0.25rem; font-size: 1rem; }
+  .work-panel .enquire { margin-top: 1rem; }
+  .work-panel__tools { gap: 0 1.25rem; margin-top: 0.5rem; }
+  .work-panel .details { order: 5; margin-top: 1rem; font-size: 0.92rem; row-gap: 0.35rem; }
+  .work-panel__nav { margin-top: 0.75rem; }
+  .true-size-note { display: none; }
+  .closer-bar { margin: 0; max-width: none; align-self: stretch; border-radius: 0; padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
+}
+
+/* Request a call */
+.call-dialog {
+  border: 0; padding: 0; border-radius: 2px; background: var(--panel); color: var(--text);
+  width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem);
+}
+.call-dialog::backdrop { background: rgba(14, 10, 9, 0.78); }
+.call-dialog__form, .call-dialog__done { padding: clamp(1.5rem, 4vw, 2.5rem); }
+.call-dialog__title { font-size: 2rem; }
+.call-dialog__about { margin-top: 0.5rem; color: var(--quiet); }
+.call-dialog__done p { margin-top: 0.75rem; color: var(--quiet); font-size: 1.1rem; }
+.call-dialog__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 2rem; }
+.field { display: block; border: 0; margin: 1.75rem 0 0; padding: 0; }
+.field__label { display: block; font-weight: 600; margin-bottom: 0.6rem; padding: 0; }
+.field__input {
+  width: 100%; min-height: 52px; padding: 0 1rem; border: 0; border-radius: 2px;
+  background: #2f2329; color: var(--text); font: 400 1.1rem var(--sans);
+}
+.field__input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.field__input[aria-invalid="true"] { outline: 2px solid #d98b6a; }
+.field__error { display: block; margin-top: 0.5rem; color: #f0b49a; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.choice {
+  display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0 1.1rem;
+  background: #2a1f25; border-radius: 2px; cursor: pointer; font-weight: 600;
+}
+.choice:has(input:checked) { background: var(--brass); color: var(--panel); }
+.choice input { width: 1.1rem; height: 1.1rem; accent-color: var(--panel); margin: 0; }
+.choice:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 3px; }
+
+/* List view additions */
+.work__actions { margin-top: 1.5rem; display: grid; gap: 0.5rem; max-width: 24rem; }
+
+/* Shortlist page */
+.kept-list { list-style: none; margin: 0; padding: clamp(2rem, 5vw, 4rem) var(--gutter) clamp(4rem, 8vw, 7rem); display: grid; gap: clamp(2.5rem, 5vw, 3.5rem); max-width: 60rem; }
+.kept { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 1.5rem 2rem; align-items: center; }
+.kept__image { background: var(--plaster); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14%; }
+.kept__image .artwork { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.kept__title { font-size: 1.8rem; }
+.kept__byline { margin-top: 0.3rem; color: var(--quiet); }
+.kept__meta { margin-top: 0.3rem; color: var(--text); }
+.kept .text-link { margin-top: 0.5rem; }
+@media (max-width: 599px) { .kept { grid-template-columns: 6.5rem 1fr; gap: 1rem 1.25rem; } .kept__title { font-size: 1.45rem; } }

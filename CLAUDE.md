@@ -30,9 +30,9 @@
 - Touch targets at least 44px. Text contrast at least 4.5 to 1.
 
 ## Colours
-- Plaster wall      #e9dfcd
+- Plaster wall      #f4f2ee (gallery white; was #e9dfcd)
 - Feature wall      #3a1f2b (deep aubergine)
-- Oak floor         #2a1b12
+- Oak floor         #b4895c (natural oak; was #2a1b12)
 - Brass             #c9a35c
 - Bench velvet      #27483f
 - UI panel          #1b1317

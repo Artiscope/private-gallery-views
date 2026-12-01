@@ -63,9 +63,36 @@
 - Measured on Intel UHD 730: about 9ms a frame at laptop size, 4ms at
   phone size.
 
+### Stage 4: Standing at a work (approved 1 December 2026)
+- Details panel at each work (right on laptops, bottom on phones), laid
+  out like /reference/artwork.png: position, title, artist and year,
+  medium, size, framed, price (if shown), "Previous work", "Next work",
+  "Step back to the room", and "Shown at true size, hung at eye level".
+- "Enquire about this work" reveals "Email [Name]", "WhatsApp [Name]" and
+  "Request a call". Email and WhatsApp open the visitor's own app with the
+  message written; nothing is sent automatically.
+- Request a call: phone number and morning / afternoon / evening. Saved
+  on the visitor's device only until stage 6 (`src/data/local-store.js`).
+- Look closer (75cm from the surface, sharpest image), Step back from the
+  work. Escape steps back one level.
+- Show scale: faint 175cm figure beside the work; camera steps back so
+  both fit.
+- Shortlist: "Keep this work", "My shortlist (n)" link, shortlist page
+  with "Send my shortlist to [Name]" (opens email for now).
+- List view also has Enquire and Keep this work.
+- Premium details: recessed floor shadow gap with contact shading,
+  bronze downlight trims with ceiling halos, light fan from each picture
+  lamp, warm floor sheen, wider feature wall wash.
+- Colours changed at owner's request: walls gallery white #f4f2ee, floor
+  natural oak #b4895c (CLAUDE.md updated). Room light made cleaner and a
+  little brighter so the walls read white.
+- Measured on Intel UHD 730: about 8.5ms a frame at laptop size, 3.4ms at
+  phone size.
+
 ## Next
-Stage 4: standing at a work. Details panel, look closer, show scale,
-shortlist, email / WhatsApp / request a call. Match /reference/artwork.png.
+Stage 5: phone pass. Touch, speed, loading screen ("Hanging the works,
+9 of 17", no spinner), fallbacks, reduced motion. Then the checkpoint to
+show the sales team.
 
 ## Decisions
 - Contact on the work panel will follow the brief (email, WhatsApp,
@@ -78,6 +105,12 @@ shortlist, email / WhatsApp / request a call. Match /reference/artwork.png.
 - Viewings have an optional exhibition title (`exhibition_title`); add it
   to the viewings table in stage 6.
 - Gallery name hidden in the room on phones narrower than 420px.
+- One "Enquire about this work" button reveals the three contact choices.
+- Scale figure is 175cm. Message wording as drafted in stage 4 (in
+  `src/visit/contact.js`).
+- Keep and Enquire added to the list view.
+- Walls white (#f4f2ee) and natural oak floor (#b4895c); feature wall
+  stays aubergine.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view
@@ -88,5 +121,7 @@ shortlist, email / WhatsApp / request a call. Match /reference/artwork.png.
 - Mistyped-link page has no button. A gallery-wide contact address could
   be added there.
 - Test on a real phone before the stage 5 checkpoint.
+- A test email address and WhatsApp number, to try those buttons for real.
+- Whether the feature wall should also be white.
 - Real privacy notice URL, and how long to keep activity (brief says
   [12 months, to confirm]).

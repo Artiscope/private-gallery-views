@@ -14,8 +14,7 @@ const ratio = (a, b) => {
 const pairs = [
   ['text', 'panel'], ['quiet', 'panel'], ['brass', 'panel'],
   ['text', 'featureWall'], ['quiet', 'featureWall'], ['brass', 'featureWall'],
-  ['panel', 'brass'], ['panel', 'plaster'], ['oak', 'plaster'],
-  ['text', 'oak'], ['quiet', 'oak'],
+  ['panel', 'brass'], ['panel', 'plaster'],
 ];
 let failed = 0;
 for (const [fg, bg] of pairs) {

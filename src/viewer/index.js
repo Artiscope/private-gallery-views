@@ -23,7 +23,8 @@ import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
 import { autoHang } from './hang.js';
 import { buildArtworks } from './artworks.js';
-import { EYE, isWalkable, nearestWalkable, planPath, standPoint } from './navigation.js';
+import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, stepBackPoint } from './navigation.js';
+import { buildScaleFigure, placeFigure } from './scale-figure.js';
 
 // A gently rounded path through the way-points, walked at an even pace.
 function smoothPath(pts) {
@@ -72,6 +73,9 @@ function fitFov(camera, insets) {
   // frames stay upright and square.
   const bandCentre = insets.top + (1 - insets.top - insets.bottom) / 2;
   camera.projectionMatrix.elements[9] = -(1 - 2 * bandCentre);
+  const left = insets.left || 0, right = insets.right || 0;
+  const bandCentreX = left + (1 - left - right) / 2;          // share from the left
+  camera.projectionMatrix.elements[8] = -(2 * bandCentreX - 1);
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
@@ -79,6 +83,7 @@ export async function createViewer({ container, gallery, works }) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = AgXToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmallTouch() ? 1.5 : 2));
   renderer.domElement.className = 'viewer-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -114,6 +119,9 @@ export async function createViewer({ container, gallery, works }) {
   const solids = [];
   for (const g of [roomGroup, benchGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
 
+  const figure = buildScaleFigure();
+  scene.add(figure);
+
   // Ring that shows where you will stand.
   const ring = new Group();
   const ringMat = new MeshBasicMaterial({ color: new Color(colours.brass), transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false });
@@ -126,7 +134,7 @@ export async function createViewer({ container, gallery, works }) {
 
   const camera = new PerspectiveCamera(60, 1, 0.05, 60);
   // Share of the screen covered by controls, set by whoever draws them.
-  let insets = { top: 0, bottom: 0 };
+  let insets = { top: 0, bottom: 0, left: 0, right: 0 };
   camera.position.set(ROOM.entrance.x, EYE, ROOM.entrance.z);
 
   let dirty = true;
@@ -135,7 +143,9 @@ export async function createViewer({ container, gallery, works }) {
 
   // ---- State and events ----
   const listeners = new Set();
-  const state = { mode: 'entrance', index: -1, total: works.length, roomsUsed: hang.roomsUsed };
+  // mode: entrance | walking | work | closer | free. While walking, `heading`
+  // says what you are walking to (work, closer or free).
+  const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false };
   const emit = () => listeners.forEach((fn) => fn({ ...state }));
   const setState = (patch) => { Object.assign(state, patch); emit(); };
 
@@ -203,10 +213,34 @@ export async function createViewer({ container, gallery, works }) {
     });
   }
 
+  // Show or hide the standing figure. When it appears, take a small step
+  // back if needed so the figure and the work are both in view.
+  function setScale(on) {
+    figure.visible = Boolean(on) && state.index >= 0;
+    state.scale = figure.visible;
+    if (figure.visible) {
+      const p = hang.placements[state.index];
+      placeFigure(figure, p);
+      if (state.mode === 'work' && !walk) {
+        const extra = 2 * (0.25 + 0.6);
+        const wide = { ...p, width: p.width + extra, height: Math.max(p.height, 1.9) };
+        const s = standPoint(wide, camera, insets);
+        const sideShift = -(0.25 + 0.6) / 2;                 // centre between figure and work
+        const lx = -p.normal[2], lz = p.normal[0];
+        setState({ mode: 'walking', heading: 'work' });
+        walkTo(s.x + lx * -sideShift, s.z + lz * -sideShift, s.yaw, s.pitch, () => setState({ mode: 'work' }));
+      }
+    }
+    requestRender();
+    emit();
+  }
+
   function goTo(index) {
     const i = ((index % works.length) + works.length) % works.length;
+    if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
+    if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
     ring.visible = false;
-    setState({ mode: 'walking', index: i }); // lets the controls update first
+    setState({ mode: 'walking', heading: 'work', index: i }); // lets the controls update first
     const s = standPoint(hang.placements[i], camera, insets);
     walkTo(s.x, s.z, s.yaw, s.pitch, () => {
       setState({ mode: 'work', index: i });
@@ -237,7 +271,7 @@ export async function createViewer({ container, gallery, works }) {
     ring.position.set(px, 0.006, pz);
     ring.visible = true;
     const { yaw, pitch } = look.get();
-    setState({ mode: 'walking' });
+    setState({ mode: 'walking', heading: 'free' });
     walkTo(px, pz, yaw, Math.max(pitch, -0.1), () => {
       ring.visible = false;
       setState({ mode: 'free' });
@@ -287,8 +321,29 @@ export async function createViewer({ container, gallery, works }) {
     next() { goTo(state.index < 0 ? 0 : state.index + 1); },
     previous() { goTo(state.index <= 0 ? works.length - 1 : state.index - 1); },
     goTo,
+    lookCloser() {
+      if (state.index < 0 || walk) return;
+      const i = state.index;
+      const c = closePoint(hang.placements[i]);
+      setState({ mode: 'walking', heading: 'closer' });
+      art.items[i].loadDetail().then(requestRender).catch(() => {});
+      walkTo(c.x, c.z, c.yaw, c.pitch, () => setState({ mode: 'closer' }));
+    },
+    // One level back: from close up to the work, from the work to the room.
+    stepBack() {
+      if (walk) return;
+      if (state.mode === 'closer') { art.items[state.index].leaveDetail(); goTo(state.index); return; }
+      if (state.mode === 'work') {
+        const { yaw } = look.get();
+        const [x, z] = stepBackPoint(camera.position.x, camera.position.z, yaw);
+        setState({ mode: 'walking', heading: 'free' });
+        walkTo(x, z, yaw, 0, () => setState({ mode: 'free' }));
+      }
+    },
+    setScale,
     setInsets(next) {
-      if (Math.abs(next.top - insets.top) < 0.005 && Math.abs(next.bottom - insets.bottom) < 0.005) return;
+      next = { top: 0, bottom: 0, left: 0, right: 0, ...next };
+      if (['top', 'bottom', 'left', 'right'].every((k) => Math.abs(next[k] - insets[k]) < 0.005)) return;
       insets = next;
       resize();
     },

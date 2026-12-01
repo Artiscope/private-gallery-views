@@ -20,7 +20,8 @@ export async function loadViewing(token) {
   }
   if (!record) return { status: 'not-found' };
 
-  const { gallery, staff, viewing } = record;
+  const { gallery, staff } = record;
+  const viewing = { ...record.viewing, token }; // the address the visitor used
   const ended = viewing.closed_at
     || (viewing.ends_at && new Date(viewing.ends_at) < new Date());
   if (ended) return { status: 'closed', gallery, staff, viewing };
@@ -40,3 +41,31 @@ export const formatFramed = (w) => (w.framed ? 'Framed' : 'Unframed');
 export const formatDate = (iso) => new Date(iso).toLocaleDateString('en-GB', {
   day: 'numeric', month: 'long', year: 'numeric',
 });
+
+// ---- Shortlist and call requests ----
+// Stage 4: kept on the visitor's device. Stage 6 sends call requests to the
+// server (which emails the salesperson); the screens will not need to change.
+import { readShortlist, writeShortlist, storeCallRequest } from './local-store.js';
+
+const shortlistListeners = new Set();
+
+export const getShortlist = (token) => readShortlist(token);
+
+export function onShortlistChange(fn) {
+  shortlistListeners.add(fn);
+  return () => shortlistListeners.delete(fn);
+}
+
+export function setKept(token, workId, kept) {
+  const ids = readShortlist(token).filter((id) => id !== workId);
+  if (kept) ids.push(workId);
+  writeShortlist(token, ids);
+  shortlistListeners.forEach((fn) => fn(ids));
+  return ids;
+}
+
+/** @returns {Promise<{ ok: boolean }>} */
+export async function saveCallRequest(token, { workId, phone, preferredTime }) {
+  storeCallRequest(token, { work_id: workId ?? null, phone, preferred_time: preferredTime });
+  return { ok: true };
+}

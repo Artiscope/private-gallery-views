@@ -41,6 +41,50 @@ function poolTexture() {
   return t;
 }
 
+// The fan of light thrown down the wall by the picture light: a soft
+// trapezoid, brightest just under the lamp.
+function coneTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+  grad.addColorStop(0.5, 'rgba(255,255,255,0.4)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.filter = 'blur(6px)';
+  g.beginPath();
+  g.moveTo(70, 0); g.lineTo(186, 0); g.lineTo(250, 128); g.lineTo(6, 128);
+  g.closePath();
+  g.fill();
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+// A long soft streak of warm light on the polished floor below each work,
+// suggesting the reflection of its pool of light.
+function streakTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const g = c.getContext('2d');
+  const v = g.createLinearGradient(0, 0, 0, 128);
+  v.addColorStop(0, 'rgba(255,255,255,0.9)');
+  v.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, 64, 128);
+  g.globalCompositeOperation = 'destination-in';
+  const h = g.createLinearGradient(0, 0, 64, 0);
+  h.addColorStop(0, 'rgba(0,0,0,0)');
+  h.addColorStop(0.5, 'rgba(0,0,0,1)');
+  h.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = h;
+  g.fillRect(0, 0, 64, 128);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
 export function buildArtworks(placements, { colours, renderer, reflections }) {
   const group = new Group();
   const loader = new TextureLoader();
@@ -50,6 +94,14 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   const poolTex = poolTexture();
   const poolMat = new MeshBasicMaterial({
     map: poolTex, color: new Color('#ffcf9c'), transparent: true, opacity: 0.42,
+    blending: AdditiveBlending, depthWrite: false,
+  });
+  const coneMat = new MeshBasicMaterial({
+    map: coneTexture(), color: new Color('#ffd9a8'), transparent: true, opacity: 0.4,
+    blending: AdditiveBlending, depthWrite: false,
+  });
+  const streakMat = new MeshBasicMaterial({
+    map: streakTexture(), color: new Color('#ffcf9c'), transparent: true, opacity: 0.09,
     blending: AdditiveBlending, depthWrite: false,
   });
   const brass = new MeshStandardMaterial({ color: colours.brass, metalness: 1, roughness: 0.3, envMap: reflections, envMapIntensity: 1.2 });
@@ -115,6 +167,19 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     glow.position.set(0, top + 0.113, 0.17);
     piece.add(arm, bar, glow);
 
+    // Light fanning down from the lamp to the top of the frame.
+    const cone = new Mesh(new PlaneGeometry(barLength * 1.5, 0.42), coneMat);
+    cone.position.set(0, top + 0.12 - 0.21, 0.005);
+    cone.renderOrder = 4;
+    piece.add(cone);
+
+    // Warm sheen on the floor in front of the work.
+    const streak = new Mesh(new PlaneGeometry(W * 0.9 + 0.3, 1.8), streakMat);
+    streak.rotation.x = -Math.PI / 2;
+    streak.position.set(0, -p.centre[1] + 0.006, 0.9);
+    streak.renderOrder = 2;
+    piece.add(streak);
+
     for (const m of [picture, body]) m.userData.workIndex = index;
     group.add(piece);
 
@@ -124,7 +189,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
       pictureMat.map = texture;
       pictureMat.color.set('#ffffff');
       pictureMat.needsUpdate = true;
-      if (old && old !== texture && size === 'large') old.dispose();
+      if (old && old !== texture && old !== thumb) old.dispose();
       size = which;
     };
     let thumb = null;
@@ -136,14 +201,21 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
         if (!size) set(thumb, 'thumb');
       },
       async loadLarge() {
-        if (size === 'large') return;
+        if (size === 'large' || size === 'detail') return;
         const t = await loadTexture(work.images.large);
         set(t, 'large');
       },
-      dropLarge() {
-        if (size === 'large' && thumb) set(thumb, 'thumb');
+      // The sharpest image, for looking closer.
+      async loadDetail() {
+        if (size === 'detail') return;
+        const t = await loadTexture(work.images.detail || work.images.large);
+        set(t, 'detail');
       },
-      isLarge: () => size === 'large',
+      dropLarge() {
+        if ((size === 'large' || size === 'detail') && thumb) set(thumb, 'thumb');
+      },
+      isLarge: () => size === 'large' || size === 'detail',
+      leaveDetail() { if (size === 'detail') this.dropLarge(); },
       targets: [picture, body],
     };
   });

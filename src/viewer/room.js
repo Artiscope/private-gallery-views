@@ -2,10 +2,10 @@
 // the shadow gap glow and the ceiling downlights.
 import {
   Group, Mesh, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial,
-  CircleGeometry, AdditiveBlending, Color, DoubleSide,
+  CircleGeometry, RingGeometry, AdditiveBlending, Color, DoubleSide,
 } from 'three';
 import { ROOM } from './layout.js';
-import { FLOOR_TILE, topGlowTexture } from './textures.js';
+import { FLOOR_TILE, topGlowTexture, edgeFadeTexture, haloTexture } from './textures.js';
 
 const PLASTER_TILE = 2.5; // metres per repeat of the plaster mottling
 
@@ -39,7 +39,7 @@ export function buildRoom({ colours, featureWallColour, textures }) {
   });
   const ceiling = new MeshStandardMaterial({ color: '#17110e', roughness: 1, metalness: 0 });
   const oak = new MeshStandardMaterial({
-    color: new Color(2.4, 2.4, 2.4), map: textures.oak, roughness: 0.4, metalness: 0,
+    color: new Color(1, 1, 1), map: textures.oak, roughness: 0.42, metalness: 0,
   });
   oak.userData.reflective = 0.9;
 
@@ -101,6 +101,7 @@ export function buildRoom({ colours, featureWallColour, textures }) {
   wall(group, plaster, { x: side.maxX, z: (opening.minZ + opening.maxZ) / 2, width: opening.maxZ - opening.minZ, y0: opening.height, facing: '-x' });
 
   group.add(shadowGap(colours));
+  group.add(skirting());
   group.add(downlights());
   return group;
 }
@@ -140,10 +141,74 @@ function shadowGap() {
   return g;
 }
 
-// Small round lights set into the ceiling, as in the reference.
+// Where wall meets floor: a slim recessed shadow gap instead of a skirting
+// board, with soft contact shading up the wall and across the floor. This is
+// what makes the walls feel built rather than floating.
+function skirting() {
+  const g = new Group();
+  const { main, side, opening } = ROOM;
+  const gapMat = new MeshBasicMaterial({ color: '#0a0706' });
+  const fade = edgeFadeTexture();
+  const wallShade = new MeshBasicMaterial({ map: fade, color: '#000000', transparent: true, opacity: 0.32, depthWrite: false });
+  const floorShade = new MeshBasicMaterial({ map: fade, color: '#000000', transparent: true, opacity: 0.4, depthWrite: false });
+  const t = ROOM.wallThickness;
+  // [x, z, length, rotationY], each run along the foot of a wall, facing into the room.
+  const runs = [
+    [0, main.minZ, main.maxX - main.minX, 0],
+    [0, main.maxZ, main.maxX - main.minX, Math.PI],
+    [main.maxX, (main.minZ + main.maxZ) / 2, main.maxZ - main.minZ, -Math.PI / 2],
+    [main.minX, (main.minZ + opening.minZ) / 2, opening.minZ - main.minZ, Math.PI / 2],
+    [main.minX, (opening.maxZ + main.maxZ) / 2, main.maxZ - opening.maxZ, Math.PI / 2],
+    [side.minX, (side.minZ + side.maxZ) / 2, side.maxX - side.minX, Math.PI / 2],
+    [(side.minX + side.maxX) / 2, side.minZ, side.maxX - side.minX, 0],
+    [(side.minX + side.maxX) / 2, side.maxZ, side.maxX - side.minX, Math.PI],
+    [side.maxX, (side.minZ + opening.minZ) / 2, opening.minZ - side.minZ, -Math.PI / 2],
+    [side.maxX, (opening.maxZ + side.maxZ) / 2, side.maxZ - opening.maxZ, -Math.PI / 2],
+  ];
+  for (const [x, z, len, ry] of runs) {
+    const nx = Math.sin(ry), nz = Math.cos(ry);   // into the room
+    const gap = new Mesh(new PlaneGeometry(len, 0.022), gapMat);
+    gap.position.set(x + nx * 0.003, 0.011, z + nz * 0.003);
+    gap.rotation.y = ry;
+    g.add(gap);
+    const up = new Mesh(new PlaneGeometry(len, 0.32), wallShade);
+    up.position.set(x + nx * 0.002, 0.16, z + nz * 0.002);
+    up.rotation.y = ry;
+    up.renderOrder = 1;
+    g.add(up);
+    // Lying on the floor; the texture is flipped so the dark edge is at the wall.
+    const acrossGeo = new PlaneGeometry(len, 0.28);
+    const uv = acrossGeo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+    const across = new Mesh(acrossGeo, floorShade);
+    across.rotation.order = 'YXZ';
+    across.rotation.set(-Math.PI / 2, ry, 0);
+    across.position.set(x + nx * 0.14, 0.004, z + nz * 0.14);
+    across.renderOrder = 1;
+    g.add(across);
+  }
+  // The reveals of the opening get the same gap.
+  for (const z of [opening.minZ, opening.maxZ]) {
+    const gap = new Mesh(new PlaneGeometry(t, 0.022), gapMat);
+    gap.position.set(main.minX - t / 2, 0.011, z + (z === opening.minZ ? 0.003 : -0.003));
+    gap.rotation.y = z === opening.minZ ? 0 : Math.PI;
+    g.add(gap);
+  }
+  return g;
+}
+
+// Small round lights set into the ceiling, as in the reference, each with
+// a dark bronze trim and a soft halo on the ceiling around it.
 function downlights() {
   const g = new Group();
   const mat = new MeshBasicMaterial({ color: new Color('#f1d9a6') });
+  const trim = new MeshBasicMaterial({ color: new Color('#3a2c1f') });
+  const halo = new MeshBasicMaterial({
+    map: haloTexture(), color: new Color('#a8875a'), transparent: true, opacity: 0.35,
+    blending: AdditiveBlending, depthWrite: false,
+  });
+  const trimGeo = new RingGeometry(0.075, 0.098, 40);
+  const haloGeo = new PlaneGeometry(0.9, 0.9);
   const geo = new CircleGeometry(0.075, 32);
   const spots = [];
   for (const z of [-7.3, -10.6]) for (const x of [-2.4, 0, 2.4]) spots.push([x, z]);
@@ -152,7 +217,14 @@ function downlights() {
     const d = new Mesh(geo, mat);
     d.rotation.x = Math.PI / 2;
     d.position.set(x, ROOM.height - 0.002, z);
-    g.add(d);
+    const ring = new Mesh(trimGeo, trim);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(x, ROOM.height - 0.002, z);
+    const glow = new Mesh(haloGeo, halo);
+    glow.rotation.x = Math.PI / 2;
+    glow.position.set(x, ROOM.height - 0.004, z);
+    glow.renderOrder = 2;
+    g.add(d, ring, glow);
   }
   g.userData.spots = spots;
   return g;

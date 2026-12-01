@@ -6,6 +6,8 @@ import './styles/visit.css';
 import { loadViewing } from './data/index.js';
 import { renderWelcome } from './visit/welcome.js';
 import { renderList } from './visit/list.js';
+import { renderShortlist } from './visit/shortlist.js';
+import { setupPageActions } from './visit/actions.js';
 import { renderClosed, renderNotFound, renderUnavailable } from './visit/calm.js';
 import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi } from './visit/room.js';
 
@@ -14,7 +16,7 @@ const cache = new Map();
 
 // Addresses: /view/<token>, /view/<token>/list, /view/<token>/room
 function parse(pathname) {
-  const m = pathname.match(/^\/view\/([A-Za-z0-9_-]+)(?:\/(list|room))?\/?$/);
+  const m = pathname.match(/^\/view\/([A-Za-z0-9_-]+)(?:\/(list|room|shortlist))?\/?$/);
   return m ? { token: m[1], page: m[2] ?? 'welcome' } : null;
 }
 
@@ -34,7 +36,13 @@ async function render() {
   if (data.status === 'not-found') show(renderNotFound());
   else if (data.status === 'unavailable') show(renderUnavailable());
   else if (data.status === 'closed') show(renderClosed(data));
-  else if (route.page === 'list') show(renderList(data, base, { no3d: history.state?.no3d }));
+  else if (route.page === 'list') {
+    show(renderList(data, base, { no3d: history.state?.no3d }));
+    setupPageActions(data, route.token, { returnLabel: 'Return to the list' });
+  } else if (route.page === 'shortlist') {
+    show(renderShortlist(data, base));
+    setupPageActions(data, route.token, { returnLabel: 'Return to the shortlist' });
+  }
   else if (route.page === 'room') await enterRoom(data, base);
   else {
     show(renderWelcome(data, base));
@@ -79,5 +87,9 @@ document.addEventListener('click', (e) => {
   render();
 });
 window.addEventListener('popstate', render);
+// Removing the last kept work on the shortlist page redraws it.
+import('./data/index.js').then(({ onShortlistChange }) => onShortlistChange(() => {
+  if (location.pathname.endsWith('/shortlist')) render();
+}));
 
 render();

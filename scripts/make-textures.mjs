@@ -3,6 +3,7 @@
 //   plaster.jpg          faint soft mottling for the plaster walls
 import sharp from 'sharp';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { colours } from '../src/theme.js';
 
 const OUT = 'public/textures';
 mkdirSync(OUT, { recursive: true });
@@ -39,7 +40,7 @@ function findPlank(qx, qy) {
 }
 
 const mod = (a, m) => ((a % m) + m) % m;
-const oak = [0x2a, 0x1b, 0x12].map((v) => v / 255);
+const oak = [1, 3, 5].map((i) => parseInt(colours.oak.slice(i, i + 2), 16) / 255);
 const floor = Buffer.alloc(PX * PY * 3);
 for (let py = 0; py < PY; py++) {
   for (let px = 0; px < PX; px++) {
@@ -52,7 +53,7 @@ for (let py = 0; py < PY; py++) {
     let warm = 0;
     if (p) {
       const id = [mod(p.k, M), mod(p.c, N), p.t];
-      const tone = 0.78 + hash(...id) * 0.44;            // plank to plank
+      const tone = 0.86 + hash(...id) * 0.26;            // plank to plank
       warm = (hash(id[0] + 7, id[1], id[2]) - 0.5) * 0.12;
       const phase = hash(id[0], id[1] + 3, id[2]) * 50;
       // Fine grain running along the plank.
@@ -62,8 +63,8 @@ for (let py = 0; py < PY; py++) {
       shade = tone * grain;
       // Seams between planks.
       const edge = Math.min(p.across, 1 - p.across, p.along, n - p.along);
-      if (edge < 0.045) shade *= 0.45;
-      else if (edge < 0.09) shade *= 0.8;
+      if (edge < 0.035) shade *= 0.62;
+      else if (edge < 0.07) shade *= 0.88;
     }
     const i = (py * PX + px) * 3;
     floor[i] = Math.min(255, oak[0] * shade * (1 + warm) * 255);

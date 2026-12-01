@@ -102,12 +102,13 @@ export function planPath(a, b) {
 // inside the part of the screen not covered by controls, never closer than
 // 1.2m, and inside the room. `insets` are the shares of the screen height
 // covered at the top and bottom.
-export function standPoint(placement, camera, insets = { top: 0, bottom: 0 }) {
+export function standPoint(placement, camera, insets = { top: 0, bottom: 0, left: 0, right: 0 }) {
   const vHalf = (camera.fov * Math.PI) / 360;
   const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
   const avail = Math.max(0.35, 1 - insets.top - insets.bottom);
+  const availW = Math.max(0.35, 1 - (insets.left || 0) - (insets.right || 0));
   const needH = (placement.height + 0.4) / (avail * 0.9) / 2 / Math.tan(vHalf);
-  const needW = (placement.width + 0.3) / 0.8 / 2 / Math.tan(hHalf);
+  const needW = (placement.width + 0.3) / (availW * 0.85) / 2 / Math.tan(hHalf);
   const roomDepth = placement.room === 'side' ? 5 : (placement.wall === 'feature' ? 12 : 8);
   const d = Math.min(Math.max(1.2, needH, needW), roomDepth - 1.2);
   const [cx, , cz] = placement.centre;
@@ -119,4 +120,17 @@ export function standPoint(placement, camera, insets = { top: 0, bottom: 0 }) {
   // so the camera looks straight at the work and frames stay square.
   const pitch = Math.atan2(placement.centre[1] - EYE, dist);
   return { x, z, yaw, pitch };
+}
+
+// Close to the surface, for looking at detail: about 75cm away.
+export function closePoint(placement) {
+  const [cx, , cz] = placement.centre;
+  const [nx, , nz] = placement.normal;
+  const d = 0.75;
+  return { x: cx + nx * d, z: cz + nz * d, yaw: Math.atan2(nx, nz), pitch: Math.atan2(placement.centre[1] - EYE, d) };
+}
+
+// A step back from wherever you are, away from the wall you face.
+export function stepBackPoint(x, z, yaw, distance = 1.4) {
+  return nearestWalkable(x + Math.sin(yaw) * distance, z + Math.cos(yaw) * distance);
 }
