@@ -10,7 +10,7 @@
 import {
   Group, Mesh, InstancedMesh, Object3D, PlaneGeometry, CylinderGeometry, SphereGeometry, LatheGeometry,
   BoxGeometry, ConeGeometry, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial,
-  CanvasTexture, DataTexture, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Color, BackSide, AdditiveBlending,
+  CanvasTexture, DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Vector2, Vector3, Color, BackSide, AdditiveBlending,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROOM, LIVING } from './layout.js';
@@ -25,11 +25,11 @@ function seeded(seed) {
 }
 
 // Bouclé: a height field of small tight loops, turned into a normal map.
-function boucleNormal(size = 256) {
+function boucleNormal(size = 512) {
   const rand = seeded(11);
   const h = new Float32Array(size * size);
-  for (let k = 0; k < 2600; k++) {
-    const cx = rand() * size, cy = rand() * size, r = 2 + rand() * 3.5;
+  for (let k = 0; k < 9000; k++) {
+    const cx = rand() * size, cy = rand() * size, r = 1.6 + rand() * 2.4;
     for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
       const d = Math.hypot(x, y);
       if (d > r + 1.2) continue;
@@ -39,7 +39,7 @@ function boucleNormal(size = 256) {
       h[py * size + px] = Math.max(h[py * size + px], v);
     }
   }
-  return heightToNormal(h, size, 2.2);
+  return heightToNormal(h, size, 1.4);
 }
 
 function heightToNormal(h, size, strength) {
@@ -57,6 +57,12 @@ function heightToNormal(h, size, strength) {
   }
   const t = new DataTexture(data, size, size);
   t.wrapS = t.wrapT = RepeatWrapping;
+  // DataTextures default to blocky sampling; smooth them and make mipmaps,
+  // so the yarn softens with distance instead of glittering.
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
   t.needsUpdate = true;
   return t;
 }
@@ -168,11 +174,11 @@ export function buildLivingRoom() {
 
   const boucleN = boucleNormal();
   const boucle = new MeshPhysicalMaterial({
-    color: '#e6dfd3', roughness: 0.96, metalness: 0, normalMap: boucleN, normalScale: new Vector2(0.32, 0.32),
+    color: '#e6dfd3', roughness: 0.96, metalness: 0, normalMap: boucleN, normalScale: new Vector2(0.22, 0.22),
     sheen: 0.6, sheenRoughness: 0.8, sheenColor: '#ffffff',
   });
   boucle.userData.reflective = 0.15;
-  boucleN.repeat.set(5, 5);
+  boucleN.repeat.set(4, 4);
   const boucleShade = boucle.clone();
   boucleShade.color = new Color('#d8d0c2');
   const oak = new MeshStandardMaterial({ map: grainTexture('#b59c7e', '#7d644a', '#d2bc9e', { seed: 4 }), roughness: 0.62, metalness: 0 });
