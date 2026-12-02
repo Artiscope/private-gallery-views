@@ -31,7 +31,7 @@ export function prepareRoom(data) {
       .then(async ({ canShow3D, createViewer }) => {
         if (!canShow3D()) return null;
         viewer = await createViewer({
-          container: stageElement(), gallery: data.gallery, works: data.works,
+          container: stageElement(), gallery: data.gallery, works: data.works, title: data.viewing.exhibition_title,
           onProgress: (p) => { progress = p; progressListeners.forEach((fn) => fn(p)); },
         });
         if (import.meta.env.DEV) window.__viewer = viewer;
@@ -137,6 +137,7 @@ function workBody(data, work, index) {
     <div class="work-panel__tools">
       ${keepButton(work, kept)}
       <button class="text-link" type="button" data-act="closer">Look closer</button>
+      <button class="text-link" type="button" data-act="home" hidden>See it in a living room</button>
       <button class="text-link" type="button" data-act="scale" aria-pressed="false">Show scale</button>
       ${work.url ? `<a class="text-link" href="${esc(work.url)}" target="_blank" rel="noopener">View full details</a>` : ''}
     </div>`;
@@ -167,6 +168,10 @@ export function attachTourUi(root, data) {
       viewer.lookCloser();
     }
     if (act === 'scale') viewer.setScale(!viewer.state.scale);
+    if (act === 'home') {
+      const { index, visiting } = viewer.state;
+      if (visiting === index) viewer.returnToGallery(); else viewer.seeAtHome(index);
+    }
     if (act === 'reload') location.reload();
   };
   ui.addEventListener('click', onClick);
@@ -228,6 +233,12 @@ export function attachTourUi(root, data) {
       const scaleBtn = body.querySelector('[data-act="scale"]');
       scaleBtn.textContent = s.scale ? 'Hide scale' : 'Show scale';
       scaleBtn.setAttribute('aria-pressed', String(s.scale));
+      // In the living room the sofa gives the sense of size, so no figure.
+      const atHome = s.visiting === s.index || viewer.livesAtHome(s.index);
+      scaleBtn.hidden = atHome;
+      const homeBtn = body.querySelector('[data-act="home"]');
+      homeBtn.hidden = !viewer.canSeeAtHome(s.index);
+      homeBtn.textContent = s.visiting === s.index ? 'Return it to the gallery' : 'See it in a living room';
       ui.querySelector('[data-act="next"]').textContent = s.index === s.total - 1 ? 'Return to the first work' : 'Next work';
       ui.querySelector('[data-act="previous"]').style.visibility = s.index <= 0 ? 'hidden' : '';
     }

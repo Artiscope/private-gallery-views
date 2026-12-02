@@ -322,6 +322,26 @@ pages, 6 checking.
 - Sound was planned and dropped at the owner's request.
 - Merged into `main` on 2 December 2026 at the owner's request.
 
+#### Step 3: living room visits, title wall, catalogue card (2 December 2026)
+- "See it in a living room" on a work's card carries the work to the wall
+  above the sofa at true size and walks the visitor there; the sofa's own
+  work steps aside. "Return it to the gallery" puts it back; moving on to
+  another work puts it back too. Not offered for works too large for the
+  sofa wall, or for the sofa's own work. "Show scale" is hidden in the
+  living room.
+- The exhibition title is lettered on the entrance wall above the works
+  (`src/viewer/title.js`), with the gallery name in small spaced capitals.
+  Nothing is shown if a viewing has no title.
+- The work card is set like a catalogue entry: Newsreader title, italic
+  artist and year, facts in Newsreader beside small spaced labels, actions
+  as Newsreader words. Hanken Grotesk only in the labels and the button.
+  Phones keep the full-width sheet.
+- Checked on the preview at laptop and phone sizes. Merged into `main` on
+  2 December 2026 at the owner's request.
+- To see the salesperson screens (/staff), the owner needs a staff login:
+  either add the owner's own email as a test salesperson, or use
+  `/__dev/sign-in-as?who=a` in Claude Code locally.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
@@ -335,9 +355,6 @@ pages, 6 checking.
 - Owner: web address, real gallery and salesperson details; then run
   `npm run clear-test-data -- --yes` and add the real gallery and staff.
 - Owner: Resend account, sender address, test address; activity keep period.
-- Next build step (waiting for go ahead): "See it in a living room" and
-  "Return it to the gallery", so a collector can move any work to the
-  sofa wall; plus the exhibition title on the entrance wall.
 - Possible later: real scanned furniture models, and light baked in
   Blender, if the trial shows the room needs them.
 

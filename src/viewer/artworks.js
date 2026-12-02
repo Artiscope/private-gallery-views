@@ -226,11 +226,13 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     // In the living room the work is lit as at home, by its picture light
     // and the strip over the sofa, so it has no gallery wall-washer.
     const home = p.room === 'side';
+    const galleryLights = [];   // hidden while the work visits the living room
     if (!home) {
       const scallop = new Mesh(scallopGeometry(p), p.wall === 'feature' ? featureScallopMat : scallopMat);
       scallop.position.set(0, ROOM.height / 2 - p.centre[1], 0.004);
       scallop.renderOrder = 3;
       piece.add(scallop);
+      galleryLights.push(scallop);
     }
 
     // Its can in the ceiling, with a faint halo.
@@ -241,6 +243,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
       m.position.set(0, ceilingY + dy, WASHER_OUT);
       if (mat === canHalo) { m.renderOrder = 2; m.userData.fine = true; }
       piece.add(m);
+      galleryLights.push(m);
     }
 
     // A gentler glow kept close round the frame.
@@ -367,6 +370,17 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
       isLarge: () => size === 'large' || size === 'detail',
       leaveDetail() { if (size === 'detail') this.dropLarge(); },
       targets: [picture, ...solidParts],
+      // Hangs the work somewhere else (the living room), or back in its own
+      // place when given its own placement. Gallery lights only go with it
+      // when it is in the gallery.
+      hangAt(q) {
+        piece.position.set(...q.centre);
+        piece.rotation.y = Math.atan2(q.normal[0], q.normal[2]);
+        const atOwnPlace = q === p;
+        for (const m of galleryLights) m.visible = atOwnPlace;
+      },
+      setShown(on) { piece.visible = on; },
+      get shown() { return piece.visible; },
     };
   });
 
