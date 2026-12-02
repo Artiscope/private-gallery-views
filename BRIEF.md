@@ -87,6 +87,16 @@ Shopify embed come last.
    - An email to the salesperson the first time the link is
      opened, and when a shortlist or call request arrives.
 
+## ArtCMS (added 2 December 2026)
+- The gallery's salespeople work in ArtCMS (artcms.io). Each has their own
+  access and their own clients. They create private views there; ArtCMS
+  sends the details to this site and receives the link. See docs/ARTCMS.md.
+- Salespeople are notified inside ArtCMS, not by email from this site.
+- The salesperson's name, email and number come from ArtCMS with each view
+  (the number is the one held in HubSpot). No other personal data is added.
+- Grove Gallery first; other galleries later, each with its own name.
+- The staff pages below stay as a fallback until ArtCMS is connected.
+
 ## Privacy and security
 - Each link is long and unguessable (at least 22 random
   characters), for example /view/k7Qm2xPz9dTr4LwB8nYc5a.

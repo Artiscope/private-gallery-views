@@ -6,10 +6,16 @@ import { send, readJson, isToken } from './_lib/http.js';
 import { admin, openViewingByToken, workInViewing, countLastHour } from './_lib/supabase-admin.js';
 import { sendEmail } from './_lib/email.js';
 import { openedEmail } from './_lib/email-templates.js';
+import { notifyArtcms } from './_lib/artcms.js';
 
 const TYPES = new Set(['opened', 'stood_at', 'looked_closer', 'kept', 'contact_email', 'contact_whatsapp']);
 const NEEDS_WORK = new Set(['stood_at', 'looked_closer', 'kept']);
 const MAX_PER_HOUR = 400;
+
+async function workExternal(db, workId) {
+  const { data } = await db.from('works').select('external_id, title').eq('id', workId).maybeSingle();
+  return data;
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false });
@@ -31,6 +37,20 @@ export default async function handler(req, res) {
 
     const { error } = await db.from('events').insert({ viewing_id: v.id, work_id: workId, type, seconds });
     if (error) throw error;
+
+    // Views made in ArtCMS: ArtCMS does the telling. It hears of every piece
+    // of activity, with the first opening marked, and notifies its salesperson.
+    if (v.source === 'artcms') {
+      let firstOpen = false;
+      if (type === 'opened' && !v.first_open_emailed_at) {
+        const { data: claimed } = await db.from('viewings').update({ first_open_emailed_at: new Date().toISOString() })
+          .eq('id', v.id).is('first_open_emailed_at', null).select('id');
+        firstOpen = Boolean(claimed?.length);
+      }
+      const work = workId ? await workExternal(db, workId) : null;
+      await notifyArtcms(v, { type, first_open: type === 'opened' ? firstOpen : undefined, seconds: seconds ?? undefined, work_id: work?.external_id, work_title: work?.title });
+      return send(res, 200, { ok: true });
+    }
 
     // The first time a link is opened, tell the salesperson, once only.
     if (type === 'opened' && !v.first_open_emailed_at) {

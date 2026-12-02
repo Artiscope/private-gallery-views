@@ -361,6 +361,33 @@ pages, 6 checking.
   shortlist. Check these in the trial.
 - Merged into `main` on 2 December 2026 at the owner's request.
 
+#### ArtCMS link, the 3D site's half (2 December 2026)
+Owner's decisions: salespeople stay in ArtCMS (artcms.io, built in Lovable
+on its own Supabase, owned by another login). Each has their own ArtCMS
+access and clients. They create private views there and get a link to the
+3D gallery. Notifications appear in ArtCMS, not by email. The salesperson's
+number comes from ArtCMS (the one held in HubSpot). Grove Gallery first,
+other galleries later.
+- `POST /api/artcms-viewings` creates or updates a view from ArtCMS and
+  returns the link; `PATCH` closes, reopens or changes the end date.
+  `GET /api/artcms-activity` returns a view's activity. All need the
+  shared secret `ARTCMS_API_KEY` (Vercel setting); off until it is set.
+- Activity is posted to `ARTCMS_WEBHOOK_URL` as it happens, signed with
+  the secret. Views from ArtCMS send no emails.
+- Pictures are copied from ArtCMS into our private store (https only,
+  allowed hosts in `ARTCMS_IMAGE_HOSTS`, default Supabase storage).
+- Database: `supabase/migrations/20261202200000_artcms.sql` (applied):
+  galleries.external_id, viewings.source and external_id,
+  works.image_source, and two functions only the server can run.
+  Salespeople and galleries are added automatically on first use.
+- Spec for the ArtCMS side: `docs/ARTCMS.md`.
+- Checks: `scripts/test-artcms.mjs` (19, passing; part of `npm test`) and
+  `supabase/tests/artcms_test.sql` (14, passing).
+- NOT yet tested: a real request through the live door, and picture
+  copying, because the secret key is not set in Vercel yet.
+- The staff pages (/staff) stay as a fallback until ArtCMS is connected.
+- Resend and staff sign-in emails are no longer needed for this route.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
@@ -374,6 +401,9 @@ pages, 6 checking.
 - Owner: web address, real gallery and salesperson details; then run
   `npm run clear-test-data -- --yes` and add the real gallery and staff.
 - Owner: Resend account, sender address, test address; activity keep period.
+- Owner: find who owns ArtCMS's Lovable project and get its agreement and
+  access; set `ARTCMS_API_KEY` (and later `ARTCMS_WEBHOOK_URL`) in Vercel;
+  then a real end-to-end test and the ArtCMS-side changes in docs/ARTCMS.md.
 - Possible later: real scanned furniture models, and light baked in
   Blender, if the trial shows the room needs them.
 
