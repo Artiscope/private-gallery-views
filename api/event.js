@@ -38,7 +38,12 @@ export default async function handler(req, res) {
         .eq('id', v.id).is('first_open_emailed_at', null).select('id');
       if (claimed?.length) {
         const mail = openedEmail({ galleryName: v.gallery.name, staffName: v.staff.name, collector: v.collector_name, viewingId: v.id });
-        await sendEmail({ to: v.staff.email, ...mail }).catch((e) => console.error('opened email', e.message));
+        const result = await sendEmail({ to: v.staff.email, ...mail }).catch((e) => { console.error('opened email', e.message); return {}; });
+        // Not sent (no email service yet, or it failed): un-mark it, so the
+        // email still goes once the service is switched on.
+        if (!result.sent && !result.preview) {
+          await db.from('viewings').update({ first_open_emailed_at: null }).eq('id', v.id);
+        }
       }
     }
     return send(res, 200, { ok: true });
