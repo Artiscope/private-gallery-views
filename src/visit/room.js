@@ -15,7 +15,7 @@ function roomPanelColours(el, wallHex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const at = (k, a) => `rgba(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)}, ${a})`;
   el.style.setProperty('--panel', at(0.42, 1));
-  el.style.setProperty('--panel-over', at(0.42, 0.9));
+  el.style.setProperty('--panel-over', at(0.42, 0.58));   // glass: the room shows through
   el.style.setProperty('--panel-sheet', at(0.42, 0.97));
   el.style.setProperty('--panel-raised', at(0.62, 1));
 }

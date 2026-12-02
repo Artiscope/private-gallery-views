@@ -455,3 +455,35 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .work-panel__title { font-size: var(--t20); }
   .work-panel__byline { font-size: var(--t14); }
 }
+
+/* ================= Premium: glass panels ================= */
+/* Everything over the room is smoked glass in the room's own colour: the
+   room shows through, softly blurred and dimmed so words stay easy to read
+   on the lightest wall, and a fine light edge catches along the top as it
+   does on real glass. */
+.room-chip, .tour-panel, .work-panel, .closer-bar {
+  background: var(--panel-over);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4) brightness(0.6);
+  backdrop-filter: blur(28px) saturate(1.4) brightness(0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+@media (max-width: 899px) {
+  .work-panel { background: var(--panel-sheet, rgba(27, 19, 23, 0.97)); }
+}
+
+/* The card's words: all in the serif, as a catalogue entry is set. Labels
+   in quiet italic rather than spaced capitals; figures proportional, so
+   sizes and numbering sit like text, not like a table. */
+.work-panel { font-variant-numeric: proportional-nums; }
+.work-panel__body .count { color: #dcb872; font-size: var(--t20); }
+.work-panel .details { grid-template-columns: 5.5rem 1fr; column-gap: 1.5rem; row-gap: 0.5rem; }
+.work-panel .details dt {
+  font: italic 400 var(--t16)/1.4 var(--serif); letter-spacing: 0; text-transform: none; color: #cfc6b5;
+}
+.work-panel .details dd { font: 400 var(--t16)/1.4 var(--serif); }
+.work-panel .button { font: 500 var(--t16)/1.3 var(--serif); letter-spacing: 0.01em; }
+@media (max-width: 899px) {
+  .work-panel__body .count { font-size: var(--t16); }
+  .work-panel .details dt, .work-panel .details dd { font-size: var(--t14); }
+  .work-panel .details { row-gap: 0.25rem; }
+}
