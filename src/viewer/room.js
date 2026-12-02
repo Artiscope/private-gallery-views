@@ -23,7 +23,9 @@ function oakFloor(textures) {
   };
   const material = new MeshStandardMaterial({
     map: textures.oak, roughnessMap: textures.oakRough, normalMap: textures.oakNormal,
-    roughness: 1, metalness: 0, normalScale: new Vector2(0.9, 0.9),
+    // Oiled oak: the roughness map (about 0.4) is scaled down a little for
+    // a soft, satin sheen.
+    roughness: 0.72, metalness: 0, normalScale: new Vector2(0.9, 0.9),
   });
   material.userData.box = box;
   material.onBeforeCompile = (shader) => {

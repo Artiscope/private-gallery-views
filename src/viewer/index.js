@@ -153,7 +153,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     pmrem.dispose();
     target.dispose();
     floor.material.envMap = roomReflection;
-    floor.material.envMapIntensity = 1;
+    floor.material.envMapIntensity = 1.5;
     box.boxMin.value.set(ROOM.main.minX, 0, ROOM.main.minZ);
     box.boxMax.value.set(ROOM.main.maxX, ROOM.height, ROOM.main.maxZ);
     box.boxCapture.value.copy(capture.position);
