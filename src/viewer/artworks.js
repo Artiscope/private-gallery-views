@@ -145,7 +145,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   });
   const featureScallopMat = scallopMat.clone();
   featureScallopMat.color = new Color('#8a5266');
-  featureScallopMat.opacity = 0.26;
+  featureScallopMat.opacity = 0.34;
   // A small warm glow kept close round the frame, from the picture light.
   const poolTex = poolTexture();
   const poolMat = new MeshBasicMaterial({
