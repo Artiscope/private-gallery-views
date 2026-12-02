@@ -27,10 +27,10 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
       <h1 tabindex="-1">${copy ? 'Create a private view for another collector' : 'Create a private view'}</h1>
       <p class="staff-lead">${copy ? `Copied from the view for ${esc(copy.collector_name)}. Add the new collector's name, check the works, and create.` : 'Three steps. It takes about a minute.'}</p>
     </div></section>
-    <form class="staff-form create" novalidate>
+    <form class="staff-form create create-layout" novalidate>
+      <div class="create-layout__steps">
       <section class="create__step">
-        <p class="eyebrow">Step 1 of 3</p>
-        <h2>Who is it for?</h2>
+        <div class="create__step-head"><span class="count">1</span><h2>Who is it for?</h2></div>
         <fieldset class="field"><legend class="visually-hidden">Who is it for?</legend>
           <div class="choices">
             <label class="choice"><input type="radio" name="kind" value="private" checked><span>One collector, with a private link</span></label>
@@ -52,8 +52,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
       </section>
 
       <section class="create__step">
-        <p class="eyebrow">Step 2 of 3</p>
-        <h2>Choose the works</h2>
+        <div class="create__step-head"><span class="count">2</span><h2>Choose the works</h2></div>
         <p class="staff-lead">Tick the works to include, then set the order. The lead work hangs on the feature wall. Up to ${MAX_WORKS} works.</p>
         <div class="create__works">
           <div class="create__pick">
@@ -82,8 +81,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
       </section>
 
       <section class="create__step">
-        <p class="eyebrow">Step 3 of 3</p>
-        <h2>Options</h2>
+        <div class="create__step-head"><span class="count">3</span><h2>Options</h2></div>
         <fieldset class="field"><legend class="field__label">Show prices to the collector?</legend>
           <div class="choices">
             <label class="choice"><input type="radio" name="prices" value="yes" ${copy?.show_prices === false ? '' : 'checked'}><span>Show prices</span></label>
@@ -95,8 +93,23 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
           <span class="field__error" data-err="ends" hidden></span></label>
       </section>
 
-      <p class="field__error" data-err="form" hidden></p>
-      <div class="staff-actions"><button class="button" type="submit">Create private view</button></div>
+      </div>
+
+      <aside class="create-layout__aside" aria-label="What they will see">
+        <p class="eyebrow">What they will see</p>
+        <div class="preview-card">
+          <div class="preview-card__wall" data-preview-wall></div>
+          <div class="preview-card__body">
+            <p class="eyebrow" data-preview-kind>A private view</p>
+            <p class="preview-card__title" data-preview-title></p>
+            <p class="preview-card__note" data-preview-note hidden></p>
+            <p class="preview-card__meta" data-preview-meta></p>
+          </div>
+        </div>
+        <p class="field__error" data-err="form" hidden></p>
+        <button class="button" type="submit">Create private view</button>
+        <p class="staff-note">You get the link straight away, ready to paste into an email or WhatsApp.</p>
+      </aside>
     </form>`);
 
   const form = app.querySelector('form');
@@ -120,6 +133,33 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
   form.elements.slug.addEventListener('input', () => { slugTouched = true; form.elements.slug.value = toSlug(form.elements.slug.value) || form.elements.slug.value.toLowerCase(); syncSlug(); });
   const err = (name, text) => { const el = form.querySelector(`[data-err="${name}"]`); el.textContent = text || ''; el.hidden = !text; };
 
+  // The live preview beside the steps, kept in step with the form.
+  const preview = {
+    wall: app.querySelector('[data-preview-wall]'), kind: app.querySelector('[data-preview-kind]'),
+    title: app.querySelector('[data-preview-title]'), note: app.querySelector('[data-preview-note]'),
+    meta: app.querySelector('[data-preview-meta]'),
+  };
+  const longDate = (v) => (v ? new Date(`${v}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '');
+  function drawPreview() {
+    const show = isShow();
+    const name = form.elements.collector.value.trim();
+    const exhibition = form.elements.exhibition.value.trim();
+    preview.kind.textContent = show ? 'Exhibition' : 'A private view';
+    preview.title.innerHTML = show
+      ? esc(exhibition || '[Exhibition title]')
+      : `Prepared for <em>${esc(name || "[Collector's name]")}</em>`;
+    const note = form.elements.note.value.trim();
+    preview.note.textContent = note;
+    preview.note.hidden = !note;
+    const n = state.chosen.length;
+    const prices = show ? 'no prices' : (form.elements.prices.value === 'yes' ? 'prices shown' : 'prices hidden');
+    preview.meta.textContent = `${n} ${n === 1 ? 'work' : 'works'}, ${prices}, open until ${longDate(form.elements.ends.value)}`;
+    const lead = state.lead ? byId.get(state.lead) : null;
+    preview.wall.innerHTML = lead && thumbs.get(lead.image_thumb) ? `<img src="${esc(thumbs.get(lead.image_thumb))}" alt="">` : '';
+  }
+  form.addEventListener('input', drawPreview);
+  form.addEventListener('change', drawPreview);
+
   function drawOrder() {
     if (state.lead && !state.chosen.includes(state.lead)) state.lead = null;
     if (!state.lead && state.chosen.length) state.lead = state.chosen[0];
@@ -139,6 +179,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
         </span>
       </li>`;
     }).join('') : '<li class="staff-empty">Tick works on the left to add them here.</li>';
+    drawPreview();
   }
   drawOrder();
 

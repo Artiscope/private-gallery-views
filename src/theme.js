@@ -9,4 +9,11 @@ export const colours = {
   panel: '#1b1317',
   text: '#efe6d6',
   quiet: '#b3a895',
+  // Staff pages (the back office, in gallery white). Keep in step with tokens.css.
+  paper: '#efebe4',
+  card: '#f8f6f1',
+  cardLow: '#e6e1d8',
+  ink: '#1f1a1c',
+  inkQuiet: '#5e544d',
+  inkBrass: '#7a5c24',
 };

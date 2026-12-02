@@ -15,6 +15,9 @@ const pairs = [
   ['text', 'panel'], ['quiet', 'panel'], ['brass', 'panel'],
   ['text', 'featureWall'], ['quiet', 'featureWall'], ['brass', 'featureWall'],
   ['panel', 'brass'], ['panel', 'plaster'],
+  // Staff pages
+  ['ink', 'paper'], ['inkQuiet', 'paper'], ['inkQuiet', 'card'], ['inkQuiet', 'cardLow'],
+  ['inkBrass', 'paper'], ['inkBrass', 'card'], ['plaster', 'featureWall'], ['featureWall', 'card'],
 ];
 let failed = 0;
 for (const [fg, bg] of pairs) {

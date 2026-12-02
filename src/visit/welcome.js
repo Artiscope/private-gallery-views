@@ -12,14 +12,16 @@ export function renderWelcome({ gallery, staff, viewing, works }, base) {
     <header><span class="gallery-name">${esc(gallery.name)}</span></header>
 
     <div class="welcome__body">
-      <p class="eyebrow">${isShow ? 'Exhibition' : 'Private view'}</p>
+      <p class="eyebrow">${isShow ? 'Exhibition' : 'A private view'}</p>
       ${isShow ? `<h1 class="welcome__title" tabindex="-1">${esc(viewing.exhibition_title)}</h1>` : `
       <h1 class="welcome__title" tabindex="-1">
-        <span>A private view for</span>
-        <span>${esc(viewing.collector_name)}</span>
+        <span>Prepared for</span>
+        <span><em>${esc(viewing.collector_name)}</em></span>
       </h1>
-      <p class="welcome__from">Prepared by ${esc(staff.name)}</p>`}
-      ${viewing.note ? `<p class="welcome__note">${esc(viewing.note)}</p>` : ''}
+      ${viewing.note ? '' : `<p class="welcome__from">Prepared by ${esc(staff.name)}</p>`}`}
+      ${viewing.note ? `
+      <p class="welcome__note">${esc(viewing.note)}</p>
+      <p class="welcome__sign">${esc(staff.name)}, ${esc(gallery.name)}</p>` : ''}
       <p class="welcome__meta">${viewing.exhibition_title && !isShow ? `${esc(viewing.exhibition_title)}. ` : ''}${count}, ${isShow ? 'on view' : 'open'} until ${esc(formatDate(viewing.ends_at))}</p>
       <div class="welcome__actions">
         <a class="button" href="${base}/room" data-link>Enter the gallery</a>

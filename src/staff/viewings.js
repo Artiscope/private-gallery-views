@@ -1,22 +1,31 @@
 // My viewings: every private view this salesperson has sent.
 import { esc } from '../visit/html.js';
 import { shell, formatDate } from './shell.js';
-import { listViewings, closeViewing, viewingLink, showLink, embedCode, listOpenings } from '../data/staff-source.js';
+import { listViewings, closeViewing, viewingLink, showLink, embedCode, listOpenings, listNeeds } from '../data/staff-source.js';
 
 const isClosed = (v) => Boolean(v.closed_at) || new Date(v.ends_at) <= new Date();
+// A shortlist or call request in the last fortnight puts a viewing under "Needs you".
+const NEEDS_DAYS = 14;
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || '';
+const timeOfDay = (t) => ({ morning: 'mornings', afternoon: 'afternoons', evening: 'evenings' }[t] || t);
 
 export async function renderViewings(app, me, { notice = '' } = {}) {
   document.title = 'My viewings';
-  const [all, openings] = await Promise.all([listViewings(), listOpenings()]);
+  const [all, openings, needs] = await Promise.all([listViewings(), listOpenings(), listNeeds().catch(() => new Map())]);
   const mine = all.filter((v) => v.staff_id === me.id);
-  const rows = mine.map((v) => {
+  const since = Date.now() - NEEDS_DAYS * 86400000;
+  const needOf = (v) => { const n = needs.get(v.id); return n && new Date(n.at).getTime() > since && v.kind !== 'show' ? n : null; };
+  const row = (v) => {
     const closed = isClosed(v);
+    const need = needOf(v);
     return `
     <li class="viewing ${closed ? 'viewing--closed' : ''}" data-id="${v.id}">
       <div class="viewing__who">
         ${v.kind === 'show'
           ? `<p class="eyebrow">Public show</p><h2 class="viewing__name">${esc(v.exhibition_title)}</h2>`
           : `<h2 class="viewing__name"><a href="/staff/viewings/${v.id}" data-link>${esc(v.collector_name)}</a></h2>`}
+        ${need ? `<p class="viewing__needs">${need.kind === 'call' ? `Would like a call, ${esc(timeOfDay(need.time))}` : 'Sent you their shortlist'}, ${formatDate(need.at)}</p>` : ''}
         <p class="viewing__meta">Sent ${formatDate(v.created_at)}. ${v.workCount} ${v.workCount === 1 ? 'work' : 'works'}${v.exhibition_title ? `, ${esc(v.exhibition_title)}` : ''}.</p>
         <p class="viewing__status">${[
           v.kind === 'show' ? 'Public, nothing recorded' : (openings.get(v.id) ? `Opened ${formatDate(openings.get(v.id).last)}` : 'Not opened yet'),
@@ -24,7 +33,7 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
         ].join('. ')}</p>
       </div>
       <div class="viewing__acts">
-        ${v.kind === 'show' ? '' : `<a class="text-link" href="/staff/viewings/${v.id}" data-link>See activity</a>`}
+        ${v.kind === 'show' ? '' : `<a class="text-link" href="/staff/viewings/${v.id}" data-link>${need ? 'See their visit' : 'See activity'}</a>`}
         ${closed ? '' : `<button class="text-link" type="button" data-copy="${esc(v.kind === 'show' ? showLink(v.slug) : viewingLink(v.token))}">Copy link</button>`}
         ${v.kind === 'show' && !closed ? `<button class="text-link" type="button" data-copy="${esc(embedCode(v.slug))}">Copy the code for Shopify</button>` : ''}
         <a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another collector</a>
@@ -38,20 +47,26 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
         </div>
       </div>
     </li>`;
-  }).join('');
+  };
+  const urgent = mine.filter((v) => needOf(v) && !isClosed(v));
+  const rest = mine.filter((v) => !urgent.includes(v));
+  const lead = urgent.length
+    ? `${urgent.length === 1 ? 'One collector needs' : `${urgent.length} collectors need`} you.`
+    : (mine.length ? 'Nothing is waiting for you.' : 'You have not sent any private views yet.');
 
   app.innerHTML = shell(me, 'viewings', `
     <section class="staff-head">
       <div>
-        <h1 tabindex="-1">My viewings</h1>
-        <p class="staff-lead">${mine.length ? `${mine.length} private ${mine.length === 1 ? 'view' : 'views'}.` : 'You have not sent any private views yet.'}</p>
+        <h1 tabindex="-1">${esc(`${greeting()}${firstName(me.name) ? `, ${firstName(me.name)}` : ''}`)}</h1>
+        <p class="staff-lead">${lead}</p>
         ${notice ? `<p class="staff-notice" role="status">${esc(notice)}</p>` : ''}
       </div>
       <a class="button" href="/staff/new" data-link>Create a private view</a>
     </section>
-    ${mine.length ? `<ul class="viewing-list">${rows}</ul>` : ''}`);
+    ${urgent.length ? `<section class="viewing-group"><h2 class="eyebrow staff-section-label">Needs you</h2><ul class="viewing-list">${urgent.map(row).join('')}</ul></section>` : ''}
+    ${rest.length ? `<section class="viewing-group"><h2 class="eyebrow staff-section-label">${urgent.length ? 'Everything else' : 'My viewings'}</h2><ul class="viewing-list">${rest.map(row).join('')}</ul></section>` : ''}`);
 
-  app.querySelector('.viewing-list')?.addEventListener('click', async (e) => {
+  app.querySelectorAll('.viewing-list').forEach((list) => list.addEventListener('click', async (e) => {
     const item = e.target.closest('.viewing');
     if (!item) return;
     const confirm = item.querySelector('.viewing__confirm');
@@ -65,5 +80,5 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
         confirm.querySelector('p').textContent = 'This could not be closed just now. Please try again in a moment.';
       }
     }
-  });
+  }));
 }

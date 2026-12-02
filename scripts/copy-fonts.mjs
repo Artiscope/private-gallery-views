@@ -1,23 +1,5 @@
-// Copies the font files we use from the installed packages into /public/fonts,
-// so the site serves them itself and never calls Google at visit time.
-import { copyFileSync, mkdirSync, existsSync } from 'node:fs';
-
-const out = 'public/fonts';
-mkdirSync(out, { recursive: true });
-
-const files = [
-  ['@fontsource/cormorant-garamond', 'cormorant-garamond-latin-400-normal.woff2'],
-  ['@fontsource/cormorant-garamond', 'cormorant-garamond-latin-400-italic.woff2'],
-  ['@fontsource/cormorant-garamond', 'cormorant-garamond-latin-500-normal.woff2'],
-  ['@fontsource/mulish', 'mulish-latin-400-normal.woff2'],
-  ['@fontsource/mulish', 'mulish-latin-600-normal.woff2'],
-];
-
-for (const [pkg, file] of files) {
-  copyFileSync(`node_modules/${pkg}/files/${file}`, `${out}/${file}`);
-}
-for (const [pkg, name] of [['@fontsource/cormorant-garamond', 'cormorant-garamond'], ['@fontsource/mulish', 'mulish']]) {
-  const lic = `node_modules/${pkg}/LICENSE`;
-  if (existsSync(lic)) copyFileSync(lic, `${out}/${name}-LICENSE.txt`);
-}
-console.log('Fonts copied to', out);
+// The site's fonts are now Newsreader and Hanken Grotesk, made from Google
+// Fonts' open-source files by scripts/make-fonts.py (see its header for the
+// two commands). The Cormorant Garamond and Mulish packages are no longer
+// used; this script is kept so `npm run fonts` explains where fonts come from.
+console.log('Fonts are made by scripts/make-fonts.py. See the top of that file.');

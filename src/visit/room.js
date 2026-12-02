@@ -46,8 +46,18 @@ export function prepareRoom(data) {
   return viewerPromise;
 }
 
+let entered = false;
 export function showRoom() {
-  stageElement().classList.remove('stage--behind');
+  const el = stageElement();
+  // The first time in, the room fades up slowly from dark.
+  const fade = el.querySelector('.viewer-fade');
+  if (!entered && fade && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    fade.classList.add('viewer-fade--slow', 'viewer-fade--on');
+    requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('viewer-fade--on')));
+    setTimeout(() => fade.classList.remove('viewer-fade--slow'), 1800);
+  }
+  entered = true;
+  el.classList.remove('stage--behind');
   viewer?.show();
 }
 
@@ -65,7 +75,7 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
   document.title = `${gallery.name}, the gallery`;
   const count = getShortlist(token).length;
   return `
-  <div class="room-ui">
+  <div class="room-ui room-ui--entering">
     <header class="topbar">
       <span class="room-chip gallery-name" data-show-in="entrance free lost">${esc(gallery.name)}</span>
       <button class="room-chip text-link" type="button" data-act="step-back" data-show-in="work">Step back to the room</button>
@@ -78,12 +88,14 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
 
     <section class="tour-panel" data-show-in="entrance free" aria-label="Tour">
       <div data-show-in="entrance">
+        ${viewing.kind === 'show' ? '' : `<p class="eyebrow">For ${esc(viewing.collector_name)}</p>`}
         ${viewing.exhibition_title ? `<p class="tour-panel__title">${esc(viewing.exhibition_title)}</p>` : ''}
         <p class="tour-panel__quiet" data-rooms></p>
       </div>
       <p class="tour-panel__hint" data-show-in="free">Drag to look around. Select the floor to walk, or a work to stand in front of it.</p>
       <div class="tour-panel__actions">
         <button class="button" type="button" data-act="begin" data-show-in="entrance">Begin the tour</button>
+        <button class="text-link" type="button" data-act="free" data-show-in="entrance">Look around freely</button>
         <button class="button" type="button" data-act="continue" data-show-in="free">Continue the tour</button>
       </div>
     </section>
@@ -117,7 +129,7 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
 function workBody(data, work, index) {
   const kept = getShortlist(data.viewing.token).includes(work.id);
   return `
-    <p class="eyebrow">Work ${index + 1} of ${data.works.length}</p>
+    <p class="count">${index + 1} of ${data.works.length}</p>
     <h2 class="work-panel__title">${esc(work.title)}</h2>
     <p class="work-panel__byline">${esc(work.artist)}, ${esc(work.year)}</p>
     ${detailsList(work, data.viewing)}
@@ -147,6 +159,7 @@ export function attachTourUi(root, data) {
     if (act === 'next') viewer.next();
     if (act === 'previous') viewer.previous();
     if (act === 'continue') viewer.continueTour();
+    if (act === 'free') viewer.lookFreely();
     if (act === 'step-back') viewer.stepBack();
     if (act === 'closer') {
       const i = viewer.state.index;
@@ -192,6 +205,8 @@ export function attachTourUi(root, data) {
   let lastView = null;
   const unsubscribe = viewer.on((s) => {
     const view = s.mode === 'walking' ? s.heading : s.mode;
+    // Panels step back while walking and return on arrival.
+    ui.classList.toggle('room-ui--walking', s.mode === 'walking');
     // Time spent standing at (or close to) a work.
     standTimer.standAt((s.mode === 'work' || s.mode === 'closer') && s.index >= 0 ? works[s.index].id : null);
     const focusedAct = document.activeElement?.closest?.('.room-ui') ? document.activeElement.dataset.act : null;
