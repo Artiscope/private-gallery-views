@@ -7,7 +7,7 @@ import { listWorks, thumbUrls, createViewing, getViewingForCopy, viewingLink, sh
 export const toSlug = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 
-const MAX_WORKS = 20;
+const MAX_WORKS = 15;
 const toDateInput = (d) => d.toISOString().slice(0, 10);
 
 export async function renderCreate(app, me, { fromId = null } = {}) {

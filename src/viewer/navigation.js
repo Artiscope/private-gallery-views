@@ -1,49 +1,68 @@
 // Where the visitor may stand, and how to get from one place to another
-// without walking through a wall or the bench.
-import { ROOM } from './layout.js';
+// without walking through a wall, the bench or the living room furniture.
+import { ROOM, LIVING } from './layout.js';
 
 export const EYE = 1.64;
 const INSET = 0.45;          // keep this far from walls
-const BENCH_CLEAR = 0.45;    // and this far from the bench
+const CLEAR = 0.4;           // and this far from furniture
 
-const { main, side, opening, bench } = ROOM;
-const benchBox = {
-  minX: bench.x - bench.length / 2 - BENCH_CLEAR, maxX: bench.x + bench.length / 2 + BENCH_CLEAR,
-  minZ: bench.z - bench.depth / 2 - BENCH_CLEAR, maxZ: bench.z + bench.depth / 2 + BENCH_CLEAR,
-};
-const rooms = [
-  { id: 'main', minX: main.minX + INSET, maxX: main.maxX - INSET, minZ: main.minZ + INSET, maxZ: main.maxZ - INSET },
-  { id: 'side', minX: side.minX + INSET, maxX: side.maxX - INSET, minZ: side.minZ + INSET, maxZ: side.maxZ - INSET },
-  // Through the opening.
-  { id: 'door', minX: side.maxX - INSET, maxX: main.minX + INSET, minZ: opening.minZ + INSET, maxZ: opening.maxZ - INSET },
-];
+// Read from ROOM each time: the main room's length is set per viewing.
+function zones() {
+  const { main, side, opening } = ROOM;
+  return [
+    { id: 'main', minX: main.minX + INSET, maxX: main.maxX - INSET, minZ: main.minZ + INSET, maxZ: main.maxZ - INSET },
+    { id: 'side', minX: side.minX + INSET, maxX: side.maxX - INSET, minZ: side.minZ + INSET, maxZ: side.maxZ - INSET },
+    // Through the opening.
+    { id: 'door', minX: side.maxX - INSET, maxX: main.minX + INSET, minZ: opening.minZ + INSET, maxZ: opening.maxZ - INSET },
+  ];
+}
+
+// Furniture to walk round, each grown by the clearance.
+export function obstacles() {
+  const { bench } = ROOM;
+  const grow = (minX, maxX, minZ, maxZ) => ({ minX: minX - CLEAR, maxX: maxX + CLEAR, minZ: minZ - CLEAR, maxZ: maxZ + CLEAR });
+  const { sofa, table, lamp, vase, pouf } = LIVING;
+  return [
+    grow(bench.x - bench.length / 2, bench.x + bench.length / 2, bench.z - bench.depth / 2, bench.z + bench.depth / 2),
+    grow(sofa.x0, sofa.x1, sofa.z0, sofa.z1),
+    grow(table.x - table.w / 2, table.x + table.w / 2, table.z - table.l / 2, table.z + table.l / 2),
+    grow(lamp.x - 0.18, lamp.x + 0.18, lamp.z - 0.18, lamp.z + 0.18),
+    grow(vase.x - 0.18, vase.x + 0.18, vase.z - 0.18, vase.z + 0.18),
+    grow(pouf.x - pouf.r, pouf.x + pouf.r, pouf.z - pouf.r, pouf.z + pouf.r),
+  ];
+}
+
 const inBox = (b, x, z) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
 
-export const roomOf = (x) => (x < main.minX - 0.1 ? 'side' : 'main');
+export const roomOf = (x) => (x < ROOM.main.minX - 0.1 ? 'side' : 'main');
 
 export function isWalkable(x, z) {
-  return rooms.some((r) => inBox(r, x, z)) && !inBox(benchBox, x, z);
+  return zones().some((r) => inBox(r, x, z)) && !obstacles().some((o) => inBox(o, x, z));
 }
 
 // Nearest place the visitor can actually stand.
 export function nearestWalkable(x, z) {
   if (isWalkable(x, z)) return [x, z];
+  const rooms = zones().slice(0, 2);
+  const clampTo = (r, px, pz) => [Math.min(r.maxX, Math.max(r.minX, px)), Math.min(r.maxZ, Math.max(r.minZ, pz))];
   let best = null;
-  for (const r of rooms.slice(0, 2)) {
-    const cx = Math.min(r.maxX, Math.max(r.minX, x));
-    const cz = Math.min(r.maxZ, Math.max(r.minZ, z));
+  for (const r of rooms) {
+    const [cx, cz] = clampTo(r, x, z);
     const d = (cx - x) ** 2 + (cz - z) ** 2;
-    if (!best || d < best.d) best = { d, p: [cx, cz] };
+    if (!best || d < best.d) best = { d, p: [cx, cz], r };
   }
   let [px, pz] = best.p;
-  if (inBox(benchBox, px, pz)) {
-    // Step out of the bench zone by the shortest way.
+  // Step out of any furniture by the shortest way that stays in the room.
+  for (let tries = 0; tries < 4; tries++) {
+    const o = obstacles().find((b) => inBox(b, px, pz));
+    if (!o) break;
     const pushes = [
-      [benchBox.minX - 0.01 - px, 0], [benchBox.maxX + 0.01 - px, 0],
-      [0, benchBox.minZ - 0.01 - pz], [0, benchBox.maxZ + 0.01 - pz],
-    ].sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-    px += pushes[0][0];
-    pz += pushes[0][1];
+      [o.minX - 0.01, pz], [o.maxX + 0.01, pz], [px, o.minZ - 0.01], [px, o.maxZ + 0.01],
+    ].map(([qx, qz]) => clampTo(best.r, qx, qz))
+      .filter(([qx, qz]) => !inBox(o, qx, qz))
+      .sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
+    if (!pushes.length) break;
+    [px, pz] = pushes[0];
   }
   return [px, pz];
 }
@@ -61,36 +80,54 @@ function segmentHitsBox(a, b, box) {
   return true;
 }
 
-// Way-points from a to b (each [x, z]), going round the bench and through
+// A straight leg is fine if it stays on the floor and clear of furniture.
+function legClear(p, q) {
+  const obs = obstacles();
+  if (obs.some((o) => segmentHitsBox(p, q, o))) return false;
+  for (let t = 0.05; t < 1; t += 0.05) {
+    if (!isWalkable(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)) return false;
+  }
+  return true;
+}
+
+// Way-points from a to b (each [x, z]), going round furniture and through
 // the opening when changing rooms.
 export function planPath(a, b) {
+  const { main, side, opening } = ROOM;
   const doorZ = (opening.minZ + opening.maxZ) / 2;
   const doorMain = [main.minX + 0.9, doorZ];
-  const doorSide = [side.maxX - 0.9, doorZ];
-  let points = [a];
+  const doorSide = [side.maxX - 0.6, doorZ];
+  const points = [a];
   const ra = roomOf(a[0]);
   const rb = roomOf(b[0]);
   if (ra !== rb) points.push(...(ra === 'main' ? [doorMain, doorSide] : [doorSide, doorMain]));
   points.push(b);
 
-  // Go round the bench where a leg would cross it: try passing one corner,
-  // then two, and keep the shortest route that stays clear.
-  const m = 0.3;
-  const corners = [
-    [benchBox.minX - m, benchBox.minZ - m], [benchBox.maxX + m, benchBox.minZ - m],
-    [benchBox.minX - m, benchBox.maxZ + m], [benchBox.maxX + m, benchBox.maxZ + m],
-  ];
+  // Where a leg would cross furniture, try passing one corner, then two, and
+  // keep the shortest route that stays clear.
+  const m = 0.05;
+  const corners = obstacles().flatMap((o) => [
+    [o.minX - m, o.minZ - m], [o.maxX + m, o.minZ - m], [o.minX - m, o.maxZ + m], [o.maxX + m, o.maxZ + m],
+  ]).filter(([x, z]) => isWalkable(x, z));
   const len = (route) => route.reduce((s2, p, i) => (i ? s2 + Math.hypot(p[0] - route[i - 1][0], p[1] - route[i - 1][1]) : 0), 0);
-  const clear = (route) => route.every((p, i) => !i || !segmentHitsBox(route[i - 1], p, benchBox));
+  const clear = (route) => route.every((p, i) => !i || legClear(route[i - 1], p));
   const out = [points[0]];
   for (let i = 1; i < points.length; i++) {
     const p = out[out.length - 1];
     const q = points[i];
-    if (segmentHitsBox(p, q, benchBox)) {
-      const options = [];
-      for (const c of corners) options.push([p, c, q]);
-      for (const c1 of corners) for (const c2 of corners) if (c1 !== c2) options.push([p, c1, c2, q]);
-      const best = options.filter(clear).sort((r1, r2) => len(r1) - len(r2))[0];
+    if (!legClear(p, q)) {
+      let best = null;
+      for (const c of corners) {
+        const r = [p, c, q];
+        if (clear(r) && (!best || len(r) < len(best))) best = r;
+      }
+      if (!best) {
+        for (const c1 of corners) for (const c2 of corners) {
+          if (c1 === c2) continue;
+          const r = [p, c1, c2, q];
+          if (clear(r) && (!best || len(r) < len(best))) best = r;
+        }
+      }
       if (best) out.push(...best.slice(1, -1));
     }
     out.push(q);
@@ -109,8 +146,10 @@ export function standPoint(placement, camera, insets = { top: 0, bottom: 0, left
   const availW = Math.max(0.35, 1 - (insets.left || 0) - (insets.right || 0));
   const needH = (placement.height + 0.4) / (avail * 0.9) / 2 / Math.tan(vHalf);
   const needW = (placement.width + 0.3) / (availW * 0.85) / 2 / Math.tan(hHalf);
-  const roomDepth = placement.room === 'side' ? 5 : (placement.wall === 'feature' ? 12 : 8);
-  const d = Math.min(Math.max(1.2, needH, needW), roomDepth - 1.2);
+  const roomDepth = placement.room === 'side' ? 5 : (placement.wall === 'feature' ? ROOM.main.maxZ - ROOM.main.minZ : 8);
+  // Above the sofa, stand back past the coffee table, as you would at home.
+  const minD = placement.wall === 'side-end' ? 3.4 : 1.2;
+  const d = Math.min(Math.max(minD, needH, needW), roomDepth - 0.6);
   const [cx, , cz] = placement.centre;
   const [nx, , nz] = placement.normal;
   const [x, z] = nearestWalkable(cx + nx * d, cz + nz * d);
@@ -126,7 +165,12 @@ export function standPoint(placement, camera, insets = { top: 0, bottom: 0, left
 export function closePoint(placement) {
   const [cx, , cz] = placement.centre;
   const [nx, , nz] = placement.normal;
-  const d = 0.75;
+  // Above the sofa, the closest you can come is the front of the coffee table.
+  let d = 0.75;
+  if (placement.wall === 'side-end') {
+    const t = LIVING.table;
+    d = t.x + t.w / 2 + CLEAR + 0.05 - ROOM.side.minX;
+  }
   return { x: cx + nx * d, z: cz + nz * d, yaw: Math.atan2(nx, nz), pitch: Math.atan2(placement.centre[1] - EYE, d) };
 }
 

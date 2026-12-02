@@ -145,3 +145,27 @@ export function scallopTexture({ height, width = 3, out = 0.8, aimY = 1.0, beam 
   t.colorSpace = SRGBColorSpace;
   return t;
 }
+
+// The footsteps marker: a pair of shoe prints, toes towards the top of the
+// image, drawn white on transparent so it can be tinted brass. Each print is
+// the ball of the foot, the narrow waist of the sole and a separate heel.
+export function footstepsTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const m = 256 / 0.62;                         // pixels per metre; the canvas is 62cm across
+  g.fillStyle = '#ffffff';
+  const ell = (x, y, rx, ry, a) => {
+    g.beginPath();
+    g.ellipse(128 + x * m, 128 + y * m, rx * m, ry * m, a, 0, Math.PI * 2);
+    g.fill();
+  };
+  for (const [side, ox, oy] of [[-1, -0.075, 0.06], [1, 0.075, -0.06]]) {
+    const a = side * 0.1;                       // toes turned out a little
+    const at = (dx, dy) => [ox + dx * Math.cos(a) - dy * Math.sin(a), oy + dx * Math.sin(a) + dy * Math.cos(a)];
+    ell(...at(side * 0.005, -0.05), 0.047, 0.072, a);
+    ell(...at(-side * 0.004, 0.025), 0.03, 0.06, a);
+    ell(...at(0, 0.112), 0.037, 0.04, a);
+  }
+  return new CanvasTexture(c);
+}

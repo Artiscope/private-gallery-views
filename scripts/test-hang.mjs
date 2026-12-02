@@ -1,5 +1,6 @@
-// Checks auto-hang with 4, 10 and 17 works: nothing overlaps, every gap is
-// at least 80cm, the lead is centred on the feature wall.
+// Checks auto-hang with 4 to 20 works: nothing overlaps, every gap is at
+// least 80cm, the lead is centred on the feature wall, the living room holds
+// one work at most (above the sofa) and the room grows with the viewing.
 import { readFileSync } from 'node:fs';
 import { autoHang } from '../src/viewer/hang.js';
 
@@ -8,10 +9,15 @@ const all = data.viewing_works.map((l) => ({ ...data.works.find((w) => w.id === 
 let failed = 0;
 // 20 = the demo plus three repeats, to test the brief's upper end.
 const twenty = [...all, ...all.slice(2, 5).map((w) => ({ ...w, id: `${w.id}-copy`, isLead: false }))];
-for (const count of [4, 10, 17, 20]) {
+let lastLength = 0;
+for (const count of [4, 10, 15, 17, 20]) {
   const works = twenty.slice(0, count);
-  const { placements, roomsUsed } = autoHang(works);
-  console.log(`\n${count} works, ${roomsUsed} room(s)`);
+  const { placements, roomsUsed, length } = autoHang(works);
+  console.log(`\n${count} works, ${roomsUsed} room(s), main room ${length}m long`);
+  const living = placements.filter((p) => p.room === 'side');
+  if (living.length > 1 || living.some((p) => p.wall !== 'side-end')) { failed++; console.log('  LIVING ROOM OVERHUNG'); }
+  if (count <= 17 && length < lastLength) { failed++; console.log('  ROOM SHRANK AS WORKS WERE ADDED'); }
+  lastLength = length;
   const walls = {};
   for (const p of placements) (walls[p.wall] ??= []).push(p);
   for (const [wall, ps] of Object.entries(walls)) {

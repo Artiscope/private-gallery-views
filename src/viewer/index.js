@@ -12,14 +12,15 @@
 //    shows exactly the colours in its file.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, NeutralToneMapping, MathUtils,
-  Raycaster, Vector2, Vector3, Mesh, RingGeometry, CircleGeometry, MeshBasicMaterial, AdditiveBlending,
+  Raycaster, Vector2, Vector3, Mesh, PlaneGeometry, MeshBasicMaterial, AdditiveBlending,
   CatmullRomCurve3, Group, CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator,
 } from 'three';
 import { colours } from '../theme.js';
 import { ROOM } from './layout.js';
-import { loadSurfaceTextures } from './textures.js';
+import { loadSurfaceTextures, footstepsTexture } from './textures.js';
 import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
+import { buildLivingRoom } from './living.js';
 import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
 import { autoHang } from './hang.js';
@@ -115,10 +116,15 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   scene.background = new Color('#0e0a09');
   const reflections = makeEnvironment(renderer);
 
+  // Hang the works first: the hang sizes the main room to the viewing, and
+  // the room is then built to that size.
+  const hang = autoHang(works);
+
   const textures = await loadSurfaceTextures(renderer);
   const roomGroup = buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, textures });
   const benchGroup = buildBench(colours);
-  scene.add(roomGroup, benchGroup);
+  const livingGroup = buildLivingRoom();
+  scene.add(roomGroup, benchGroup, livingGroup);
   addLights(scene);
   scene.traverse((o) => {
     if (o.material?.userData.reflective) {
@@ -127,8 +133,6 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     }
   });
 
-  // Hang the works.
-  const hang = autoHang(works);
   const art = buildArtworks(hang.placements, { colours, renderer, reflections });
   scene.add(art.group);
   // Count the works as their pictures arrive, for the loading screen.
@@ -170,20 +174,51 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     floor.visible = true; // keep the stand-in reflection
   }
   const solids = [];
-  for (const g of [roomGroup, benchGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
+  for (const g of [roomGroup, benchGroup, livingGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
 
   const figure = buildScaleFigure();
   scene.add(figure);
 
-  // Ring that shows where you will stand.
-  const ring = new Group();
-  const ringMat = new MeshBasicMaterial({ color: new Color(colours.brass), transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false });
-  ring.add(new Mesh(new RingGeometry(0.26, 0.3, 48), ringMat));
-  ring.add(new Mesh(new CircleGeometry(0.045, 24), ringMat));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.006;
-  ring.visible = false;
-  scene.add(ring);
+  // Footsteps that show where you will stand, pointing the way you will
+  // walk. They fade in and out gently rather than popping.
+  const steps = new Mesh(new PlaneGeometry(0.62, 0.62), new MeshBasicMaterial({
+    map: footstepsTexture(), color: new Color(colours.brass), transparent: true, opacity: 0,
+    blending: AdditiveBlending, depthWrite: false,
+  }));
+  steps.rotation.order = 'YXZ';
+  steps.position.y = 0.016;
+  steps.renderOrder = 4;
+  steps.visible = false;
+  scene.add(steps);
+  const STEPS_OPACITY = 0.62;
+  let stepsTarget = 0;
+  let stepsLast = 0;
+  function showSteps(x, z) {
+    steps.position.set(x, 0.016, z);
+    // Toes point from where you are to where you will stand.
+    steps.rotation.set(-Math.PI / 2, Math.atan2(-(x - camera.position.x), -(z - camera.position.z)), 0);
+    steps.visible = true;
+    stepsTarget = STEPS_OPACITY;
+    requestRender();
+  }
+  function hideSteps(now = false) {
+    stepsTarget = 0;
+    if (now) { steps.material.opacity = 0; steps.visible = false; }
+    requestRender();
+  }
+  // Called every frame: eases the footsteps' opacity towards its target.
+  function fadeSteps(time) {
+    const dt = stepsLast ? Math.min(0.1, (time - stepsLast) / 1000) : 0.016;
+    stepsLast = time;
+    const o = steps.material.opacity;
+    if (Math.abs(o - stepsTarget) < 0.01) {
+      steps.material.opacity = stepsTarget;
+      if (!stepsTarget) steps.visible = false;
+      return false;
+    }
+    steps.material.opacity = o + (stepsTarget - o) * Math.min(1, dt * 9);
+    return true;
+  }
 
   const camera = new PerspectiveCamera(60, 1, 0.05, 60);
   // Share of the screen covered by controls, set by whoever draws them.
@@ -303,7 +338,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     const i = ((index % works.length) + works.length) % works.length;
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
-    ring.visible = false;
+    hideSteps();
     setState({ mode: 'walking', heading: 'work', index: i }); // lets the controls update first
     const s = standPoint(hang.placements[i], camera, insets);
     walkTo(s.x, s.z, s.yaw, s.pitch, () => {
@@ -323,7 +358,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     const hit = raycaster.intersectObjects([...clickTargets, ...solids], false)[0];
     if (!hit) return null;
     if (hit.object.userData.workIndex !== undefined) return { work: hit.object.userData.workIndex };
-    if (hit.object === floor) return { floor: [hit.point.x, hit.point.z] };
+    if (hit.object === floor || hit.object.userData.floor) return { floor: [hit.point.x, hit.point.z] };
     return null;
   }
 
@@ -332,25 +367,23 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     if (!hit) return;
     if (hit.work !== undefined) { goTo(hit.work); return; }
     const [px, pz] = nearestWalkable(...hit.floor);
-    ring.position.set(px, 0.006, pz);
-    ring.visible = true;
+    showSteps(px, pz);
     const { yaw, pitch } = look.get();
     setState({ mode: 'walking', heading: 'free' });
     walkTo(px, pz, yaw, Math.max(pitch, -0.1), () => {
-      ring.visible = false;
+      hideSteps();
       setState({ mode: 'free' });
     });
     requestRender();
   }
 
   function hover(x, y) {
-    if (walk || x === null) { if (ring.visible && !walk) { ring.visible = false; requestRender(); } return; }
+    if (walk || x === null) { if (stepsTarget && !walk) hideSteps(); return; }
     const hit = pick(x, y);
     const overFloor = hit?.floor && isWalkable(...hit.floor);
     renderer.domElement.style.cursor = hit?.work !== undefined || overFloor ? 'pointer' : '';
-    ring.visible = Boolean(overFloor);
-    if (overFloor) ring.position.set(hit.floor[0], 0.006, hit.floor[1]);
-    requestRender();
+    if (overFloor) showSteps(hit.floor[0], hit.floor[1]);
+    else if (stepsTarget) hideSteps();
   }
 
   // ---- Sizing and drawing ----
@@ -388,6 +421,8 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       if (lastFrame) quality.noteFrame(now - lastFrame);
       lastFrame = now;
     } else lastFrame = 0;
+    if (steps.visible && fadeSteps(now)) dirty = true;
+    else stepsLast = 0;
     if (!dirty) return;
     dirty = false;
     renderer.render(scene, camera);

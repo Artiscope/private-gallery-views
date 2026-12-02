@@ -7,9 +7,11 @@
 //  - The lead work hangs in the centre of the feature wall.
 //  - At least 80cm between frames.
 //  - Larger works prefer the longer walls.
-//  - A small viewing uses the main room only, spaced generously; a large one
-//    spreads into the side room as well.
-import { ROOM } from './layout.js';
+//  - The side room is a living room: one work hangs above its sofa, and
+//    its other walls (the window and the slatted walnut) stay clear.
+//  - The main room is sized to the viewing: the shortest length, in half
+//    metres, that hangs every work generously.
+import { ROOM, LIVING, MAIN_LENGTH, setMainLength } from './layout.js';
 
 export const CENTRE_HEIGHT = 1.5;     // metres, centre of every work
 export const FRAME_WIDTH = 0.035;     // metres, each side, when framed
@@ -17,28 +19,31 @@ const MIN_GAP = 0.8;                  // between frames
 const END_MARGIN = 0.25;              // from each corner or opening edge
 const END_SHARE = 0.6;                // end spaces are this share of the gap between frames
 
-const { main, side, opening } = ROOM;
+const GENEROUS_GAP = 1.1;             // a length is accepted once every gap is at least this
 
 // The walls in walking order, after the feature wall. Each has a start
-// point, a direction of travel and the way it faces.
+// point, a direction of travel and the way it faces. Read from ROOM each
+// time, as the main room's length changes with the viewing.
 function circuitWalls() {
+  const { main, side, opening } = ROOM;
+  const art = LIVING.artWall;
   return [
     { id: 'left', room: 'main', start: [main.minX, main.minZ], dir: [0, 1], normal: [1, 0], length: opening.minZ - main.minZ },
-    { id: 'side-back', room: 'side', start: [side.maxX, side.minZ], dir: [-1, 0], normal: [0, 1], length: side.maxX - side.minX },
-    { id: 'side-end', room: 'side', start: [side.minX, side.minZ], dir: [0, 1], normal: [1, 0], length: side.maxZ - side.minZ },
-    { id: 'side-front', room: 'side', start: [side.minX, side.maxZ], dir: [1, 0], normal: [0, -1], length: side.maxX - side.minX },
+    // Above the living room sofa: one work at most, sized to sit over it.
+    { id: 'side-end', room: 'side', start: [side.minX, art.z0], dir: [0, 1], normal: [1, 0], length: art.z1 - art.z0, maxWorks: 1, sofa: true },
     { id: 'entrance', room: 'main', start: [main.minX, main.maxZ], dir: [1, 0], normal: [0, -1], length: main.maxX - main.minX },
     { id: 'right', room: 'main', start: [main.maxX, main.maxZ], dir: [0, -1], normal: [-1, 0], length: main.maxZ - main.minZ },
   ];
 }
-const FEATURE = { id: 'feature', room: 'main', start: [main.maxX, main.minZ], dir: [-1, 0], normal: [0, 1], length: main.maxX - main.minX };
+function featureWall() {
+  const { main } = ROOM;
+  return { id: 'feature', room: 'main', start: [main.maxX, main.minZ], dir: [-1, 0], normal: [0, 1], length: main.maxX - main.minX };
+}
 
-// Extra cost for opening up a wall, so small viewings stay in the main room
-// and away from the wall behind the visitor as they arrive. Opening the side
-// room at all costs SIDE_ROOM_COST once; after that its walls are cheap, so
-// works spread round it rather than bunching on one wall.
-const WALL_USE_COST = { left: 0, right: 0, entrance: 3, 'side-back': 0.3, 'side-end': 0.3, 'side-front': 0.3 };
-const SIDE_ROOM_COST = 5;
+// Extra cost for using a wall. The wall behind the visitor as they arrive is
+// used last. The living room wall is a small reward, so a viewing of three
+// or more works always has one at home above the sofa.
+const WALL_USE_COST = { left: 0, right: 0, entrance: 3, 'side-end': -1.5 };
 
 export const outerWidth = (w) => w.width_cm / 100 + (w.framed ? 2 * FRAME_WIDTH : 0);
 export const outerHeight = (w) => w.height_cm / 100 + (w.framed ? 2 * FRAME_WIDTH : 0);
@@ -47,6 +52,8 @@ export const outerHeight = (w) => w.height_cm / 100 + (w.framed ? 2 * FRAME_WIDT
 function groupFit(works, wall) {
   const usable = wall.length - 2 * END_MARGIN;
   if (!works.length) return { ok: true, cost: 0, gap: 0 };
+  if (wall.maxWorks && works.length > wall.maxWorks) return { ok: false };
+  if (wall.sofa && works.some((w) => !fitsAboveSofa(w))) return { ok: false };
   const total = works.reduce((s, w) => s + outerWidth(w), 0);
   const gap = (usable - total) / (works.length - 1 + 2 * END_SHARE);
   if (gap < MIN_GAP) return { ok: false };
@@ -66,14 +73,21 @@ function lay(works, wall, gap) {
   });
 }
 
+// Above the sofa a work must clear the sofa's back and stay below the ceiling.
+function fitsAboveSofa(w) {
+  const a = LIVING.artWall;
+  return outerHeight(w) <= a.maxTop - a.minBottom && outerWidth(w) <= a.z1 - a.z0 - 2 * END_MARGIN;
+}
+
 function place(work, wall, t) {
   const x = wall.start[0] + wall.dir[0] * t;
   const z = wall.start[1] + wall.dir[1] * t;
+  const y = wall.sofa ? Math.max(CENTRE_HEIGHT, LIVING.artWall.minBottom + outerHeight(work) / 2) : CENTRE_HEIGHT;
   return {
     work,
     wall: wall.id,
     room: wall.room,
-    centre: [x, CENTRE_HEIGHT, z],
+    centre: [x, y, z],
     normal: [wall.normal[0], 0, wall.normal[1]],
     width: outerWidth(work),
     height: outerHeight(work),
@@ -83,7 +97,7 @@ function place(work, wall, t) {
 // Feature wall: lead in the centre, `before` works to its right and
 // `after` works to its left (as you face it), spaced evenly each side.
 function featureFit(lead, before, after) {
-  const half = FEATURE.length / 2;
+  const half = featureWall().length / 2;
   const sideFit = (list) => {
     if (!list.length) return { ok: true, cost: 0, offsets: [] };
     const room = half - outerWidth(lead) / 2 - END_MARGIN;
@@ -104,11 +118,44 @@ function featureFit(lead, before, after) {
 }
 
 /**
+ * Sizes the main room to the viewing, then hangs it. Sets ROOM's length as
+ * a side effect, so call it before building the room.
  * @param works   works in tour order, each with width_cm, height_cm, framed, isLead
- * @returns { placements (in tour order), roomsUsed: 1 | 2 }
+ * @returns { placements (in tour order), roomsUsed: 1 | 2, length }
  */
 export function autoHang(works) {
+  let fallback = null;
+  for (let len = MAIN_LENGTH.min; len <= MAIN_LENGTH.max + 1e-9; len += MAIN_LENGTH.step) {
+    setMainLength(len);
+    const result = hangAt(works);
+    if (!result) continue;
+    if (smallestGap(result.placements) >= GENEROUS_GAP) return { ...result, length: len };
+    fallback ??= { ...result, length: len };
+  }
+  if (!fallback) throw new Error(`Too many works to hang (${works.length}).`);
+  setMainLength(fallback.length);
+  return hangAt(works) && fallback;
+}
+
+// The smallest gap between neighbouring frames on any one wall.
+export function smallestGap(placements) {
+  const walls = {};
+  for (const p of placements) (walls[p.wall] ??= []).push(p);
+  let min = Infinity;
+  for (const ps of Object.values(walls)) {
+    const axis = ps[0].normal[0] !== 0 ? 2 : 0;
+    const sorted = [...ps].sort((a, b) => a.centre[axis] - b.centre[axis]);
+    for (let i = 1; i < sorted.length; i++) {
+      min = Math.min(min, Math.abs(sorted[i].centre[axis] - sorted[i - 1].centre[axis]) - (sorted[i].width + sorted[i - 1].width) / 2);
+    }
+  }
+  return min;
+}
+
+// Hangs the works in the room as it is now sized, or returns null.
+function hangAt(works) {
   if (!works.length) return { placements: [], roomsUsed: 1 };
+  const FEATURE = featureWall();
   const n = works.length;
   const leadIndex = Math.max(0, works.findIndex((w) => w.isLead));
   const lead = works[leadIndex];
@@ -117,9 +164,7 @@ export function autoHang(works) {
   for (let k = 1; k < n; k++) ring.push(works[(leadIndex + k) % n]);
 
   let best = null;
-  for (const useSide of [false, true]) {
-  const walls = circuitWalls().map((w) => ({ ...w, closed: w.room === 'side' && !useSide }));
-  const extra = useSide ? SIDE_ROOM_COST : 0;
+  const walls = circuitWalls();
 
   for (let a = 0; a <= Math.min(2, ring.length); a++) {          // after the lead, to its left
     for (let b = 0; b <= Math.min(2, ring.length - a); b++) {     // before the lead, to its right
@@ -139,7 +184,6 @@ export function autoHang(works) {
         for (let i = 0; i <= m; i++) {
           if (cost[wi][i] === Infinity) continue;
           for (let j = i; j <= m; j++) {
-            if (j > i && walls[wi].closed) break;
             const fit = groupFit(rest.slice(i, j), walls[wi]);
             if (!fit.ok) break;
             const c = cost[wi][i] + fit.cost;
@@ -147,16 +191,15 @@ export function autoHang(works) {
           }
         }
       }
-      const total = cost[W][m] + feature.cost + extra;
-      if (total < (best?.total ?? Infinity)) best = { total, feature, before, after, rest, prev, walls };
+      const total = cost[W][m] + feature.cost;
+      if (total < (best?.total ?? Infinity)) best = { total, feature, before, after, rest, prev };
     }
   }
-  }
 
-  if (!best) throw new Error(`Too many works to hang (${n}).`);
+  if (!best) return null;
 
   // Rebuild the chosen split.
-  const { rest, prev, feature, before, after, walls } = best;
+  const { rest, prev, feature, before, after } = best;
   const groups = [];
   let j = rest.length;
   for (let wi = walls.length; wi > 0; wi--) {
