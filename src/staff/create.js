@@ -1,0 +1,209 @@
+// Create a private view: one screen, three steps, then the link to copy.
+import { esc } from '../visit/html.js';
+import { shell } from './shell.js';
+import { listWorks, thumbUrls, createViewing, getViewingForCopy, viewingLink } from '../data/staff-source.js';
+
+const MAX_WORKS = 20;
+const toDateInput = (d) => d.toISOString().slice(0, 10);
+
+export async function renderCreate(app, me, { fromId = null } = {}) {
+  document.title = 'Create a private view';
+  const [works, copy] = await Promise.all([listWorks(), fromId ? getViewingForCopy(fromId) : null]);
+  const thumbs = await thumbUrls(works);
+  const byId = new Map(works.map((w) => [w.id, w]));
+  const state = {
+    chosen: (copy?.workIds || []).filter((id) => byId.has(id)),
+    lead: copy?.leadId && byId.has(copy.leadId) ? copy.leadId : null,
+  };
+  const defaultEnd = new Date(Date.now() + 30 * 86400000);
+  const pic = (w) => (thumbs.get(w.image_thumb) ? `<img src="${esc(thumbs.get(w.image_thumb))}" alt="" loading="lazy">` : '');
+
+  app.innerHTML = shell(me, 'new', `
+    <section class="staff-head"><div>
+      <h1 tabindex="-1">${copy ? 'Create a private view for another collector' : 'Create a private view'}</h1>
+      <p class="staff-lead">${copy ? `Copied from the view for ${esc(copy.collector_name)}. Add the new collector's name, check the works, and create.` : 'Three steps. It takes about a minute.'}</p>
+    </div></section>
+    <form class="staff-form create" novalidate>
+      <section class="create__step">
+        <p class="eyebrow">Step 1 of 3</p>
+        <h2>Who is it for?</h2>
+        <label class="field"><span class="field__label">Collector's name</span>
+          <input class="field__input" name="collector" autocomplete="off" required>
+          <span class="field__error" data-err="collector" hidden></span></label>
+        <label class="field"><span class="field__label">Personal note <span class="field__optional">(optional)</span></span>
+          <span class="field__hint">Shown on the welcome screen.</span>
+          <textarea class="field__input field__input--area" name="note" rows="3">${esc(copy?.note ?? '')}</textarea></label>
+        <label class="field"><span class="field__label">Exhibition title <span class="field__optional">(optional)</span></span>
+          <input class="field__input" name="exhibition" value="${esc(copy?.exhibition_title ?? '')}"></label>
+      </section>
+
+      <section class="create__step">
+        <p class="eyebrow">Step 2 of 3</p>
+        <h2>Choose the works</h2>
+        <p class="staff-lead">Tick the works to include, then set the order. The lead work hangs on the feature wall. Up to ${MAX_WORKS} works.</p>
+        <div class="create__works">
+          <div class="create__pick">
+            <h3>Your works</h3>
+            <label class="field field--inline"><span class="field__label">Find a work</span>
+              <input class="field__input" type="search" data-find placeholder="Title or artist"></label>
+            <ul class="pick-list">
+              ${works.map((w) => `
+              <li class="pick" data-search="${esc(`${w.title} ${w.artist}`.toLowerCase())}">
+                <label class="pick__label">
+                  <input type="checkbox" value="${w.id}" ${state.chosen.includes(w.id) ? 'checked' : ''}>
+                  <span class="pick__wall">${pic(w)}</span>
+                  <span class="pick__text"><span class="pick__title">${esc(w.title)}</span>
+                  <span class="pick__meta">${esc(w.artist)}, ${w.width_cm} x ${w.height_cm} cm</span></span>
+                </label>
+              </li>`).join('')}
+            </ul>
+            ${works.length ? '' : '<p class="staff-empty">Your works library is empty. Add works first.</p>'}
+          </div>
+          <div class="create__order">
+            <h3 data-count></h3>
+            <ol class="order-list" data-order></ol>
+            <span class="field__error" data-err="works" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="create__step">
+        <p class="eyebrow">Step 3 of 3</p>
+        <h2>Options</h2>
+        <fieldset class="field"><legend class="field__label">Show prices to the collector?</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="prices" value="yes" ${copy?.show_prices === false ? '' : 'checked'}><span>Show prices</span></label>
+            <label class="choice"><input type="radio" name="prices" value="no" ${copy?.show_prices === false ? 'checked' : ''}><span>Hide prices</span></label>
+          </div></fieldset>
+        <label class="field field--short"><span class="field__label">Link stays open until</span>
+          <span class="field__hint">After this date the link shows a polite closed page.</span>
+          <input class="field__input" type="date" name="ends" value="${toDateInput(defaultEnd)}" min="${toDateInput(new Date(Date.now() + 86400000))}">
+          <span class="field__error" data-err="ends" hidden></span></label>
+      </section>
+
+      <p class="field__error" data-err="form" hidden></p>
+      <div class="staff-actions"><button class="button" type="submit">Create private view</button></div>
+    </form>`);
+
+  const form = app.querySelector('form');
+  const orderEl = app.querySelector('[data-order]');
+  const err = (name, text) => { const el = form.querySelector(`[data-err="${name}"]`); el.textContent = text || ''; el.hidden = !text; };
+
+  function drawOrder() {
+    if (state.lead && !state.chosen.includes(state.lead)) state.lead = null;
+    if (!state.lead && state.chosen.length) state.lead = state.chosen[0];
+    app.querySelector('[data-count]').textContent = `In this viewing: ${state.chosen.length} ${state.chosen.length === 1 ? 'work' : 'works'}`;
+    orderEl.innerHTML = state.chosen.length ? state.chosen.map((id, i) => {
+      const w = byId.get(id);
+      return `
+      <li class="order" draggable="true" data-id="${id}">
+        <span class="order__num">${i + 1}</span>
+        <span class="pick__wall">${pic(w)}</span>
+        <span class="order__text"><span class="pick__title">${esc(w.title)}</span>
+          <label class="order__lead"><input type="radio" name="lead" value="${id}" ${state.lead === id ? 'checked' : ''}> ${state.lead === id ? 'Lead work' : 'Make lead work'}</label></span>
+        <span class="order__moves">
+          <button class="text-link" type="button" data-move="up" ${i === 0 ? 'disabled' : ''}>Move up</button>
+          <button class="text-link" type="button" data-move="down" ${i === state.chosen.length - 1 ? 'disabled' : ''}>Move down</button>
+          <button class="text-link" type="button" data-move="remove">Remove</button>
+        </span>
+      </li>`;
+    }).join('') : '<li class="staff-empty">Tick works on the left to add them here.</li>';
+  }
+  drawOrder();
+
+  form.querySelector('.pick-list')?.addEventListener('change', (e) => {
+    const box = e.target.closest('input[type="checkbox"]');
+    if (!box) return;
+    if (box.checked) {
+      if (state.chosen.length >= MAX_WORKS) { box.checked = false; err('works', `A viewing can hold up to ${MAX_WORKS} works.`); return; }
+      state.chosen.push(box.value);
+    } else state.chosen = state.chosen.filter((id) => id !== box.value);
+    err('works', '');
+    drawOrder();
+  });
+
+  orderEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-move]');
+    if (!btn) return;
+    const id = btn.closest('.order').dataset.id;
+    const i = state.chosen.indexOf(id);
+    if (btn.dataset.move === 'remove') {
+      state.chosen.splice(i, 1);
+      form.querySelector(`.pick-list input[value="${id}"]`).checked = false;
+    } else {
+      const j = btn.dataset.move === 'up' ? i - 1 : i + 1;
+      [state.chosen[i], state.chosen[j]] = [state.chosen[j], state.chosen[i]];
+    }
+    drawOrder();
+    orderEl.querySelector(`[data-id="${id}"] [data-move="${btn.dataset.move}"]:not([disabled])`)?.focus();
+  });
+  orderEl.addEventListener('change', (e) => {
+    if (e.target.name === 'lead') { state.lead = e.target.value; drawOrder(); }
+  });
+
+  // Drag to reorder (mouse). The words beside each work do the same on phones.
+  let dragId = null;
+  orderEl.addEventListener('dragstart', (e) => { dragId = e.target.closest('.order')?.dataset.id; e.dataTransfer.effectAllowed = 'move'; });
+  orderEl.addEventListener('dragover', (e) => { if (dragId) e.preventDefault(); });
+  orderEl.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const target = e.target.closest('.order')?.dataset.id;
+    if (!dragId || !target || target === dragId) return;
+    state.chosen.splice(state.chosen.indexOf(dragId), 1);
+    state.chosen.splice(state.chosen.indexOf(target), 0, dragId);
+    dragId = null;
+    drawOrder();
+  });
+
+  app.querySelector('[data-find]').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    app.querySelectorAll('.pick').forEach((p) => { p.hidden = q && !p.dataset.search.includes(q); });
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const collector = form.elements.collector.value.trim();
+    const ends = form.elements.ends.value;
+    let bad = false;
+    err('collector', collector ? '' : "Please enter the collector's name."); bad ||= !collector;
+    err('works', state.chosen.length ? '' : 'Please tick at least one work.'); bad ||= !state.chosen.length;
+    const endsAt = ends ? new Date(`${ends}T23:59:00`) : null;
+    const endOk = endsAt && endsAt > new Date();
+    err('ends', endOk ? '' : 'Please choose a date in the future.'); bad ||= !endOk;
+    if (bad) { form.querySelector('.field__error:not([hidden])')?.closest('.create__step')?.querySelector('input, textarea')?.focus(); return; }
+
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true; button.textContent = 'Creating';
+    try {
+      const { token } = await createViewing({
+        collectorName: collector, note: form.elements.note.value.trim(), exhibitionTitle: form.elements.exhibition.value.trim(),
+        workIds: state.chosen, leadId: state.lead, showPrices: form.elements.prices.value === 'yes', endsAt: endsAt.toISOString(),
+      });
+      showCreated(app, me, collector, token, endsAt);
+    } catch (ex) {
+      console.warn(ex);
+      button.disabled = false; button.textContent = 'Create private view';
+      err('form', 'The private view could not be created just now. Please try again in a moment.');
+    }
+  });
+}
+
+function showCreated(app, me, collector, token, endsAt) {
+  const link = viewingLink(token);
+  app.querySelector('.staff-main').innerHTML = `
+    <section class="created">
+      <p class="eyebrow">Private view created</p>
+      <h1 tabindex="-1">Ready for ${esc(collector)}</h1>
+      <p class="staff-lead">Copy the link and send it by email or WhatsApp. It stays open until ${endsAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+      <p class="created__link" data-link-text>${esc(link)}</p>
+      <div class="staff-actions">
+        <button class="button" type="button" data-copy="${esc(link)}">Copy link</button>
+        <a class="text-link" href="${esc(link)}" target="_blank" rel="noopener">Open it</a>
+      </div>
+      <div class="staff-actions staff-actions--quiet">
+        <a class="text-link" href="/staff/viewings" data-link>Go to my viewings</a>
+        <a class="text-link" href="/staff/new" data-link>Create another</a>
+      </div>
+    </section>`;
+  app.querySelector('h1').focus();
+}

@@ -1,0 +1,158 @@
+// Everything the salesperson's pages need from the database. Signed-in
+// staff talk to Supabase directly with the public key; the security rules
+// limit them to their own gallery. Loaded only on staff pages.
+import { createClient } from '@supabase/supabase-js';
+
+const BUCKET = 'works';
+let client = null;
+
+export function db() {
+  if (!client) {
+    client = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    });
+  }
+  return client;
+}
+
+// ---------- Signing in ----------
+export async function getSession() {
+  const { data } = await db().auth.getSession();
+  return data.session;
+}
+
+export async function requestSignInLink(email) {
+  try {
+    const res = await fetch('/api/staff-sign-in', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return { ok: res.ok && body.ok, reason: body.reason, emailOff: body.emailOff };
+  } catch {
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+export async function completeSignIn(tokenHash, type) {
+  const { error } = await db().auth.verifyOtp({ token_hash: tokenHash, type: type === 'email' ? 'email' : 'magiclink' });
+  return !error;
+}
+
+export async function signOut() {
+  await db().auth.signOut();
+}
+
+// The signed-in salesperson and their gallery, or null if not staff.
+export async function getMe() {
+  const session = await getSession();
+  if (!session) return null;
+  const { data } = await db().from('staff')
+    .select('id, name, email, phone, whatsapp, gallery:galleries ( id, name, feature_wall_colour )')
+    .eq('user_id', session.user.id).maybeSingle();
+  return data ?? { notStaff: true };
+}
+
+// ---------- Works library ----------
+// Works come from this gallery's library. Each has `source` and
+// `external_id`, ready for a later link to internal stock software.
+const WORK_FIELDS = 'id, title, artist, year, medium, width_cm, height_cm, framed, frame_colour, price, url, notes, image_thumb, image_large, image_detail, source, external_id, archived, created_at';
+
+export async function listWorks({ archived = false } = {}) {
+  const { data, error } = await db().from('works').select(WORK_FIELDS).eq('archived', archived).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.map(tidyWork);
+}
+
+export async function getWork(id) {
+  const { data, error } = await db().from('works').select(WORK_FIELDS).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? tidyWork(data) : null;
+}
+
+const tidyWork = (w) => ({ ...w, width_cm: Number(w.width_cm), height_cm: Number(w.height_cm) });
+
+// Picture links for the staff pages, valid for an hour.
+export async function thumbUrls(works) {
+  const paths = works.map((w) => w.image_thumb).filter(Boolean);
+  if (!paths.length) return new Map();
+  const { data } = await db().storage.from(BUCKET).createSignedUrls(paths, 3600);
+  return new Map((data || []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+}
+
+/**
+ * Saves a work. `fields` are the form values; `images` (optional) are the
+ * prepared sizes { thumb, large, detail? } as Blobs.
+ */
+export async function saveWork(galleryId, id, fields, images) {
+  const row = {
+    title: fields.title, artist: fields.artist, year: fields.year || null, medium: fields.medium || null,
+    width_cm: fields.width_cm, height_cm: fields.height_cm, framed: fields.framed,
+    frame_colour: fields.framed ? fields.frame_colour : null,
+    price: fields.price || null, url: fields.url || null, notes: fields.notes || null,
+  };
+  let workId = id;
+  if (id) {
+    const { error } = await db().from('works').update(row).eq('id', id);
+    if (error) throw error;
+  } else {
+    const { data, error } = await db().from('works').insert({ ...row, gallery_id: galleryId, source: 'manual' }).select('id').single();
+    if (error) throw error;
+    workId = data.id;
+  }
+  if (images) {
+    const paths = {};
+    for (const size of ['thumb', 'large', 'detail']) {
+      if (!images[size]) { if (size === 'detail') paths.image_detail = null; continue; }
+      const path = `${galleryId}/${workId}/${size}-${Date.now()}.jpg`;
+      const { error } = await db().storage.from(BUCKET).upload(path, images[size], { contentType: 'image/jpeg' });
+      if (error) throw error;
+      paths[`image_${size}`] = path;
+    }
+    const { error } = await db().from('works').update(paths).eq('id', workId);
+    if (error) throw error;
+  }
+  return workId;
+}
+
+export async function setArchived(id, archived) {
+  const { error } = await db().from('works').update({ archived }).eq('id', id);
+  if (error) throw error;
+}
+
+// ---------- Private views ----------
+export async function listViewings() {
+  const { data, error } = await db().from('viewings')
+    .select('id, token, collector_name, exhibition_title, created_at, ends_at, closed_at, staff_id, viewing_works ( count )')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.map((v) => ({ ...v, workCount: v.viewing_works?.[0]?.count ?? 0 }));
+}
+
+export async function getViewingForCopy(id) {
+  const { data, error } = await db().from('viewings')
+    .select('id, collector_name, exhibition_title, note, show_prices, viewing_works ( work_id, position, is_lead )')
+    .eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const links = [...data.viewing_works].sort((a, b) => a.position - b.position);
+  return { ...data, workIds: links.map((l) => l.work_id), leadId: links.find((l) => l.is_lead)?.work_id };
+}
+
+/** @returns {Promise<{ token: string }>} */
+export async function createViewing({ collectorName, note, exhibitionTitle, workIds, leadId, showPrices, endsAt }) {
+  const { data, error } = await db().rpc('create_viewing', {
+    p: {
+      collector_name: collectorName, note, exhibition_title: exhibitionTitle,
+      work_ids: workIds, lead_work_id: leadId, show_prices: showPrices, ends_at: endsAt,
+    },
+  });
+  if (error) throw error;
+  return data[0];
+}
+
+export async function closeViewing(id) {
+  const { error } = await db().from('viewings').update({ closed_at: new Date().toISOString() }).eq('id', id);
+  if (error) throw error;
+}
+
+export const viewingLink = (token) => `${location.origin}/view/${token}`;

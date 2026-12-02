@@ -130,14 +130,31 @@ This is the version to show the sales team.
 - Database holds TEST data only: "[Test gallery A]", "[Test gallery B]",
   two @example.test salespeople. Remove before real use.
 
-## Next
-Stage 6, Half B: staff pages. Sign in by emailed link, works library,
-create a private view, My viewings.
+### Stage 6, Half B: staff pages (approved 2 December 2026)
+- Staff pages under `/staff` (loaded separately, never sent to collectors):
+  sign in by emailed link, My viewings (copy link, close now with a
+  confirm, duplicate for another collector), Create a private view (one
+  screen, three steps, drag or Move up / Move down, lead work, show or
+  hide prices, end date), Works library (find, add, edit, archive, bring
+  back; picture sizes made in the browser on upload).
+- `public.create_viewing` makes a viewing and its works in one step,
+  under the salesperson's own security rules
+  (`supabase/migrations/20261202110000_create_viewing.sql`).
+- `/api/staff-sign-in` always answers the same way; it sends links once
+  the email service is on (stage 7). Until then nobody can sign in on a
+  live site.
+- Development-only shortcut `/__dev/sign-in-as?who=a` (in
+  `vite.config.js`, never in the live site) signs in the test salesperson.
+- Checks: `supabase/tests/create_viewing_test.sql` (8 checks) plus the
+  earlier 38 and the 22 live checks, all passing.
+- Supabase adviser: one notice about leaked-password checking; not
+  relevant as staff use no passwords.
 
-Stage 6 in full: private views. Supabase tables and security rules, staff login,
-works library, create a private view, personal links, end dates, closed
-page, call requests saved and emailed. Needs the owner's go-ahead before
-creating any account or project.
+## Next
+Stage 7: activity. Record events, the activity screen, emails to the
+salesperson on first open, shortlist and call request. Needs the owner's
+choice of email service (Resend suggested) before creating any account.
+Also switches on sign-in emails and call request emails.
 
 ## Decisions
 - Contact on the work panel will follow the brief (email, WhatsApp,

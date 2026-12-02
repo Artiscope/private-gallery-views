@@ -21,6 +21,14 @@ function parse(pathname) {
 }
 
 async function render() {
+  // Salesperson pages live under /staff and load separately.
+  if (location.pathname === '/staff' || location.pathname.startsWith('/staff/')) {
+    hideRoom();
+    const { renderStaff } = await import('./staff/index.js');
+    await renderStaff(app, (path) => { history.pushState(null, '', path); render(); });
+    window.scrollTo(0, 0);
+    return;
+  }
   if (location.pathname === '/' || location.pathname === '') {
     history.replaceState(null, '', '/view/demo'); // the demo viewing, until stage 6
   }

@@ -52,7 +52,7 @@ const { error: signInError } = await a.auth.signInWithPassword({ email: env.TEST
 check(!signInError, 'test salesperson A can sign in');
 const { data: aWorks } = await a.from('works').select('id, gallery_id');
 const galleries = new Set((aWorks || []).map((w) => w.gallery_id));
-check(aWorks?.length === 17 && galleries.size === 1, `A sees only gallery A's 17 works (got ${aWorks?.length})`);
+check(aWorks?.length >= 17 && galleries.size === 1, `A sees only gallery A's works (${aWorks?.length}, all from one gallery)`);
 const bPath = (await adminDb.from('works').select('image_thumb, galleries!inner(name)').eq('galleries.name', '[Test gallery B]').limit(1)).data?.[0]?.image_thumb;
 const { error: crossPicError } = await a.storage.from('works').download(bPath);
 check(Boolean(crossPicError), "A cannot download gallery B's pictures");

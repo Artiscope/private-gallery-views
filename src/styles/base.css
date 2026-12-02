@@ -59,3 +59,7 @@ a.gallery-name { display: inline-flex; align-items: center; min-height: var(--to
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Headings receive focus only so screen readers announce a new page; they
+   are not controls, so they show no focus ring. */
+[tabindex="-1"]:focus { outline: none; }
