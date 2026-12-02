@@ -12,7 +12,7 @@
 //    shows exactly the colours in its file.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, NeutralToneMapping, MathUtils,
-  Raycaster, Vector2, Vector3, Mesh, PlaneGeometry, MeshBasicMaterial, AdditiveBlending,
+  Raycaster, Vector2, Vector3, Mesh, PlaneGeometry, MeshBasicMaterial,
   CatmullRomCurve3, Group, CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator,
 } from 'three';
 import { colours } from '../theme.js';
@@ -180,17 +180,18 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   scene.add(figure);
 
   // Footsteps that show where you will stand, pointing the way you will
-  // walk. They fade in and out gently rather than popping.
-  const steps = new Mesh(new PlaneGeometry(0.62, 0.62), new MeshBasicMaterial({
-    map: footstepsTexture(), color: new Color(colours.brass), transparent: true, opacity: 0,
-    blending: AdditiveBlending, depthWrite: false,
+  // walk, in a deep walnut brown that sits on the oak and the rug like a
+  // soft print rather than a sign. They fade in and out gently.
+  const steps = new Mesh(new PlaneGeometry(0.5, 0.5), new MeshBasicMaterial({
+    map: footstepsTexture(), color: new Color('#2b1d14'), transparent: true, opacity: 0,
+    depthWrite: false, toneMapped: false,
   }));
   steps.rotation.order = 'YXZ';
   steps.position.y = 0.016;
   steps.renderOrder = 4;
   steps.visible = false;
   scene.add(steps);
-  const STEPS_OPACITY = 0.62;
+  const STEPS_OPACITY = 0.55;
   let stepsTarget = 0;
   let stepsLast = 0;
   function showSteps(x, z) {
