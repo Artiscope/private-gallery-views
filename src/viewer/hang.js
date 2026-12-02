@@ -74,9 +74,20 @@ function lay(works, wall, gap) {
 }
 
 // Above the sofa a work must clear the sofa's back and stay below the ceiling.
-function fitsAboveSofa(w) {
+export function fitsAboveSofa(w) {
   const a = LIVING.artWall;
   return outerHeight(w) <= a.maxTop - a.minBottom && outerWidth(w) <= a.z1 - a.z0 - 2 * END_MARGIN;
+}
+
+// Where a work would hang above the living room sofa, centred on the sofa.
+export function sofaPlacement(work) {
+  const { side } = ROOM;
+  const a = LIVING.artWall;
+  return {
+    work, wall: 'side-end', room: 'side',
+    centre: [side.minX, Math.max(CENTRE_HEIGHT, a.minBottom + outerHeight(work) / 2), (a.z0 + a.z1) / 2],
+    normal: [1, 0, 0], width: outerWidth(work), height: outerHeight(work),
+  };
 }
 
 function place(work, wall, t) {

@@ -21,9 +21,10 @@ import { loadSurfaceTextures, footstepsTexture } from './textures.js';
 import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
 import { buildLivingRoom } from './living.js';
+import { buildTitleWall } from './title.js';
 import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
-import { autoHang } from './hang.js';
+import { autoHang, fitsAboveSofa, sofaPlacement } from './hang.js';
 import { buildArtworks } from './artworks.js';
 import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, stepBackPoint } from './navigation.js';
 import { buildScaleFigure, placeFigure } from './scale-figure.js';
@@ -103,7 +104,7 @@ function fitFov(camera, insets) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
-export async function createViewer({ container, gallery, works, onProgress }) {
+export async function createViewer({ container, gallery, works, title, onProgress }) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
@@ -139,6 +140,8 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   const benchGroup = buildBench(colours);
   const livingGroup = buildLivingRoom();
   scene.add(roomGroup, benchGroup, livingGroup);
+  const titleWall = buildTitleWall({ title, galleryName: gallery?.name });
+  if (titleWall) scene.add(titleWall);
   addLights(scene);
   scene.traverse((o) => {
     if (o.material?.userData.reflective) {
@@ -248,7 +251,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   const listeners = new Set();
   // mode: entrance | walking | work | closer | free. While walking, `heading`
   // says what you are walking to (work, closer or free).
-  const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false };
+  const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false, visiting: -1 };
   const emit = () => listeners.forEach((fn) => fn({ ...state }));
   const setState = (patch) => {
     Object.assign(state, patch);
@@ -335,7 +338,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     figure.visible = Boolean(on) && state.index >= 0;
     state.scale = figure.visible;
     if (figure.visible) {
-      const p = hang.placements[state.index];
+      const p = placementOf(state.index);
       placeFigure(figure, p);
       if (state.mode === 'work' && !walk) {
         const extra = 2 * (0.25 + 0.6);
@@ -351,13 +354,61 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     emit();
   }
 
+  // ---- See it in a living room ----
+  // One work at a time can visit the living room. It hangs above the sofa,
+  // the work that hangs there normally steps aside, and both go back to
+  // their own places when the visitor returns it or moves on to another work.
+  const sofaIndex = hang.placements.findIndex((p) => p.room === 'side');
+  const ownsSofa = (i) => i === sofaIndex;
+  let visiting = -1;              // the work now above the sofa, if it is a visitor
+  let visitPlacement = null;
+  const placementOf = (i) => (i === visiting ? visitPlacement : hang.placements[i]);
+  const canVisit = (i) => i >= 0 && !ownsSofa(i) && fitsAboveSofa(works[i]);
+
+  function hangBack() {
+    if (visiting < 0) return;
+    art.items[visiting].hangAt(hang.placements[visiting]);
+    if (sofaIndex >= 0) art.items[sofaIndex].setShown(true);
+    visiting = -1;
+    visitPlacement = null;
+    state.visiting = -1;
+    requestRender();
+  }
+
+  function seeAtHome(i) {
+    if (!canVisit(i) || walk) return;
+    if (visiting !== i) {
+      hangBack();
+      visitPlacement = sofaPlacement(works[i]);
+      art.items[i].hangAt(visitPlacement);
+      if (sofaIndex >= 0) art.items[sofaIndex].setShown(false);
+      visiting = i;
+      state.visiting = i;
+    }
+    if (state.scale) { figure.visible = false; state.scale = false; }
+    walkToWork(i);
+  }
+
+  function returnToGallery() {
+    if (visiting < 0 || walk) return;
+    const i = visiting;
+    hangBack();
+    walkToWork(i);
+  }
+
   function goTo(index) {
     const i = ((index % works.length) + works.length) % works.length;
+    // Moving on to another work takes a visiting work back to its place.
+    if (visiting >= 0 && visiting !== i) hangBack();
+    walkToWork(i);
+  }
+
+  function walkToWork(i) {
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
     hideSteps();
     setState({ mode: 'walking', heading: 'work', index: i }); // lets the controls update first
-    const s = standPoint(hang.placements[i], camera, insets);
+    const s = standPoint(placementOf(i), camera, insets);
     walkTo(s.x, s.z, s.yaw, s.pitch, () => {
       setState({ mode: 'work', index: i });
       manageImages(i);
@@ -372,7 +423,8 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     // First solid thing under the pointer: a work, the floor, or a wall.
-    const hit = raycaster.intersectObjects([...clickTargets, ...solids], false)[0];
+    const hit = raycaster.intersectObjects([...clickTargets, ...solids], false)
+      .find((h) => h.object.userData.workIndex === undefined || art.items[h.object.userData.workIndex].shown);
     if (!hit) return null;
     if (hit.object.userData.workIndex !== undefined) return { work: hit.object.userData.workIndex };
     if (hit.object === floor || hit.object.userData.floor) return { floor: [hit.point.x, hit.point.z] };
@@ -454,10 +506,16 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     next() { goTo(state.index < 0 ? 0 : state.index + 1); },
     previous() { goTo(state.index <= 0 ? works.length - 1 : state.index - 1); },
     goTo,
+    // The living room: can this work be seen above the sofa, is it the
+    // sofa's own work, and moving a work there and back.
+    canSeeAtHome: canVisit,
+    livesAtHome: ownsSofa,
+    seeAtHome,
+    returnToGallery,
     lookCloser() {
       if (state.index < 0 || walk) return;
       const i = state.index;
-      const c = closePoint(hang.placements[i]);
+      const c = closePoint(placementOf(i));
       setState({ mode: 'walking', heading: 'closer' });
       art.items[i].loadDetail().then(requestRender).catch(() => {});
       walkTo(c.x, c.z, c.yaw, c.pitch, () => setState({ mode: 'closer' }));
