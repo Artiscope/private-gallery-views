@@ -10,6 +10,6 @@ export const ROOM = {
   // Wide opening in the main room's left wall into the side room.
   opening: { minZ: -4.2, maxZ: -1.2, height: 3 },
   wallThickness: 0.2,
-  bench: { x: 0, z: -6.0, length: 2.0, depth: 0.6, seatTop: 0.46 },
+  bench: { x: 0, z: -6.7, length: 2.0, depth: 0.6, seatTop: 0.46 },
   entrance: { x: 0, z: -0.8, eye: 1.68 },
 };

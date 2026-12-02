@@ -8,7 +8,7 @@ import { ROOM } from './layout.js';
 
 // Downlights down the middle of the main room and one in the side room.
 // The ceiling cans in room.js are drawn at these same points.
-export const DOWNLIGHTS = [[0, -2.3], [0, -5.4], [0, -8.7], [ROOM.side.minX + 2.5, -2.7]];
+export const DOWNLIGHTS = [[0, -2.3], [0, -5.0], [0, -8.7], [ROOM.side.minX + 2.5, -2.7]];
 
 export function addLights(scene) {
   // Soft fill so the walls between the pools of light never go grey.
