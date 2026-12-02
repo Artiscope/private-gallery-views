@@ -126,7 +126,9 @@ export function scallopTexture({ height, width = 3, out = 0.8, aimY = 1.0, beam 
       const cosd = (v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2]) / r;
       let cone = Math.min(1, Math.max(0, (cosd - cosOuter) / (1 - cosOuter)));
       cone = cone * cone * (3 - 2 * cone);
-      const e = (cone * (L[2] / r)) / Math.max(r2, 0.05);
+      // Fade to nothing towards the sides, so the edge of the patch never shows.
+      const side = Math.min(1, (0.5 - Math.abs((i + 0.5) / W - 0.5)) / 0.18);
+      const e = (cone * (L[2] / r) * side * side * (3 - 2 * side)) / Math.max(r2, 0.05);
       values[j * W + i] = e;
       if (e > max) max = e;
     }

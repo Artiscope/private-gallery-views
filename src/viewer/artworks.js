@@ -16,7 +16,7 @@ import { scallopTexture, haloTexture } from './textures.js';
 // Each work has its own wall-washer: a can in the ceiling this far out from
 // the wall, throwing a scallop of light down the wall over the work.
 const WASHER_OUT = 0.8;
-const SCALLOP_WIDTH = 3;
+const SCALLOP_WIDTH = 3.4;
 
 // The two ends of each wall a work can hang on, so a scallop of light stops
 // at the end of its wall and never spills over a doorway.
@@ -144,8 +144,8 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     blending: AdditiveBlending, depthWrite: false,
   });
   const featureScallopMat = scallopMat.clone();
-  featureScallopMat.color = new Color('#b8607e');
-  featureScallopMat.opacity = 0.42;
+  featureScallopMat.color = new Color('#8a5266');
+  featureScallopMat.opacity = 0.26;
   // A small warm glow kept close round the frame, from the picture light.
   const poolTex = poolTexture();
   const poolMat = new MeshBasicMaterial({

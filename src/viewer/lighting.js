@@ -25,7 +25,7 @@ export function addLights(scene) {
   }
 
   // A soft wash on the feature wall, where the lead work will hang.
-  const wash = new SpotLight('#ffd8b8', 52, 0, 0.85, 1, 2);
+  const wash = new SpotLight('#ffd8b8', 24, 0, 0.85, 1, 2);
   wash.position.set(0, 3.8, ROOM.main.minZ + 5);
   wash.target.position.set(0, 1.7, ROOM.main.minZ);
   scene.add(wash, wash.target);
