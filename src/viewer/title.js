@@ -24,17 +24,17 @@ export function buildTitleWall({ title, galleryName }) {
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
     if (galleryName?.trim()) {
-      g.font = `600 ${Math.round(0.06 * px)}px 'Hanken Grotesk', sans-serif`;
+      g.font = `600 ${Math.round(0.06 * px)}px Archivo, sans-serif`;
       g.letterSpacing = `${Math.round(0.06 * px * 0.22)}px`;
       g.fillText(galleryName.trim().toUpperCase(), c.width / 2, 0.2 * px);
     }
     g.letterSpacing = '0px';
     // The title: as large as fits, up to letters about 26cm tall.
     let size = 0.26 * px;
-    g.font = `400 ${size}px Newsreader, serif`;
+    g.font = `600 ${size}px Archivo, sans-serif`;
     while (g.measureText(title).width > c.width * 0.94 && size > 0.06 * px) {
       size *= 0.94;
-      g.font = `400 ${size}px Newsreader, serif`;
+      g.font = `600 ${size}px Archivo, sans-serif`;
     }
     g.fillText(title.trim(), c.width / 2, 0.2 * px + size * 1.25);
     t.needsUpdate = true;
@@ -42,8 +42,8 @@ export function buildTitleWall({ title, galleryName }) {
   draw();
   if (document.fonts?.load) {
     Promise.all([
-      document.fonts.load("600 26px 'Hanken Grotesk'"),
-      document.fonts.load('400 80px Newsreader'),
+      document.fonts.load("600 26px Archivo"),
+      document.fonts.load('600 80px Archivo'),
     ]).then(draw).catch(() => {});
   }
   const mesh = new Mesh(new PlaneGeometry(W, H), new MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.6, metalness: 0 }));

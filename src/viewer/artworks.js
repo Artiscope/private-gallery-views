@@ -85,20 +85,20 @@ function labelTexture(work) {
       while (s.length > 1 && g.measureText(s).width > max) s = s.slice(0, -2) + '…';
       g.fillText(s, 28, y);
     };
-    fit(work.artist, "600 26px 'Hanken Grotesk', Helvetica, Arial, sans-serif", 34);
-    fit(work.title, "italic 400 34px Newsreader, Georgia, serif", 76);
+    fit(work.artist, "600 26px Archivo, Helvetica, Arial, sans-serif", 34);
+    fit(work.title, "600 32px Archivo, Helvetica, Arial, sans-serif", 76);
     g.fillStyle = '#5e544d';
-    fit([work.year, work.medium].filter(Boolean).join(', '), "400 22px 'Hanken Grotesk', Helvetica, Arial, sans-serif", 132);
-    fit(`${work.width_cm} x ${work.height_cm} cm`, "400 22px 'Hanken Grotesk', Helvetica, Arial, sans-serif", 166);
+    fit([work.year, work.medium].filter(Boolean).join(', '), "400 22px Archivo, Helvetica, Arial, sans-serif", 132);
+    fit(`${work.width_cm} x ${work.height_cm} cm`, "400 22px Archivo, Helvetica, Arial, sans-serif", 166);
     t.needsUpdate = true;
   };
   draw();
   // Redraw once the label's own fonts have arrived.
   if (document.fonts?.load) {
     Promise.all([
-      document.fonts.load("600 26px 'Hanken Grotesk'"),
-      document.fonts.load('italic 400 34px Newsreader'),
-      document.fonts.load("400 22px 'Hanken Grotesk'"),
+      document.fonts.load("600 26px Archivo"),
+      document.fonts.load('600 32px Archivo'),
+      document.fonts.load("400 22px Archivo"),
     ]).then(draw).catch(() => {});
   }
   return t;
