@@ -183,6 +183,41 @@ This is the version to show the sales team.
 - `README.md` written for a non-technical reader.
 - Live checks: 41, all passing; they now make and remove their own test view.
 
+### Premium version (on the `premium` branch, not yet live)
+Built from the visual sample on the design canvas (page "Premium"). Work
+happens on the GitHub branch `premium`; Vercel previews it at
+https://private-gallery-views-git-premium-artiscope.vercel.app. The live
+site stays on `main` until the owner chooses to merge.
+
+Plan: 1 visual sample, 2 light, shadow and materials, 3 architecture,
+frames and bench, 4 camera and movement, 5 interface, entrance and staff
+pages, 6 checking.
+
+#### Premium step 1: visual sample (approved 2 December 2026)
+- Lit renders of the room, a work, the phone view and the welcome, plus
+  the staff "Create a private view" and "My viewings" screens.
+
+#### Premium step 2: light, shadow and materials (approved 2 December 2026)
+- Each work has its own wall-washer: a can in the ceiling 80cm from the
+  wall and a scallop of light down the wall, calculated from a real lamp
+  (`scallopTexture` in `src/viewer/textures.js`), faded at its sides and
+  trimmed to its wall so it never spills over the doorway.
+- Room lamps are now downlights (`DOWNLIGHTS` in `src/viewer/lighting.js`)
+  that pool on the floor; the ceiling cans in `room.js` use the same points.
+- Warm charcoal ceiling (#2b2622, drawn flat so lamps leave no patches),
+  dark shadow gap at the ceiling, soft shading in every vertical corner.
+- Oak laid at 70% (planks about 6cm by 38cm), with its contrast and
+  colour calmed inside the floor material (`quietOak` in `room.js`).
+- Soft bloom round each picture light. Grain and gentle edge darkening
+  as a CSS layer over the canvas (`.viewer-finish`), so artwork colours
+  are never altered.
+- Tone mapping changed from AgX to Neutral: AgX made the gallery white
+  read grey. Artworks still skip tone mapping and show file colours.
+- Feature wall lit as a deep aubergine (an earlier try turned crimson).
+- New subtle effects are marked `userData.fine`, so struggling phones
+  drop them automatically.
+- Checked in the preview at 1440 and 390 wide. `npm test` passes.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
@@ -225,6 +260,12 @@ This is the version to show the sales team.
   enquiries to a general gallery address (suggested defaults, accepted).
 - Owner already has a GitHub account.
 - No swipe gestures; words only for moving between works.
+
+- Premium: staff pages to be light (gallery white), collectors keep the
+  dark evening room (shown in the sample, to confirm at step 5).
+- Premium: main button on a work to read "Speak to [Salesperson name]"
+  (shown in the sample, to confirm at step 5).
+- Premium: Neutral tone mapping instead of AgX, so the white reads white.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view
