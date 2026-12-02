@@ -22,6 +22,7 @@ import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
 import { buildLivingRoom } from './living.js';
 import { buildTitleWall } from './title.js';
+import { buildPanelling } from './panelling.js';
 import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
 import { autoHang, fitsAboveSofa, sofaPlacement } from './hang.js';
@@ -140,6 +141,13 @@ export async function createViewer({ container, gallery, works, title, onProgres
   const benchGroup = buildBench(colours);
   const livingGroup = buildLivingRoom();
   scene.add(roomGroup, benchGroup, livingGroup);
+  // Panelled walls, set out round the works as they hang.
+  scene.add(...buildPanelling({
+    placements: hang.placements,
+    featureColour: gallery.feature_wall_colour || colours.featureWall,
+    wallColour: colours.plaster,
+    plasterMap: textures.plaster,
+  }));
   const titleWall = buildTitleWall({ title, galleryName: gallery?.name });
   if (titleWall) scene.add(titleWall);
   addLights(scene);

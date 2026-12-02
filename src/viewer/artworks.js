@@ -85,20 +85,20 @@ function labelTexture(work) {
       while (s.length > 1 && g.measureText(s).width > max) s = s.slice(0, -2) + '…';
       g.fillText(s, 28, y);
     };
-    fit(work.artist, "600 26px 'Hanken Grotesk', Helvetica, Arial, sans-serif", 34);
-    fit(work.title, "italic 400 34px Newsreader, Georgia, serif", 76);
+    fit(work.artist, "600 26px Archivo, Helvetica, Arial, sans-serif", 34);
+    fit(work.title, "600 32px Archivo, Helvetica, Arial, sans-serif", 76);
     g.fillStyle = '#5e544d';
-    fit([work.year, work.medium].filter(Boolean).join(', '), "400 22px 'Hanken Grotesk', Helvetica, Arial, sans-serif", 132);
-    fit(`${work.width_cm} x ${work.height_cm} cm`, "400 22px 'Hanken Grotesk', Helvetica, Arial, sans-serif", 166);
+    fit([work.year, work.medium].filter(Boolean).join(', '), "400 22px Archivo, Helvetica, Arial, sans-serif", 132);
+    fit(`${work.width_cm} x ${work.height_cm} cm`, "400 22px Archivo, Helvetica, Arial, sans-serif", 166);
     t.needsUpdate = true;
   };
   draw();
   // Redraw once the label's own fonts have arrived.
   if (document.fonts?.load) {
     Promise.all([
-      document.fonts.load("600 26px 'Hanken Grotesk'"),
-      document.fonts.load('italic 400 34px Newsreader'),
-      document.fonts.load("400 22px 'Hanken Grotesk'"),
+      document.fonts.load("600 26px Archivo"),
+      document.fonts.load('600 32px Archivo'),
+      document.fonts.load("400 22px Archivo"),
     ]).then(draw).catch(() => {});
   }
   return t;
@@ -159,7 +159,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const shadowMat = new MeshBasicMaterial({ map: softRectTexture(), color: '#000000', transparent: true, opacity: 0.5, depthWrite: false });
-  // Scallops: warm white on the white walls; on the dark feature wall a
+  // Scallops: warm white on the white walls; on the deep green main wall a
   // deeper tint, so the light reads as lighting the aubergine rather than
   // greying it.
   const scallopTex = scallopTexture({ height: ROOM.height, width: SCALLOP_WIDTH, out: WASHER_OUT });
@@ -168,7 +168,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     blending: AdditiveBlending, depthWrite: false,
   });
   const featureScallopMat = scallopMat.clone();
-  featureScallopMat.color = new Color('#8a5266');
+  featureScallopMat.color = new Color('#6f9a84');
   featureScallopMat.opacity = 0.34;
   // A small warm glow kept close round the frame, from the picture light.
   const poolTex = poolTexture();

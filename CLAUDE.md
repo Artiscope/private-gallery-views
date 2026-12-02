@@ -26,11 +26,10 @@ own work, never a template or anything that reads as AI-made. Check every
 screen against this list before showing it to me.
 
 ### Type
-- Two families only: one serif for titles, one sans serif for details.
-  Current pair (chosen 2 December 2026): Newsreader for titles, Hanken
-  Grotesk for details, self-hosted (made by scripts/make-fonts.py). The
-  pair is chosen by me from a visual sample; never swap a font without
-  asking.
+- One family: Archivo, self-hosted (made by scripts/make-fonts.py), chosen
+  by me on 2 December 2026 from my own reference. Semibold for titles,
+  regular and medium for details, upright rather than italic. Never swap
+  a font without asking.
 - Never use as the main face: Inter, Roboto, Open Sans, Poppins,
   Montserrat, Lato, Space Grotesk, Playfair Display, or a system default.
 - A fixed type scale, used consistently: 12, 14, 16, 20, 28, 40, 56px
@@ -52,10 +51,16 @@ screen against this list before showing it to me.
 ### Colour and surface
 - House colours only. Brass is an accent, about 10% of any screen.
 - No gradients on interface surfaces, no glows, no neon, no purple-blue.
-- No drop-shadow cards, no floating blobs or decorative shapes, no
-  "glass" effects beyond the soft blur behind panels over the room.
-- One corner radius family: 2px for buttons and fields, 4px for panels,
-  12 to 14px only for the phone's bottom sheet.
+- No drop-shadow cards, no floating blobs or decorative shapes.
+- The quieter actions on the room's glass panels are soft raised buttons
+  (my choice, 2 December 2026): light face, gentle shadow, pressed in when
+  chosen, no underline. Nowhere else.
+- Glass is allowed only for the panels over the 3D room (owner's choice,
+  2 December 2026): frosted ivory glass with dark ink text, with a
+  soft blur and one fine light edge. No glass anywhere else.
+- Soft curved corners everywhere (my choice, 2 December 2026): buttons
+  and chips fully rounded, fields and small tiles 12px, cards and panels
+  20px. No sharp corners on buttons or cards.
 
 ### Detail
 - No hairline dividing rules. Separate things with space and tone.
@@ -78,7 +83,8 @@ screen against this list before showing it to me.
 
 ## Colours
 - Plaster wall      #f4f2ee (gallery white; was #e9dfcd)
-- Feature wall      #3a1f2b (deep aubergine)
+- Main wall (room)  #2c3b33 (deep green, panelled; chosen 2 December 2026)
+- Aubergine         #3a1f2b (was the main wall; still the accent on staff pages)
 - Oak floor         #b4895c (natural oak; was #2a1b12)
 - Brass             #c9a35c
 - Bench velvet      #27483f

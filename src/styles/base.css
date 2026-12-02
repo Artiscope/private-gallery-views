@@ -17,7 +17,7 @@ img { display: block; max-width: 100%; }
 a { color: inherit; }
 
 :focus { outline: none; }
-:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; border-radius: 4px; }
 
 [hidden] { display: none !important; }
 
@@ -45,7 +45,7 @@ a.gallery-name { display: inline-flex; align-items: center; min-height: var(--to
   min-height: 52px; padding: 0 1.75rem; text-align: center; line-height: 1.3;
   background: var(--brass); color: var(--panel);
   font: 600 var(--t16)/1.3 var(--sans); letter-spacing: 0.01em;
-  border: 0; border-radius: 2px; cursor: pointer; text-decoration: none;
+  border: 0; border-radius: var(--r-control); cursor: pointer; text-decoration: none;
   transition: background-color 200ms ease;
 }
 .button:hover { background: #d4b06c; }
@@ -66,3 +66,15 @@ a.gallery-name { display: inline-flex; align-items: center; min-height: var(--to
 /* Headings receive focus only so screen readers announce a new page; they
    are not controls, so they show no focus ring. */
 [tabindex="-1"]:focus { outline: none; }
+
+/* ================= Archivo (owner's choice) ================= */
+/* One family throughout: titles in its semibold, details in its regular,
+   upright rather than italic, as on the owner's reference. */
+h1, h2, h3, .gallery-name, .tour-panel__title, .closer-bar__title, .lib-card__title, .pick__title,
+.preview-card__title, .act-big, .sent-note { font-weight: 600; letter-spacing: -0.01em; }
+.count, .sent-note, .order__num { font-style: normal; font-weight: 500; }
+
+/* Buttons and chips are fully rounded. */
+.button, .room-chip, .contact-option, .fullscreen-chip, .staff .choice { border-radius: var(--r-pill); }
+.contact-option { padding-left: 1.5rem; padding-right: 1.5rem; }
+.room-chip { padding-left: 1.25rem; padding-right: 1.25rem; }

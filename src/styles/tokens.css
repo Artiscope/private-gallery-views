@@ -23,8 +23,8 @@
   --ink-quiet: #5e544d;
   --ink-brass: #7a5c24;      /* brass dark enough to read on white */
 
-  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
-  --sans: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Archivo', 'Helvetica Neue', Arial, sans-serif;   /* titles: used bold */
+  --sans: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
 
   /* The type scale: 12, 14, 16, 20, 28, 40, 56px. */
   --t12: 0.75rem; --t14: 0.875rem; --t16: 1rem; --t20: 1.25rem;
@@ -32,4 +32,8 @@
 
   --gutter: clamp(1.5rem, 4vw, 3rem);
   --touch: 44px;
+
+  /* Corners (owner's choice, 2 December 2026): soft curves everywhere.
+     Buttons are fully rounded; fields and small tiles 12px; cards 20px. */
+  --r-pill: 999px; --r-control: 12px; --r-card: 20px;
 }

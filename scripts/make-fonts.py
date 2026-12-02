@@ -1,7 +1,7 @@
 """Makes the site's fonts from Google Fonts' open-source files.
 
     git clone --depth 1 --filter=blob:none --sparse https://github.com/google/fonts /tmp/gf
-    (cd /tmp/gf && git sparse-checkout set ofl/newsreader ofl/hankengrotesk)
+    (cd /tmp/gf && git sparse-checkout set ofl/archivo)
     python3 scripts/make-fonts.py /tmp/gf/ofl
 
 Trims each variable font to Latin and Latin Extended characters and the
@@ -19,9 +19,8 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else '/tmp/gf/ofl'
 OUT = 'public/fonts'
 UNICODES = list(range(0x20, 0x250)) + list(range(0x2000, 0x2070)) + [0x20AC, 0x2122, 0x2212, 0x2215, 0xFB01, 0xFB02]
 JOBS = [
-    ('newsreader/Newsreader[opsz,wght].ttf', 'newsreader.woff', {'wght': (400, 500)}),
-    ('newsreader/Newsreader-Italic[opsz,wght].ttf', 'newsreader-italic.woff', {'wght': (400, 500)}),
-    ('hankengrotesk/HankenGrotesk[wght].ttf', 'hanken-grotesk.woff', {'wght': (400, 600)}),
+    ('archivo/Archivo[wdth,wght].ttf', 'archivo.woff', {'wght': (400, 700), 'wdth': 100}),
+    ('archivo/Archivo-Italic[wdth,wght].ttf', 'archivo-italic.woff', {'wght': (400, 600), 'wdth': 100}),
 ]
 
 for path, out, limits in JOBS:
@@ -39,5 +38,4 @@ for path, out, limits in JOBS:
     font.save(os.path.join(OUT, out))
     print(out, os.path.getsize(os.path.join(OUT, out)))
 
-shutil.copy(os.path.join(SRC, 'newsreader/OFL.txt'), os.path.join(OUT, 'newsreader-LICENSE.txt'))
-shutil.copy(os.path.join(SRC, 'hankengrotesk/OFL.txt'), os.path.join(OUT, 'hanken-grotesk-LICENSE.txt'))
+shutil.copy(os.path.join(SRC, 'archivo/OFL.txt'), os.path.join(OUT, 'archivo-LICENSE.txt'))

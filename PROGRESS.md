@@ -342,6 +342,25 @@ pages, 6 checking.
   either add the owner's own email as a test salesperson, or use
   `/__dev/sign-in-as?who=a` in Claude Code locally.
 
+#### Walls, card and type pass (2 December 2026)
+- Main room walls are panelled (`src/viewer/panelling.js`): tall panels
+  with raised mouldings, skirting and cornice, set out round the works so
+  a moulding never crosses a work. Living room walls stay plain.
+- Main wall is deep green #2c3b33 (was aubergine); aubergine stays the
+  staff pages' accent. The two test galleries in the database were
+  switched to green at the merge.
+- Panels over the room are frosted ivory glass with dark ink text.
+- Font is Archivo throughout (replaces Newsreader and Hanken Grotesk),
+  identified from the owner's own reference screenshot.
+- Curved corners everywhere: pill buttons, 12px fields, 20px cards.
+- The card's quieter actions are soft raised (neumorphic) buttons with no
+  underlines; "Speak to [Salesperson name]" stays solid brass.
+- CLAUDE.md updated for all of the above (type, colours, glass, corners,
+  soft buttons). All owner's choices.
+- Not yet looked at in the new font and corners: staff pages, list view,
+  shortlist. Check these in the trial.
+- Merged into `main` on 2 December 2026 at the owner's request.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
