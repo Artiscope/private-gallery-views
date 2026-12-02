@@ -12,13 +12,13 @@ export const DOWNLIGHTS = [[0, -2.6], [0, -6.6], [0, -10.4], [ROOM.side.minX + 2
 
 export function addLights(scene) {
   // Soft fill so the walls between the pools of light never go grey.
-  scene.add(new HemisphereLight('#fff6ec', '#6b5038', 0.42));
+  scene.add(new HemisphereLight('#fff6ec', '#6b5038', 0.62));
 
   // The room lights point down, so they pool on the floor and leave the
   // walls to the wall-washers above each work (see artworks.js). This is
   // what gives the walls their soft rise and fall of light.
   for (const [x, z] of DOWNLIGHTS) {
-    const l = new SpotLight('#fff1e2', 9, 0, 0.78, 1, 2);
+    const l = new SpotLight('#fff1e2', 11, 0, 0.8, 1, 2);
     l.position.set(x, ROOM.height - 0.05, z);
     l.target.position.set(x, 0, z);
     scene.add(l, l.target);

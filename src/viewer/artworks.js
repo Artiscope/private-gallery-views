@@ -140,7 +140,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   // greying it.
   const scallopTex = scallopTexture({ height: ROOM.height, width: SCALLOP_WIDTH, out: WASHER_OUT });
   const scallopMat = new MeshBasicMaterial({
-    map: scallopTex, color: new Color('#ffe4c4'), transparent: true, opacity: 0.5,
+    map: scallopTex, color: new Color('#ffe4c4'), transparent: true, opacity: 0.42,
     blending: AdditiveBlending, depthWrite: false,
   });
   const featureScallopMat = scallopMat.clone();

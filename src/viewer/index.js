@@ -84,7 +84,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = AgXToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.45;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmallTouch() ? 1.5 : 2));
   renderer.domElement.className = 'viewer-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');

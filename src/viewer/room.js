@@ -141,7 +141,7 @@ function shadowGap() {
   const g = new Group();
   const { main, side } = ROOM;
   const H = ROOM.height;
-  const lineMat = new MeshBasicMaterial({ color: new Color('#0a0706') });
+  const lineMat = new MeshBasicMaterial({ color: new Color('#1c1714') });
   const glowMat = new MeshBasicMaterial({
     map: topGlowTexture(), color: new Color('#000000'), transparent: true, opacity: 0.3,
     depthWrite: false, side: DoubleSide,
