@@ -183,7 +183,7 @@ This is the version to show the sales team.
 - `README.md` written for a non-technical reader.
 - Live checks: 41, all passing; they now make and remove their own test view.
 
-### Premium version (on the `premium` branch, not yet live)
+### Premium version (live since 2 December 2026)
 Built from the visual sample on the design canvas (page "Premium"). Work
 happens on the GitHub branch `premium`; Vercel previews it at
 https://private-gallery-views-git-premium-artiscope.vercel.app. The live
@@ -289,7 +289,11 @@ pages, 6 checking.
   `/__dev/sign-in-as?who=a`, and look at My viewings and Create a private
   view at laptop and phone sizes. Then run
   `TEST_BASE_URL=https://private-gallery-views-git-premium-artiscope.vercel.app npm run test:live`.
-- When happy, merge `premium` into `main` to update the live site.
+- Merged into `main` on 2 December 2026 (pull request #1) at the owner's
+  request; the live site at https://private-gallery-views.vercel.app is
+  now the premium version, checked there after the deploy. The trial
+  checks above (real phones, staff pages, `npm run test:live`) still
+  apply, now against the live address.
 
 #### Design rules
 - `CLAUDE.md` now holds the full design checklist (type, layout, colour,
