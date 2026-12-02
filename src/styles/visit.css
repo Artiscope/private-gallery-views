@@ -417,7 +417,7 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
    serif, the artist in its italic, the facts in the serif beside small
    spaced labels, one brass button, and the other actions as quiet serif
    words. The sans serif is kept to the labels and the button. */
-.work-panel { width: min(26rem, 34vw); padding: 2.75rem 2.5rem 2rem; }
+@media (min-width: 900px) { .work-panel { width: min(26rem, 34vw); padding: 2.75rem 2.5rem 2rem; } }
 .work-panel__body .count { font-size: var(--t16); margin-bottom: 1.5rem; }
 .work-panel__title { font-weight: 400; font-size: var(--t40); line-height: 1.05; }
 .work-panel__byline {
