@@ -4,7 +4,7 @@
   "functions": { "api/**/*.js": { "maxDuration": 10 } },
   "rewrites": [
     { "source": "/show/:path*", "destination": "/show.html" },
-    { "source": "/((?!api/|assets/|fonts/|textures/|demo/|embed\.js|robots\.txt).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|fonts/|textures/|demo/|embed.js|robots.txt|favicon).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

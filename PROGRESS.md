@@ -184,8 +184,8 @@ This is the version to show the sales team.
 - Live checks: 41, all passing; they now make and remove their own test view.
 
 ## Next
-- Owner: create a private GitHub repository and send its address; then
-  connect and upload this project.
+- Done 2 December 2026: code uploaded to the private GitHub repository
+  Artiscope/private-gallery-views (branch main).
 - Owner: create a Vercel account (Pro suggested for a business); then
   connect the repository and add the environment variables.
 - Owner: decide on Supabase Pro before real collectors use it.
