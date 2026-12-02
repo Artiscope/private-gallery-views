@@ -94,7 +94,7 @@ function rugTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 768;
   const g = c.getContext('2d');
-  g.fillStyle = '#b9b0a3';
+  g.fillStyle = '#a49a8c';
   g.fillRect(0, 0, 512, 768);
   const rand = seeded(5);
   for (let k = 0; k < 90; k++) {
@@ -110,7 +110,7 @@ function rugTexture() {
     g.fillStyle = rand() < 0.5 ? 'rgba(255,252,246,0.10)' : 'rgba(70,62,54,0.10)';
     g.fillRect(rand() * 512, rand() * 768, 1.5, 1.5);
   }
-  g.strokeStyle = 'rgba(236,230,220,0.55)';
+  g.strokeStyle = 'rgba(214,206,194,0.5)';
   g.lineWidth = 10;
   g.strokeRect(14, 14, 484, 740);
   const t = new CanvasTexture(c);
@@ -185,8 +185,6 @@ export function buildLivingRoom() {
   const stone = new MeshStandardMaterial({ color: '#cfc7ba', roughness: 0.85, metalness: 0 });
   const ceramic = new MeshStandardMaterial({ color: '#7a726a', roughness: 0.55, metalness: 0 });
   ceramic.userData.reflective = 0.4;
-  const bronze = new MeshStandardMaterial({ color: '#6b5640', roughness: 0.35, metalness: 0.8 });
-  bronze.userData.reflective = 0.8;
 
   // Sofa: low and deep, on a recessed plinth, with soft back cushions.
   {
@@ -252,7 +250,7 @@ export function buildLivingRoom() {
     const plinth = new Mesh(new RoundedBoxGeometry(t.l * 0.72, t.h - 0.08, t.w * 0.66, 3, 0.01), oakDark);
     plinth.position.y = (t.h - 0.08) / 2 + 0.012;
     g.add(plinth);
-    // A stone vase, a bronze dish and two books.
+    // A stone vase, a shallow stone dish and two books.
     const vase = new Mesh(new LatheGeometry([
       new Vector2(0, 0), new Vector2(0.06, 0), new Vector2(0.085, 0.05), new Vector2(0.09, 0.1),
       new Vector2(0.07, 0.17), new Vector2(0.035, 0.21), new Vector2(0.032, 0.24), new Vector2(0.03, 0.24),
@@ -262,7 +260,7 @@ export function buildLivingRoom() {
     const dish = new Mesh(new LatheGeometry([
       new Vector2(0, 0), new Vector2(0.15, 0), new Vector2(0.19, 0.02), new Vector2(0.2, 0.028), new Vector2(0.192, 0.028),
       new Vector2(0.16, 0.008), new Vector2(0, 0.008),
-    ], 48), bronze);
+    ], 48), stone);
     dish.position.set(0.12, t.h, 0.08);
     g.add(dish);
     const bookA = new Mesh(new BoxGeometry(0.26, 0.03, 0.2), new MeshStandardMaterial({ color: '#e9e3d8', roughness: 0.8 }));
