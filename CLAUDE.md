@@ -27,8 +27,10 @@ screen against this list before showing it to me.
 
 ### Type
 - Two families only: one serif for titles, one sans serif for details.
-  Current pair: Cormorant Garamond and Mulish, self-hosted. The pair is
-  chosen by me from a visual sample; never swap a font without asking.
+  Current pair (chosen 2 December 2026): Newsreader for titles, Hanken
+  Grotesk for details, self-hosted (made by scripts/make-fonts.py). The
+  pair is chosen by me from a visual sample; never swap a font without
+  asking.
 - Never use as the main face: Inter, Roboto, Open Sans, Poppins,
   Montserrat, Lato, Space Grotesk, Playfair Display, or a system default.
 - A fixed type scale, used consistently: 12, 14, 16, 20, 28, 40, 56px

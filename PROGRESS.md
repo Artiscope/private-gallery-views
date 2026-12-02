@@ -244,6 +244,53 @@ pages, 6 checking.
   between about 26 degrees down and 17 up.
 - `scripts/test-paths.mjs` updated to the new lens; all tests pass.
 
+#### Premium step 5: interface, entrance and staff pages (done 2 December 2026)
+- Fonts chosen by the owner from a sample on the design canvas (page
+  "Fonts"): Newsreader for titles, Hanken Grotesk for details. Self-hosted
+  woff files trimmed to Latin and the weights used, with their licences;
+  made by `scripts/make-fonts.py`. Cormorant Garamond and Mulish retired.
+- Type on the fixed scale in CLAUDE.md (`--t12` to `--t56` in tokens.css).
+- Collector: welcome reads "Prepared for [name]" with the note set as a
+  letter and signed; room fades up from dark on entering and the panel
+  arrives after; panels lightly over the room with a soft blur, stepping
+  back while walking; italic numbering ("4 of 17"); main button reads
+  "Speak to [Salesperson name]"; "Look around freely" on the entrance
+  panel; near-solid bottom sheet with soft corners on phones.
+- Staff pages in gallery white with aubergine buttons (owner's choice).
+  Create a private view: three step cards, works as pictures to tick,
+  live preview of what the collector will see beside them. My viewings:
+  greeting by first name, "Needs you" group (shortlists and call requests
+  in the last 14 days, `listNeeds` in `src/data/staff-source.js`), then
+  everything else.
+- Staff colours added to `src/theme.js` and `npm run check:contrast`.
+
+#### Premium step 6: checking (done 2 December 2026)
+- `npm test` passes: hanging (4 to 20 works), every walking route at
+  laptop and phone shapes, 16 contrast pairs.
+- Checked in the preview at 1440 and 390 wide: welcome, room entrance,
+  tour, standing at a work, contact choices, call request, shortlist,
+  list view, four-work viewing, closed page, mistyped-link page.
+- Drawing work per frame (17-work demo, laptop size): about 136 drawing
+  calls against 130 on the live site, and 9,500 triangles against 3,000
+  (mostly the bench piping, which weaker phones drop). Same number of
+  lights. The live site measured about 8.5ms a frame on Intel UHD 730.
+- Console: only Vercel's preview toolbar, correctly blocked by our
+  security headers. It does not exist on the live address.
+- NOT checked here: staff pages in a browser (sign-in needs email, which
+  is off), `npm run test:live` (needs the secret key on the owner's
+  computer), real iPhone and Android phones, true frame rate (the browser
+  pane was hidden, which slows pages on purpose).
+
+#### For the owner's trial
+- Try on a real iPhone and a real Android phone: entering, the tour,
+  "Look closer", "Show scale", "Speak to", and walking freely. Watch for
+  stutter while walking with a panel showing.
+- In Claude Code: pull `premium`, run the dev server, sign in with
+  `/__dev/sign-in-as?who=a`, and look at My viewings and Create a private
+  view at laptop and phone sizes. Then run
+  `TEST_BASE_URL=https://private-gallery-views-git-premium-artiscope.vercel.app npm run test:live`.
+- When happy, merge `premium` into `main` to update the live site.
+
 #### Design rules
 - `CLAUDE.md` now holds the full design checklist (type, layout, colour,
   detail, words, process) so nothing looks template- or AI-made.
@@ -291,10 +338,11 @@ pages, 6 checking.
 - Owner already has a GitHub account.
 - No swipe gestures; words only for moving between works.
 
-- Premium: staff pages to be light (gallery white), collectors keep the
-  dark evening room (shown in the sample, to confirm at step 5).
-- Premium: main button on a work to read "Speak to [Salesperson name]"
-  (shown in the sample, to confirm at step 5).
+- Premium: staff pages light (gallery white), collectors keep the dark
+  evening room (owner's choice).
+- Premium: main button on a work reads "Speak to [Salesperson name]"
+  (owner's choice).
+- Premium: fonts Newsreader and Hanken Grotesk (owner's choice, pairing B).
 - Premium: Neutral tone mapping instead of AgX, so the white reads white.
 
 - SaaS for other galleries: wanted, but after the premium version is
