@@ -377,7 +377,8 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .tour-panel__actions { gap: 0.75rem 1.5rem; margin-top: 1.5rem; }
 .work-panel { border-radius: 4px; width: min(24rem, 32vw); padding: 2.5rem 2.25rem 1.75rem; }
 .work-panel .details { margin-top: 2rem; }
-.work-panel__nav { background: rgba(26, 19, 23, 0.97); }
+/* On a laptop the panel rarely scrolls, so its foot needs no backing. */
+.work-panel__nav { background: transparent; }
 .closer-bar { border-radius: 4px; }
 .contact-option { background: var(--panel-raised); font-size: var(--t14); }
 .contact-option:hover { background: #352930; }
@@ -394,11 +395,14 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 
 /* Phone: a compact bottom sheet with soft corners, "Next work" in thumb reach. */
 @media (max-width: 899px) {
+  /* The sheet is near solid on a phone, so the floor never shows through. */
   .work-panel {
     left: 10px; right: 10px; bottom: 10px; border-radius: 14px; width: auto;
     padding: 1.5rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    background: rgba(27, 19, 23, 0.97);
   }
-  .work-panel__nav { background: rgba(26, 19, 23, 0.98); }
+  .work-panel__nav { background: rgb(27, 19, 23); }
+  .tour-panel, .closer-bar { background: rgba(27, 19, 23, 0.94); }
 }
 @media (max-width: 599px) {
   .tour-panel { margin: 0 10px 10px; border-radius: 14px; padding: 1.5rem 1.5rem calc(1.25rem + env(safe-area-inset-bottom)); }
