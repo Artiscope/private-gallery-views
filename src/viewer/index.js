@@ -12,12 +12,12 @@
 //    shows exactly the colours in its file.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, NeutralToneMapping, MathUtils,
-  Raycaster, Vector2, Vector3, Mesh, PlaneGeometry, MeshBasicMaterial,
+  Raycaster, Vector2, Vector3, Mesh, PlaneGeometry, MeshBasicMaterial, AdditiveBlending,
   CatmullRomCurve3, Group, CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator,
 } from 'three';
 import { colours } from '../theme.js';
 import { ROOM } from './layout.js';
-import { loadSurfaceTextures, footstepsTexture } from './textures.js';
+import { loadSurfaceTextures, footstepsTexture, floorSpotTexture } from './textures.js';
 import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
 import { buildLivingRoom } from './living.js';
@@ -179,47 +179,63 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   const figure = buildScaleFigure();
   scene.add(figure);
 
-  // Footsteps that show where you will stand, pointing the way you will
-  // walk, in a deep walnut brown that sits on the oak and the rug like a
-  // soft print rather than a sign. They fade in and out gently.
-  const steps = new Mesh(new PlaneGeometry(0.5, 0.5), new MeshBasicMaterial({
+  // Floor markers. While the pointer moves over the floor, footsteps show
+  // where you would stand, pointing the way you would walk, in a deep walnut
+  // brown that sits on the oak like a soft print. Once you choose a spot, a
+  // soft pool of light marks it until you arrive. Both fade gently.
+  function floorMarker(material, size, full) {
+    const mesh = new Mesh(new PlaneGeometry(size, size), material);
+    mesh.rotation.order = 'YXZ';
+    mesh.rotation.set(-Math.PI / 2, 0, 0);
+    mesh.renderOrder = 4;
+    mesh.visible = false;
+    scene.add(mesh);
+    let target = 0;
+    let last = 0;
+    return {
+      mesh,
+      get on() { return target > 0; },
+      show(x, z, yaw = 0) {
+        mesh.position.set(x, 0.016, z);
+        mesh.rotation.y = yaw;
+        mesh.visible = true;
+        target = full;
+        requestRender();
+      },
+      hide(now = false) {
+        target = 0;
+        if (now) { material.opacity = 0; mesh.visible = false; }
+        requestRender();
+      },
+      // Called every frame; true while still fading.
+      tick(time) {
+        if (!mesh.visible) { last = 0; return false; }
+        const dt = last ? Math.min(0.1, (time - last) / 1000) : 0.016;
+        last = time;
+        const o = material.opacity;
+        if (Math.abs(o - target) < 0.01) {
+          material.opacity = target;
+          if (!target) mesh.visible = false;
+          last = 0;
+          return false;
+        }
+        material.opacity = o + (target - o) * Math.min(1, dt * 7);
+        return true;
+      },
+    };
+  }
+  const steps = floorMarker(new MeshBasicMaterial({
     map: footstepsTexture(), color: new Color('#2b1d14'), transparent: true, opacity: 0,
     depthWrite: false, toneMapped: false,
-  }));
-  steps.rotation.order = 'YXZ';
-  steps.position.y = 0.016;
-  steps.renderOrder = 4;
-  steps.visible = false;
-  scene.add(steps);
-  const STEPS_OPACITY = 0.55;
-  let stepsTarget = 0;
-  let stepsLast = 0;
-  function showSteps(x, z) {
-    steps.position.set(x, 0.016, z);
-    // Toes point from where you are to where you will stand.
-    steps.rotation.set(-Math.PI / 2, Math.atan2(-(x - camera.position.x), -(z - camera.position.z)), 0);
-    steps.visible = true;
-    stepsTarget = STEPS_OPACITY;
-    requestRender();
-  }
-  function hideSteps(now = false) {
-    stepsTarget = 0;
-    if (now) { steps.material.opacity = 0; steps.visible = false; }
-    requestRender();
-  }
-  // Called every frame: eases the footsteps' opacity towards its target.
-  function fadeSteps(time) {
-    const dt = stepsLast ? Math.min(0.1, (time - stepsLast) / 1000) : 0.016;
-    stepsLast = time;
-    const o = steps.material.opacity;
-    if (Math.abs(o - stepsTarget) < 0.01) {
-      steps.material.opacity = stepsTarget;
-      if (!stepsTarget) steps.visible = false;
-      return false;
-    }
-    steps.material.opacity = o + (stepsTarget - o) * Math.min(1, dt * 9);
-    return true;
-  }
+  }), 0.5, 0.55);
+  const spot = floorMarker(new MeshBasicMaterial({
+    map: floorSpotTexture(), color: new Color('#fff4e2'), transparent: true, opacity: 0,
+    blending: AdditiveBlending, depthWrite: false, toneMapped: false,
+  }), 0.95, 0.6);
+  // Toes point from where you are to where you will stand.
+  const facing = (x, z) => Math.atan2(-(x - camera.position.x), -(z - camera.position.z));
+  const showSteps = (x, z) => steps.show(x, z, facing(x, z));
+  const hideSteps = (now) => steps.hide(now);
 
   const camera = new PerspectiveCamera(60, 1, 0.05, 60);
   // Share of the screen covered by controls, set by whoever draws them.
@@ -340,6 +356,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
     hideSteps();
+    spot.hide();
     setState({ mode: 'walking', heading: 'work', index: i }); // lets the controls update first
     const s = standPoint(hang.placements[i], camera, insets);
     walkTo(s.x, s.z, s.yaw, s.pitch, () => {
@@ -368,23 +385,24 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     if (!hit) return;
     if (hit.work !== undefined) { goTo(hit.work); return; }
     const [px, pz] = nearestWalkable(...hit.floor);
-    showSteps(px, pz);
+    hideSteps(true);
+    spot.show(px, pz);
     const { yaw, pitch } = look.get();
     setState({ mode: 'walking', heading: 'free' });
     walkTo(px, pz, yaw, Math.max(pitch, -0.1), () => {
-      hideSteps();
+      spot.hide();
       setState({ mode: 'free' });
     });
     requestRender();
   }
 
   function hover(x, y) {
-    if (walk || x === null) { if (stepsTarget && !walk) hideSteps(); return; }
+    if (walk || x === null) { if (steps.on && !walk) hideSteps(); return; }
     const hit = pick(x, y);
     const overFloor = hit?.floor && isWalkable(...hit.floor);
     renderer.domElement.style.cursor = hit?.work !== undefined || overFloor ? 'pointer' : '';
     if (overFloor) showSteps(hit.floor[0], hit.floor[1]);
-    else if (stepsTarget) hideSteps();
+    else if (steps.on) hideSteps();
   }
 
   // ---- Sizing and drawing ----
@@ -422,8 +440,8 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       if (lastFrame) quality.noteFrame(now - lastFrame);
       lastFrame = now;
     } else lastFrame = 0;
-    if (steps.visible && fadeSteps(now)) dirty = true;
-    else stepsLast = 0;
+    if (steps.tick(now)) dirty = true;
+    if (spot.tick(now)) dirty = true;
     if (!dirty) return;
     dirty = false;
     renderer.render(scene, camera);
