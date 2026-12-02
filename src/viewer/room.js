@@ -55,6 +55,25 @@ ${pars}`);
   return material;
 }
 
+const PLASTER_TILE = 2.5; // metres per repeat of the plaster mottling
+
+// A flat panel facing +z by default, with its texture scaled to real metres.
+function panel(width, height, material, tile = PLASTER_TILE) {
+  const geo = new PlaneGeometry(width, height);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * width) / tile, (uv.getY(i) * height) / tile);
+  return new Mesh(geo, material);
+}
+
+// Places a wall panel. `facing` is the direction the visible side looks.
+function wall(group, material, { x, z, width, y0 = 0, y1 = ROOM.height, facing }) {
+  const m = panel(width, y1 - y0, material);
+  m.position.set(x, (y0 + y1) / 2, z);
+  m.rotation.y = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 }[facing];
+  group.add(m);
+  return m;
+}
+
 export function buildRoom({ colours, featureWallColour, textures }) {
   const group = new Group();
   const H = ROOM.height;
