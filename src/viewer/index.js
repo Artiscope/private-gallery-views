@@ -164,7 +164,15 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   // says what you are walking to (work, closer or free).
   const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false };
   const emit = () => listeners.forEach((fn) => fn({ ...state }));
-  const setState = (patch) => { Object.assign(state, patch); emit(); };
+  const setState = (patch) => {
+    Object.assign(state, patch);
+    // Nothing lies over a work while the visitor stands at it: the grain
+    // and edge darkening fade away, so every colour is exactly as painted.
+    const atWork = ['work', 'closer'].includes(state.mode)
+      || (state.mode === 'walking' && ['work', 'closer'].includes(state.heading));
+    finish.classList.toggle('viewer-finish--at-work', atWork);
+    emit();
+  };
 
   // ---- Movement ----
   let walk = null; // { curve, from, to, start, duration, onDone }

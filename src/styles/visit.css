@@ -120,7 +120,9 @@
 .viewer-finish {
   position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 58%, rgba(10, 7, 6, 0.3) 100%);
+  transition: opacity 900ms ease;
 }
+.viewer-finish--at-work { opacity: 0; }
 .viewer-finish::after {
   content: ''; position: absolute; inset: 0;
   background: url('/textures/grain.png'); background-size: 160px 160px;
