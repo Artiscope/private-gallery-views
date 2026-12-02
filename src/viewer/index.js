@@ -5,12 +5,13 @@
 // Colour handling:
 //  - Output is sRGB, and every colour we type in (walls, bench, brass) is
 //    treated as sRGB and converted properly before lighting.
-//  - The room uses AgX filmic tone mapping for a dim, warm mood without
-//    harsh blown-out highlights.
+//  - The room uses Neutral tone mapping (made for showing true colours), so
+//    white walls read as white and highlights roll off softly. AgX, used
+//    before, turned the gallery white grey.
 //  - The artworks use unlit materials with tone mapping off, so each picture
 //    shows exactly the colours in its file.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, AgXToneMapping, MathUtils,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, NeutralToneMapping, MathUtils,
   Raycaster, Vector2, Vector3, Mesh, RingGeometry, CircleGeometry, MeshBasicMaterial, AdditiveBlending,
   CatmullRomCurve3, Group,
 } from 'three';
@@ -83,8 +84,8 @@ function fitFov(camera, insets) {
 export async function createViewer({ container, gallery, works, onProgress }) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = AgXToneMapping;
-  renderer.toneMappingExposure = 1.45;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmallTouch() ? 1.5 : 2));
   renderer.domElement.className = 'viewer-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');
