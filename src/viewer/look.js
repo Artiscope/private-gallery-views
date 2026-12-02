@@ -9,15 +9,20 @@ export function attachLook(camera, element, { onChange, onTap, onHover, onDragSt
   let pitch = camera.rotation.x;
   let press = null;
   const fingers = new Set(); // pointers currently down
+  // After a drag, the view glides to a gentle stop rather than halting dead.
+  let glide = null;
+  const stopGlide = () => { if (glide) cancelAnimationFrame(glide.frame); glide = null; };
+  const PITCH_DOWN = -0.45, PITCH_UP = 0.3;   // radians: never tip far up or down
 
   const apply = () => { camera.rotation.set(pitch, yaw, 0); onChange(); };
 
   const down = (e) => {
+    stopGlide();
     fingers.add(e.pointerId);
     // A second finger (a pinch) is neither a tap nor a look: ignore it.
     if (fingers.size > 1) { press = null; return; }
     if (e.button !== undefined && e.button !== 0) return;
-    press = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, id: e.pointerId, t: performance.now(), dragging: false };
+    press = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, id: e.pointerId, t: performance.now(), dragging: false, vx: 0, vy: 0, lastT: performance.now() };
     element.setPointerCapture(e.pointerId);
   };
   const move = (e) => {
@@ -31,9 +36,16 @@ export function attachLook(camera, element, { onChange, onTap, onHover, onDragSt
     }
     if (!press.dragging) return;
     const speed = 2.2 / Math.max(element.clientHeight, 1);
-    yaw += (e.clientX - press.lastX) * speed;
-    pitch += (e.clientY - press.lastY) * speed;
-    pitch = Math.max(-0.55, Math.min(0.45, pitch));
+    const dYaw = (e.clientX - press.lastX) * speed;
+    const dPitch = (e.clientY - press.lastY) * speed;
+    yaw += dYaw;
+    pitch = Math.max(PITCH_DOWN, Math.min(PITCH_UP, pitch + dPitch));
+    // Remember how fast the view was turning, for the glide afterwards.
+    const now = performance.now();
+    const dt = Math.max(8, now - press.lastT);
+    press.vx = press.vx * 0.6 + (dYaw / dt) * 0.4;
+    press.vy = press.vy * 0.6 + (dPitch / dt) * 0.4;
+    press.lastT = now;
     press.lastX = e.clientX;
     press.lastY = e.clientY;
     apply();
@@ -42,6 +54,25 @@ export function attachLook(camera, element, { onChange, onTap, onHover, onDragSt
     fingers.delete(e.pointerId);
     if (!press || e.pointerId !== press.id) return;
     const wasTap = !press.dragging && performance.now() - press.t < TAP_TIME;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Glide only if the finger was still moving when it lifted.
+    if (press.dragging && !reduced && performance.now() - press.lastT < 80) {
+      let vx = Math.max(-0.004, Math.min(0.004, press.vx));
+      let vy = Math.max(-0.004, Math.min(0.004, press.vy));
+      let last = performance.now();
+      const step = (now) => {
+        const dt = Math.min(40, now - last);
+        last = now;
+        yaw += vx * dt;
+        pitch = Math.max(PITCH_DOWN, Math.min(PITCH_UP, pitch + vy * dt));
+        const keep = Math.pow(0.9, dt / 16);
+        vx *= keep; vy *= keep;
+        apply();
+        if (Math.abs(vx) + Math.abs(vy) > 0.00002) glide.frame = requestAnimationFrame(step);
+        else glide = null;
+      };
+      glide = { frame: requestAnimationFrame(step) };
+    }
     press = null;
     if (wasTap) onTap?.(e.clientX, e.clientY);
   };
@@ -55,8 +86,9 @@ export function attachLook(camera, element, { onChange, onTap, onHover, onDragSt
 
   return {
     get: () => ({ yaw, pitch }),
-    set(newYaw, newPitch) { yaw = newYaw; pitch = newPitch; apply(); },
+    set(newYaw, newPitch) { stopGlide(); yaw = newYaw; pitch = newPitch; apply(); },
     dispose() {
+      stopGlide();
       element.removeEventListener('pointerdown', down);
       element.removeEventListener('pointermove', move);
       element.removeEventListener('pointerup', up);
