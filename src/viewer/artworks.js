@@ -159,7 +159,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const shadowMat = new MeshBasicMaterial({ map: softRectTexture(), color: '#000000', transparent: true, opacity: 0.5, depthWrite: false });
-  // Scallops: warm white on the white walls; on the dark feature wall a
+  // Scallops: warm white on the white walls; on the deep green main wall a
   // deeper tint, so the light reads as lighting the aubergine rather than
   // greying it.
   const scallopTex = scallopTexture({ height: ROOM.height, width: SCALLOP_WIDTH, out: WASHER_OUT });
@@ -168,7 +168,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     blending: AdditiveBlending, depthWrite: false,
   });
   const featureScallopMat = scallopMat.clone();
-  featureScallopMat.color = new Color('#8a5266');
+  featureScallopMat.color = new Color('#6f9a84');
   featureScallopMat.opacity = 0.34;
   // A small warm glow kept close round the frame, from the picture light.
   const poolTex = poolTexture();

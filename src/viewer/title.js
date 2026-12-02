@@ -48,7 +48,7 @@ export function buildTitleWall({ title, galleryName }) {
   }
   const mesh = new Mesh(new PlaneGeometry(W, H), new MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.6, metalness: 0 }));
   // On the entrance wall, facing down the room, above the tallest works.
-  mesh.position.set((ROOM.main.minX + ROOM.main.maxX) / 2, ROOM.height - 0.18 - H / 2, ROOM.main.maxZ - 0.004);
+  mesh.position.set((ROOM.main.minX + ROOM.main.maxX) / 2, ROOM.height - 0.42 - H / 2, ROOM.main.maxZ - 0.004);
   mesh.rotation.y = Math.PI;
   mesh.renderOrder = 2;
   return mesh;

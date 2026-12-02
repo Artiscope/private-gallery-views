@@ -78,7 +78,8 @@ screen against this list before showing it to me.
 
 ## Colours
 - Plaster wall      #f4f2ee (gallery white; was #e9dfcd)
-- Feature wall      #3a1f2b (deep aubergine)
+- Main wall (room)  #2c3b33 (deep green, panelled; chosen 2 December 2026)
+- Aubergine         #3a1f2b (was the main wall; still the accent on staff pages)
 - Oak floor         #b4895c (natural oak; was #2a1b12)
 - Brass             #c9a35c
 - Bench velvet      #27483f
