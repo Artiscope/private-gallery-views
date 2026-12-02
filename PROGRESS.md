@@ -299,6 +299,29 @@ pages, 6 checking.
 - `CLAUDE.md` now holds the full design checklist (type, layout, colour,
   detail, words, process) so nothing looks template- or AI-made.
 
+#### Living room pass (2 December 2026)
+- The side room is now a living room (`src/viewer/living.js`), in the
+  quiet luxury style the owner chose (sample B): low cream boucle sofa,
+  oak slab coffee table with a stone vase, dish and books, slatted walnut
+  wall, black floor lamp, pampas in a tall vase, round pouf, greige wool
+  rug, a window onto a blurred garden, a pale ceiling and a strip of warm
+  light over the sofa. All made in code, no downloads.
+- One work hangs above the sofa (lit by its picture light, no gallery
+  spotlights). The window and walnut walls stay clear.
+- The main room is sized to the viewing (`MAIN_LENGTH` in layout.js, 9m
+  to 18m in half metres): the shortest room that leaves at least 1.1m
+  between frames. About 9m for 4 works, 9.5m for 10, 15.5m for 15.
+- A viewing holds up to 15 works (staff page and database). Viewings made
+  earlier with more still hang.
+- Walking goes round all furniture; `test-hang` and `test-paths` updated.
+- Footsteps on the floor (the owner's shoe-print icon, in deep walnut
+  brown) replace the brass ring. A light pool on click was tried and
+  removed at the owner's request.
+- Walking is a smooth, steady glide (soft start, even pace, soft stop),
+  1.4 to 5 seconds, replacing the slow-start-then-rush easing.
+- Sound was planned and dropped at the owner's request.
+- Merged into `main` on 2 December 2026 at the owner's request.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
@@ -312,6 +335,11 @@ pages, 6 checking.
 - Owner: web address, real gallery and salesperson details; then run
   `npm run clear-test-data -- --yes` and add the real gallery and staff.
 - Owner: Resend account, sender address, test address; activity keep period.
+- Next build step (waiting for go ahead): "See it in a living room" and
+  "Return it to the gallery", so a collector can move any work to the
+  sofa wall; plus the exhibition title on the entrance wall.
+- Possible later: real scanned furniture models, and light baked in
+  Blender, if the trial shows the room needs them.
 
 ## Decisions
 - Contact on the work panel will follow the brief (email, WhatsApp,
@@ -348,6 +376,10 @@ pages, 6 checking.
   (owner's choice).
 - Premium: fonts Newsreader and Hanken Grotesk (owner's choice, pairing B).
 - Premium: Neutral tone mapping instead of AgX, so the white reads white.
+
+- Living room: quiet luxury style (sample B), herringbone oak, no sound,
+  footsteps icon supplied by the owner, room grows with the viewing, 15
+  works at most (owner's choices).
 
 - SaaS for other galleries: wanted, but after the premium version is
   finished and trialled. Owner has more to add first.
