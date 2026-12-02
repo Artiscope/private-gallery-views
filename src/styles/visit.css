@@ -381,7 +381,7 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .work-panel__nav { background: transparent; }
 .closer-bar { border-radius: 4px; }
 .contact-option { background: var(--panel-raised); font-size: var(--t14); }
-.contact-option:hover { background: #352930; }
+.contact-option:hover { background: var(--panel-raised); filter: brightness(1.15); }
 .call-dialog { border-radius: 4px; }
 
 /* While walking, the panels step back and return on arrival. */
@@ -399,10 +399,10 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .work-panel {
     left: 10px; right: 10px; bottom: 10px; border-radius: 14px; width: auto;
     padding: 1.5rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom));
-    background: rgba(27, 19, 23, 0.97);
+    background: var(--panel-sheet, rgba(27, 19, 23, 0.97));
   }
-  .work-panel__nav { background: rgb(27, 19, 23); }
-  .tour-panel, .closer-bar { background: rgba(27, 19, 23, 0.94); }
+  .work-panel__nav { background: var(--panel); }
+  .tour-panel, .closer-bar { background: var(--panel-sheet, rgba(27, 19, 23, 0.94)); }
 }
 @media (max-width: 599px) {
   .tour-panel { margin: 0 10px 10px; border-radius: 14px; padding: 1.5rem 1.5rem calc(1.25rem + env(safe-area-inset-bottom)); }
