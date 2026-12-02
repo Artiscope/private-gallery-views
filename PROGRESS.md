@@ -186,8 +186,12 @@ This is the version to show the sales team.
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
-- Owner: create a Vercel account (Pro suggested for a business); then
-  connect the repository and add the environment variables.
+- Done 2 December 2026: live on Vercel at
+  https://private-gallery-views.vercel.app (deploys automatically from
+  GitHub main). Live checks (41) pass against it; security headers,
+  robots rules and test-only pages checked. Owner tested on a real phone
+  over mobile data: works well.
+- Owner: add SITE_URL in Vercel if not done.
 - Owner: decide on Supabase Pro before real collectors use it.
 - Owner: web address, real gallery and salesperson details; then run
   `npm run clear-test-data -- --yes` and add the real gallery and staff.
