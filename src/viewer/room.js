@@ -14,7 +14,7 @@ import { FLOOR_TILE, topGlowTexture, edgeFadeTexture, sideFadeTexture, haloTextu
 // OAK_MEAN is the texture's average colour (linear), measured from the file.
 const OAK_MEAN = [0.364, 0.2, 0.086];
 const OAK_CONTRAST = 0.5;
-const OAK_SATURATION = 0.88;
+const OAK_SATURATION = 0.8;
 function quietOak(material) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.oakMean = { value: new Vector3(...OAK_MEAN) };
