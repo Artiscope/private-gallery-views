@@ -52,6 +52,9 @@ screen against this list before showing it to me.
 - House colours only. Brass is an accent, about 10% of any screen.
 - No gradients on interface surfaces, no glows, no neon, no purple-blue.
 - No drop-shadow cards, no floating blobs or decorative shapes.
+- The quieter actions on the room's glass panels are soft raised buttons
+  (my choice, 2 December 2026): light face, gentle shadow, pressed in when
+  chosen, no underline. Nowhere else.
 - Glass is allowed only for the panels over the 3D room (owner's choice,
   2 December 2026): frosted ivory glass with dark ink text, with a
   soft blur and one fine light edge. No glass anywhere else.
