@@ -12,14 +12,15 @@
 //    shows exactly the colours in its file.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, NeutralToneMapping, MathUtils,
-  Raycaster, Vector2, Vector3, Mesh, RingGeometry, CircleGeometry, MeshBasicMaterial, AdditiveBlending,
+  Raycaster, Vector2, Vector3, Mesh, PlaneGeometry, MeshBasicMaterial,
   CatmullRomCurve3, Group, CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator,
 } from 'three';
 import { colours } from '../theme.js';
 import { ROOM } from './layout.js';
-import { loadSurfaceTextures } from './textures.js';
+import { loadSurfaceTextures, footstepsTexture } from './textures.js';
 import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
+import { buildLivingRoom } from './living.js';
 import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
 import { autoHang } from './hang.js';
@@ -62,10 +63,24 @@ export function canShow3D() {
 
 const isSmallTouch = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 // Walking: a slow, gentle start and a long soft settle at the end, the way
 // a person slows to a stop in front of a picture.
-const walkEase = (t) => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
+// Walking pace: a short, smooth start, an even glide, and a short, smooth
+// finish, like a dolly on rails. `a` is the share of the time spent getting
+// up to speed (and again slowing down). The speed rises along a soft
+// S-curve, so there is no jolt at the start or the end, and no slow creep
+// before the movement gets going.
+function walkEase(t, a = 0.28) {
+  const v = 1 / (1 - a);                                    // cruising speed
+  const ramp = (u) => v * (u / 2 - (a / (2 * Math.PI)) * Math.sin((Math.PI * u) / a));
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t < a) return ramp(t);
+  if (t > 1 - a) return 1 - ramp(1 - t);
+  return ramp(a) + v * (t - a);
+}
+// A soft ease for turning the head.
+const turnEase = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t)));
 const angleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 // The lens: close to how people see, about 62 degrees across on a laptop.
@@ -115,10 +130,15 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   scene.background = new Color('#0e0a09');
   const reflections = makeEnvironment(renderer);
 
+  // Hang the works first: the hang sizes the main room to the viewing, and
+  // the room is then built to that size.
+  const hang = autoHang(works);
+
   const textures = await loadSurfaceTextures(renderer);
   const roomGroup = buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, textures });
   const benchGroup = buildBench(colours);
-  scene.add(roomGroup, benchGroup);
+  const livingGroup = buildLivingRoom();
+  scene.add(roomGroup, benchGroup, livingGroup);
   addLights(scene);
   scene.traverse((o) => {
     if (o.material?.userData.reflective) {
@@ -127,8 +147,6 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     }
   });
 
-  // Hang the works.
-  const hang = autoHang(works);
   const art = buildArtworks(hang.placements, { colours, renderer, reflections });
   scene.add(art.group);
   // Count the works as their pictures arrive, for the loading screen.
@@ -170,20 +188,52 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     floor.visible = true; // keep the stand-in reflection
   }
   const solids = [];
-  for (const g of [roomGroup, benchGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
+  for (const g of [roomGroup, benchGroup, livingGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
 
   const figure = buildScaleFigure();
   scene.add(figure);
 
-  // Ring that shows where you will stand.
-  const ring = new Group();
-  const ringMat = new MeshBasicMaterial({ color: new Color(colours.brass), transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false });
-  ring.add(new Mesh(new RingGeometry(0.26, 0.3, 48), ringMat));
-  ring.add(new Mesh(new CircleGeometry(0.045, 24), ringMat));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.006;
-  ring.visible = false;
-  scene.add(ring);
+  // Footsteps that show where you will stand, pointing the way you will
+  // walk, in a deep walnut brown that sits on the oak and the rug like a
+  // soft print rather than a sign. They fade in and out gently.
+  const steps = new Mesh(new PlaneGeometry(0.5, 0.5), new MeshBasicMaterial({
+    map: footstepsTexture(), color: new Color('#2b1d14'), transparent: true, opacity: 0,
+    depthWrite: false, toneMapped: false,
+  }));
+  steps.rotation.order = 'YXZ';
+  steps.position.y = 0.016;
+  steps.renderOrder = 4;
+  steps.visible = false;
+  scene.add(steps);
+  const STEPS_OPACITY = 0.55;
+  let stepsTarget = 0;
+  let stepsLast = 0;
+  function showSteps(x, z) {
+    steps.position.set(x, 0.016, z);
+    // Toes point from where you are to where you will stand.
+    steps.rotation.set(-Math.PI / 2, Math.atan2(-(x - camera.position.x), -(z - camera.position.z)), 0);
+    steps.visible = true;
+    stepsTarget = STEPS_OPACITY;
+    requestRender();
+  }
+  function hideSteps(now = false) {
+    stepsTarget = 0;
+    if (now) { steps.material.opacity = 0; steps.visible = false; }
+    requestRender();
+  }
+  // Called every frame: eases the footsteps' opacity towards its target.
+  function fadeSteps(time) {
+    const dt = stepsLast ? Math.min(0.1, (time - stepsLast) / 1000) : 0.016;
+    stepsLast = time;
+    const o = steps.material.opacity;
+    if (Math.abs(o - stepsTarget) < 0.01) {
+      steps.material.opacity = stepsTarget;
+      if (!stepsTarget) steps.visible = false;
+      return false;
+    }
+    steps.material.opacity = o + (stepsTarget - o) * Math.min(1, dt * 9);
+    return true;
+  }
 
   const camera = new PerspectiveCamera(60, 1, 0.05, 60);
   // Share of the screen covered by controls, set by whoever draws them.
@@ -244,8 +294,10 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       return;
     }
     const curve = smoothPath(pts);
-    // Unhurried: about two and a half seconds, longer for long walks or big turns.
-    const duration = Math.max(2.3 + Math.min(length, 12) * 0.14, (turn / (Math.PI / 2)) * 1.8) * 1000;
+    // A calm, steady walk: about a second and a half across a short gap,
+    // gliding at roughly 2.4m a second on longer walks, never more than five
+    // seconds, and long enough that a big turn of the head is never rushed.
+    const duration = Math.min(5, Math.max(1.4, 0.75 + length / 2.4, (turn / (Math.PI / 2)) * 1.1)) * 1000;
     walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone };
   }
 
@@ -256,7 +308,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     walk.curve.at(e, camera.position);
     // The head turns towards where you are going a little ahead of the feet,
     // and is settled before you arrive, so the view never swings at the end.
-    const turnT = ease(Math.min(1, t / 0.8));
+    const turnT = turnEase(t / 0.75);
     look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
     if (t >= 1) {
       const done = walk.onDone;
@@ -303,7 +355,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     const i = ((index % works.length) + works.length) % works.length;
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
-    ring.visible = false;
+    hideSteps();
     setState({ mode: 'walking', heading: 'work', index: i }); // lets the controls update first
     const s = standPoint(hang.placements[i], camera, insets);
     walkTo(s.x, s.z, s.yaw, s.pitch, () => {
@@ -323,7 +375,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     const hit = raycaster.intersectObjects([...clickTargets, ...solids], false)[0];
     if (!hit) return null;
     if (hit.object.userData.workIndex !== undefined) return { work: hit.object.userData.workIndex };
-    if (hit.object === floor) return { floor: [hit.point.x, hit.point.z] };
+    if (hit.object === floor || hit.object.userData.floor) return { floor: [hit.point.x, hit.point.z] };
     return null;
   }
 
@@ -332,25 +384,23 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     if (!hit) return;
     if (hit.work !== undefined) { goTo(hit.work); return; }
     const [px, pz] = nearestWalkable(...hit.floor);
-    ring.position.set(px, 0.006, pz);
-    ring.visible = true;
+    showSteps(px, pz);
     const { yaw, pitch } = look.get();
     setState({ mode: 'walking', heading: 'free' });
     walkTo(px, pz, yaw, Math.max(pitch, -0.1), () => {
-      ring.visible = false;
+      hideSteps();
       setState({ mode: 'free' });
     });
     requestRender();
   }
 
   function hover(x, y) {
-    if (walk || x === null) { if (ring.visible && !walk) { ring.visible = false; requestRender(); } return; }
+    if (walk || x === null) { if (stepsTarget && !walk) hideSteps(); return; }
     const hit = pick(x, y);
     const overFloor = hit?.floor && isWalkable(...hit.floor);
     renderer.domElement.style.cursor = hit?.work !== undefined || overFloor ? 'pointer' : '';
-    ring.visible = Boolean(overFloor);
-    if (overFloor) ring.position.set(hit.floor[0], 0.006, hit.floor[1]);
-    requestRender();
+    if (overFloor) showSteps(hit.floor[0], hit.floor[1]);
+    else if (stepsTarget) hideSteps();
   }
 
   // ---- Sizing and drawing ----
@@ -388,6 +438,8 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       if (lastFrame) quality.noteFrame(now - lastFrame);
       lastFrame = now;
     } else lastFrame = 0;
+    if (steps.visible && fadeSteps(now)) dirty = true;
+    else stepsLast = 0;
     if (!dirty) return;
     dirty = false;
     renderer.render(scene, camera);

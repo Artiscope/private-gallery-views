@@ -1,14 +1,21 @@
 // A few real lights for the whole room, plus a soft reflection map so the
 // oak floor and brass pick up warm highlights without a real-time mirror.
 import {
-  HemisphereLight, SpotLight, Scene, Mesh, BoxGeometry, MeshBasicMaterial,
+  HemisphereLight, SpotLight, PointLight, Scene, Mesh, BoxGeometry, MeshBasicMaterial,
   BackSide, PlaneGeometry, CircleGeometry, PMREMGenerator, Color,
 } from 'three';
-import { ROOM } from './layout.js';
+import { ROOM, LIVING } from './layout.js';
 
-// Downlights down the middle of the main room and one in the side room.
-// The ceiling cans in room.js are drawn at these same points.
-export const DOWNLIGHTS = [[0, -2.3], [0, -5.0], [0, -8.7], [ROOM.side.minX + 2.5, -2.7]];
+// Downlights down the middle of the main room, about 4m apart, from near the
+// entrance to near the feature wall. The ceiling cans in room.js are drawn
+// at these same points. The living room has no downlight: it is lit as a
+// home is, by its window, its lamp and a strip of light over the sofa.
+export function downlightSpots() {
+  const first = -2.3;
+  const last = ROOM.main.minZ + 2.3;
+  const n = Math.max(2, Math.round((first - last) / 4) + 1);
+  return Array.from({ length: n }, (_, i) => [0, first + ((last - first) * i) / (n - 1)]);
+}
 
 export function addLights(scene) {
   // Soft fill so the walls between the pools of light never go grey.
@@ -17,7 +24,7 @@ export function addLights(scene) {
   // The room lights point down, so they pool on the floor and leave the
   // walls to the wall-washers above each work (see artworks.js). This is
   // what gives the walls their soft rise and fall of light.
-  for (const [x, z] of DOWNLIGHTS) {
+  for (const [x, z] of downlightSpots()) {
     const l = new SpotLight('#fff1e2', 22, 0, 0.8, 1, 2);
     l.position.set(x, ROOM.height - 0.05, z);
     l.target.position.set(x, 0, z);
@@ -35,6 +42,35 @@ export function addLights(scene) {
   benchLight.position.set(ROOM.bench.x, ROOM.height - 0.05, ROOM.bench.z + 0.4);
   benchLight.target.position.set(ROOM.bench.x, 0, ROOM.bench.z);
   scene.add(benchLight, benchLight.target);
+
+  addLivingLights(scene);
+}
+
+// The living room: daylight from the window, a warm wash down the sofa wall
+// from the strip of light in the ceiling, and the floor lamp's glow.
+function addLivingLights(scene) {
+  const { side, height: H } = ROOM;
+  const { window: win, lamp, sofa } = LIVING;
+  const midX = (win.x0 + win.x1) / 2;
+  const day = new SpotLight('#eef2f6', 16, 0, 1.15, 1, 2);
+  day.position.set(midX, 2.2, win.z + 0.05);
+  day.target.position.set(midX - 0.4, 0, win.z + 3.2);
+  scene.add(day, day.target);
+
+  const cove = new SpotLight('#ffe2bf', 7, 0, 1.1, 1, 2);
+  cove.position.set(side.minX + 0.5, H - 0.03, (sofa.z0 + sofa.z1) / 2);
+  cove.target.position.set(side.minX, 0.9, (sofa.z0 + sofa.z1) / 2);
+  scene.add(cove, cove.target);
+
+  // Daylight bouncing round a bright room: a soft, sourceless fill so the
+  // walls away from the window stay pale rather than grey.
+  const bounce = new PointLight('#fbf6ee', 5, 7, 1.5);
+  bounce.position.set((side.minX + side.maxX) / 2, 2.4, (side.minZ + side.maxZ) / 2);
+  scene.add(bounce);
+
+  const glow = new PointLight('#ffcf98', 2.2, 4.5, 2);
+  glow.position.set(lamp.x + 0.15, 1.3, lamp.z - 0.12);
+  scene.add(glow);
 }
 
 // A tiny stand-in room, dark with warm strips where the real one has its

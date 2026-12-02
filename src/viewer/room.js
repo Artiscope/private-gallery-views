@@ -4,8 +4,8 @@ import {
   Group, Mesh, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial,
   CircleGeometry, RingGeometry, AdditiveBlending, Color, DoubleSide, Vector2, Vector3, ShaderChunk,
 } from 'three';
-import { ROOM } from './layout.js';
-import { DOWNLIGHTS } from './lighting.js';
+import { ROOM, LIVING } from './layout.js';
+import { downlightSpots } from './lighting.js';
 import { FLOOR_TILE, topGlowTexture, edgeFadeTexture, sideFadeTexture, haloTexture } from './textures.js';
 
 // The oak floor: colour, roughness and normal maps (scripts/make-floor.py),
@@ -114,7 +114,9 @@ export function buildRoom({ colours, featureWallColour, textures }) {
   ceilMain.rotation.x = Math.PI / 2;
   ceilMain.position.set(0, H, (main.minZ + main.maxZ) / 2);
   group.add(ceilMain);
-  const ceilSide = new Mesh(new PlaneGeometry(side.maxX - side.minX + ROOM.wallThickness, side.maxZ - side.minZ), ceiling);
+  // The living room has a pale, lit ceiling, as a home does.
+  const homeCeiling = new MeshStandardMaterial({ color: '#efebe4', roughness: 0.95, metalness: 0 });
+  const ceilSide = new Mesh(new PlaneGeometry(side.maxX - side.minX + ROOM.wallThickness, side.maxZ - side.minZ), homeCeiling);
   ceilSide.rotation.x = Math.PI / 2;
   ceilSide.position.set((side.minX + side.maxX + ROOM.wallThickness) / 2, H, (side.minZ + side.maxZ) / 2);
   group.add(ceilSide);
@@ -147,7 +149,12 @@ export function buildRoom({ colours, featureWallColour, textures }) {
   // Side room walls.
   const sw = side.maxX - side.minX;
   wall(group, plaster, { x: side.minX, z: (side.minZ + side.maxZ) / 2, width: sw, facing: '+x' });
-  wall(group, plaster, { x: (side.minX + side.maxX) / 2, z: side.minZ, width: sw, facing: '+z' });
+  // The window wall, in four parts round the window (living.js glazes it).
+  const win = LIVING.window;
+  wall(group, plaster, { x: (side.minX + win.x0) / 2, z: side.minZ, width: win.x0 - side.minX, facing: '+z' });
+  wall(group, plaster, { x: (win.x1 + side.maxX) / 2, z: side.minZ, width: side.maxX - win.x1, facing: '+z' });
+  wall(group, plaster, { x: (win.x0 + win.x1) / 2, z: side.minZ, width: win.x1 - win.x0, y1: win.y0, facing: '+z' });
+  wall(group, plaster, { x: (win.x0 + win.x1) / 2, z: side.minZ, width: win.x1 - win.x0, y0: win.y1, facing: '+z' });
   wall(group, plaster, { x: (side.minX + side.maxX) / 2, z: side.maxZ, width: sw, facing: '-z' });
   // Its right wall is the back of the main left wall, either side of the opening.
   wall(group, plaster, { x: side.maxX, z: (side.minZ + opening.minZ) / 2, width: opening.minZ - side.minZ, facing: '-x' });
@@ -267,7 +274,7 @@ function downlights() {
   const haloGeo = new PlaneGeometry(0.9, 0.9);
   const geo = new CircleGeometry(0.075, 32);
   // The room's downlights; each work's wall-washer adds its own can.
-  const spots = DOWNLIGHTS.map(([x, z]) => [x, z]);
+  const spots = downlightSpots();
   for (const [x, z] of spots) {
     const d = new Mesh(geo, mat);
     d.rotation.x = Math.PI / 2;

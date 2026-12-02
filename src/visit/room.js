@@ -69,7 +69,7 @@ export function hideRoom() {
   cleanup = [];
 }
 
-const roomsText = (n, rooms) => `${n} ${n === 1 ? 'work' : 'works'} in ${rooms === 2 ? 'two rooms' : 'one room'}`;
+const roomsText = (n, rooms) => `${n} ${n === 1 ? 'work' : 'works'} in the gallery${rooms === 2 ? ' and living room' : ''}`;
 
 export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
   document.title = `${gallery.name}, the gallery`;

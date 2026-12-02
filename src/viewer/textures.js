@@ -145,3 +145,12 @@ export function scallopTexture({ height, width = 3, out = 0.8, aimY = 1.0, beam 
   t.colorSpace = SRGBColorSpace;
   return t;
 }
+
+// The footsteps marker: a pair of shoe prints, toes towards the top of the
+// image, white on transparent so it can be tinted (public/textures/
+// footsteps.png, from the gallery's own icon).
+export function footstepsTexture() {
+  const t = new TextureLoader().load('/textures/footsteps.png');
+  t.anisotropy = 4;
+  return t;
+}

@@ -223,14 +223,19 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     piece.rotation.y = Math.atan2(p.normal[0], p.normal[2]);
 
     // The wall-washer's scallop of light, floor to ceiling, over the work.
-    const scallop = new Mesh(scallopGeometry(p), p.wall === 'feature' ? featureScallopMat : scallopMat);
-    scallop.position.set(0, ROOM.height / 2 - p.centre[1], 0.004);
-    scallop.renderOrder = 3;
-    piece.add(scallop);
+    // In the living room the work is lit as at home, by its picture light
+    // and the strip over the sofa, so it has no gallery wall-washer.
+    const home = p.room === 'side';
+    if (!home) {
+      const scallop = new Mesh(scallopGeometry(p), p.wall === 'feature' ? featureScallopMat : scallopMat);
+      scallop.position.set(0, ROOM.height / 2 - p.centre[1], 0.004);
+      scallop.renderOrder = 3;
+      piece.add(scallop);
+    }
 
     // Its can in the ceiling, with a faint halo.
     const ceilingY = ROOM.height - p.centre[1] - 0.002;
-    for (const [geo, mat, dy] of [[canGeo, canMat, 0], [canTrimGeo, canTrim, 0], [canHaloGeo, canHalo, -0.002]]) {
+    for (const [geo, mat, dy] of home ? [] : [[canGeo, canMat, 0], [canTrimGeo, canTrim, 0], [canHaloGeo, canHalo, -0.002]]) {
       const m = new Mesh(geo, mat);
       m.rotation.x = Math.PI / 2;
       m.position.set(0, ceilingY + dy, WASHER_OUT);

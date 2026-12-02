@@ -1,5 +1,5 @@
 // Walks between every pair of works (and some odd floor spots) and checks
-// no path crosses the bench or leaves the walkable floor.
+// no path crosses the bench or the living room furniture or leaves the walkable floor.
 import { readFileSync } from 'node:fs';
 import { autoHang } from '../src/viewer/hang.js';
 import { planPath, standPoint, isWalkable } from '../src/viewer/navigation.js';
@@ -25,5 +25,5 @@ for (const [aspect, fov] of [[1.67, 40], [0.46, 72]]) {
   }
   console.log(`screen ${aspect}: ${spots.length} places, every pair walked`);
 }
-console.log(failed ? `${failed} problem legs` : 'all paths stay on the floor and clear of the bench');
+console.log(failed ? `${failed} problem legs` : 'all paths stay on the floor and clear of the furniture');
 process.exit(failed ? 1 : 0);
