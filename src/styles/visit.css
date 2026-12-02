@@ -600,3 +600,15 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .call-dialog .choice { padding: 0 1rem; }
   .call-dialog__actions { margin-top: 2rem; }
 }
+
+/* The contact choices sit side by side under the brass button, so the card
+   stays short enough to show "Next work" without scrolling. */
+.work-panel .enquire__options { grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.75rem; }
+.work-panel .contact-option { justify-content: center; text-align: center; min-height: var(--touch); padding: 0 0.75rem; font-weight: 600; }
+@media (min-width: 900px) {
+  .work-panel { padding: 2rem 2rem 1.5rem; }
+  .work-panel .details { margin-top: 1.5rem; }
+  .work-panel .enquire { margin-top: 1.5rem; }
+  .work-panel__tools { margin-top: 1rem; }
+  .work-panel__nav { margin-top: 1rem; }
+}
