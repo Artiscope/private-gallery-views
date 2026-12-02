@@ -1,6 +1,6 @@
 // The works the visitor kept, with one way to send them to the salesperson.
 import { esc, framedImage } from './html.js';
-import { getShortlist, formatSize } from '../data/index.js';
+import { getShortlist, formatSize, isDemoToken } from '../data/index.js';
 import { emailHref, shortlistMessage } from './contact.js';
 
 export function renderShortlist({ gallery, staff, viewing, works }, base) {
@@ -39,9 +39,12 @@ export function renderShortlist({ gallery, staff, viewing, works }, base) {
   <section class="list-intro">
     <h1 tabindex="-1">Your shortlist</h1>
     <p>${kept.length === 1 ? '1 work kept. Send it' : `${kept.length} works kept. Send them`} to ${esc(staff.name)} and they will be in touch.</p>
-    <div class="calm__actions">
-      <a class="button" data-send-shortlist href="${esc(emailHref(staff, subject, shortlistMessage(staff, kept)))}">Send my shortlist to ${esc(staff.name)}</a>
+    <div class="calm__actions" data-send-area>
+      ${isDemoToken(viewing.token)
+        ? `<a class="button" href="${esc(emailHref(staff, subject, shortlistMessage(staff, kept)))}">Send my shortlist to ${esc(staff.name)}</a>`
+        : `<button class="button" type="button" data-act="send-shortlist">Send my shortlist to ${esc(staff.name)}</button>`}
     </div>
+    <p class="field__error" data-send-error hidden></p>
   </section>
   <ol class="kept-list">${items}</ol>`;
 }

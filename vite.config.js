@@ -9,6 +9,8 @@ function localApi() {
     configureServer(server) {
       const env = loadEnv(server.config.mode, process.cwd(), '');
       for (const [k, v] of Object.entries(env)) if (!k.startsWith('VITE_') && !(k in process.env)) process.env[k] = v;
+      process.env.LOCAL_DEV = '1';                      // emails are saved as previews, not sent
+      process.env.SITE_URL ||= 'http://localhost:5173';
       // DEVELOPMENT ONLY (this file is not used by the live site): signs this
       // browser in as one of the made-up test salespeople, so the staff pages
       // can be checked before sign-in emails are switched on. Only answers

@@ -1,24 +1,28 @@
 // My viewings: every private view this salesperson has sent.
 import { esc } from '../visit/html.js';
 import { shell, formatDate } from './shell.js';
-import { listViewings, closeViewing, viewingLink } from '../data/staff-source.js';
+import { listViewings, closeViewing, viewingLink, listOpenings } from '../data/staff-source.js';
 
 const isClosed = (v) => Boolean(v.closed_at) || new Date(v.ends_at) <= new Date();
 
 export async function renderViewings(app, me, { notice = '' } = {}) {
   document.title = 'My viewings';
-  const all = await listViewings();
+  const [all, openings] = await Promise.all([listViewings(), listOpenings()]);
   const mine = all.filter((v) => v.staff_id === me.id);
   const rows = mine.map((v) => {
     const closed = isClosed(v);
     return `
     <li class="viewing ${closed ? 'viewing--closed' : ''}" data-id="${v.id}">
       <div class="viewing__who">
-        <h2 class="viewing__name">${esc(v.collector_name)}</h2>
+        <h2 class="viewing__name"><a href="/staff/viewings/${v.id}" data-link>${esc(v.collector_name)}</a></h2>
         <p class="viewing__meta">Sent ${formatDate(v.created_at)}. ${v.workCount} ${v.workCount === 1 ? 'work' : 'works'}${v.exhibition_title ? `, ${esc(v.exhibition_title)}` : ''}.</p>
-        <p class="viewing__status">${closed ? `Closed${v.closed_at ? ` on ${formatDate(v.closed_at)}` : ` on ${formatDate(v.ends_at)}`}` : `Open until ${formatDate(v.ends_at)}`}</p>
+        <p class="viewing__status">${[
+          openings.get(v.id) ? `Opened ${formatDate(openings.get(v.id).last)}` : 'Not opened yet',
+          closed ? `Closed${v.closed_at ? ` on ${formatDate(v.closed_at)}` : ` on ${formatDate(v.ends_at)}`}` : `Open until ${formatDate(v.ends_at)}`,
+        ].join('. ')}</p>
       </div>
       <div class="viewing__acts">
+        <a class="text-link" href="/staff/viewings/${v.id}" data-link>See activity</a>
         ${closed ? '' : `<button class="text-link" type="button" data-copy="${esc(viewingLink(v.token))}">Copy link</button>`}
         <a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another collector</a>
         ${closed ? '' : `<button class="text-link" type="button" data-close>Close now</button>`}

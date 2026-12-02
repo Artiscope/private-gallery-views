@@ -4,6 +4,7 @@ import { esc } from './html.js';
 import { getShortlist } from '../data/index.js';
 import { detailsList, keepButton, enquireBlock } from './work-bits.js';
 import { setupPageActions, shortlistCountText } from './actions.js';
+import { record, createStandTimer } from '../data/activity.js';
 
 let stage = null;
 let viewerPromise = null;
@@ -136,6 +137,9 @@ export function attachTourUi(root, data) {
   const ui = root.querySelector('.room-ui');
   const body = ui.querySelector('.work-panel__body');
   setupPageActions(data, data.viewing.token);
+  const token = data.viewing.token;
+  const standTimer = createStandTimer(token);
+  cleanup.push(() => standTimer.dispose());
 
   const onClick = (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
@@ -144,7 +148,11 @@ export function attachTourUi(root, data) {
     if (act === 'previous') viewer.previous();
     if (act === 'continue') viewer.continueTour();
     if (act === 'step-back') viewer.stepBack();
-    if (act === 'closer') viewer.lookCloser();
+    if (act === 'closer') {
+      const i = viewer.state.index;
+      if (i >= 0) record(token, 'looked_closer', { workId: works[i].id });
+      viewer.lookCloser();
+    }
     if (act === 'scale') viewer.setScale(!viewer.state.scale);
     if (act === 'reload') location.reload();
   };
@@ -184,6 +192,8 @@ export function attachTourUi(root, data) {
   let lastView = null;
   const unsubscribe = viewer.on((s) => {
     const view = s.mode === 'walking' ? s.heading : s.mode;
+    // Time spent standing at (or close to) a work.
+    standTimer.standAt((s.mode === 'work' || s.mode === 'closer') && s.index >= 0 ? works[s.index].id : null);
     const focusedAct = document.activeElement?.closest?.('.room-ui') ? document.activeElement.dataset.act : null;
 
     ui.querySelectorAll('[data-show-in]').forEach((el) => {

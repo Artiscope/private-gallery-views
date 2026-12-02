@@ -337,3 +337,5 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .work-panel__nav { position: sticky; bottom: calc(-1 * clamp(1.75rem, 3vw, 2.75rem)); background: var(--panel); padding: 0.5rem 0 0; margin-bottom: 0; }
 @media (max-width: 899px) { .work-panel__nav { bottom: calc(-0.75rem - env(safe-area-inset-bottom)); padding-bottom: 0.25rem; } }
 @media (max-height: 520px) and (orientation: landscape) { .work-panel__nav { bottom: -1rem; } }
+
+.sent-note { font-family: var(--serif); font-size: 1.6rem; color: var(--brass); }

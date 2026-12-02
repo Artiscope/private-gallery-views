@@ -128,3 +128,24 @@
   .lib-card__title { font-size: 1.2rem; }
   .lib-card__meta { font-size: 0.85rem; }
 }
+
+/* Activity screen */
+.viewing__name a { color: inherit; text-decoration: none; }
+.viewing__name a:hover { text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 0.2em; }
+.act-section { margin-bottom: clamp(2.5rem, 5vw, 3.5rem); max-width: 56rem; }
+.act-section h2 { font-size: clamp(1.8rem, 3vw, 2.2rem); margin-bottom: 0.75rem; }
+.act-big { font-family: var(--serif); font-size: clamp(1.5rem, 2.6vw, 1.9rem); line-height: 1.25; }
+.act-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.act-list li { display: grid; grid-template-columns: 11rem 1fr; gap: 0.25rem 1.25rem; padding: 0.9rem 1.1rem; background: #231a1f; border-radius: 2px; }
+.act-list__when { color: var(--quiet); font-size: 0.92rem; }
+.act-works { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.act-work { display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1.1rem 0.6rem 0.6rem; background: #231a1f; border-radius: 2px; }
+.act-work__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.act-work__notes { color: var(--brass); font-size: 0.88rem; font-weight: 600; margin-top: 0.15rem; }
+.act-work__time { font-weight: 600; text-align: right; flex: none; }
+.act-work--unseen .act-work__time { color: var(--quiet); font-weight: 400; }
+@media (max-width: 599px) {
+  .act-list li { grid-template-columns: 1fr; }
+  .act-work { flex-wrap: wrap; }
+  .act-work__time { flex-basis: 100%; text-align: left; padding-left: 4.6rem; }
+}

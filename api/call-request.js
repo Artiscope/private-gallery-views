@@ -1,8 +1,9 @@
 // POST /api/call-request  { token, workId?, phone, preferredTime }
-// Saves a collector's request for a call. Emailing the salesperson is
-// switched on in stage 7, once an email service is chosen.
+// Saves a collector's request for a call and emails the salesperson.
 import { send, readJson, isToken } from './_lib/http.js';
 import { admin, viewingStatus } from './_lib/supabase-admin.js';
+import { sendEmail } from './_lib/email.js';
+import { callRequestEmail } from './_lib/email-templates.js';
 
 const TIMES = new Set(['morning', 'afternoon', 'evening']);
 const MAX_PER_HOUR = 5; // per viewing, to stop accidental or deliberate floods
@@ -21,24 +22,34 @@ export default async function handler(req, res) {
 
   try {
     const db = admin();
-    const { data: v, error } = await db.from('viewings').select('id, ends_at, closed_at').eq('token', token).maybeSingle();
+    const { data: v, error } = await db.from('viewings')
+      .select('id, ends_at, closed_at, collector_name, staff:staff ( name, email ), gallery:galleries ( name )')
+      .eq('token', token).maybeSingle();
     if (error) throw error;
     if (viewingStatus(v) !== 'open') return send(res, 404, { ok: false, reason: 'closed' });
 
+    let work = null;
     if (workId) {
-      const { data: link } = await db.from('viewing_works').select('work_id').eq('viewing_id', v.id).eq('work_id', workId).maybeSingle();
+      const { data: link } = await db.from('viewing_works').select('work:works ( id, title, artist )').eq('viewing_id', v.id).eq('work_id', workId).maybeSingle();
       if (!link) return send(res, 400, { ok: false, reason: 'check-details' });
+      work = link.work;
     }
 
     const since = new Date(Date.now() - 3600_000).toISOString();
     const { count } = await db.from('call_requests').select('id', { count: 'exact', head: true }).eq('viewing_id', v.id).gte('created_at', since);
     if ((count ?? 0) >= MAX_PER_HOUR) return send(res, 429, { ok: false, reason: 'busy' });
 
-    const { error: insertError } = await db.from('call_requests').insert({
+    const { data: saved, error: insertError } = await db.from('call_requests').insert({
       viewing_id: v.id, work_id: workId, phone: cleanPhone, preferred_time: preferredTime,
-    });
+    }).select('id').single();
     if (insertError) throw insertError;
-    // Stage 7: email the salesperson here when EMAIL_PROVIDER is set.
+
+    const mail = callRequestEmail({
+      galleryName: v.gallery.name, staffName: v.staff.name, collector: v.collector_name,
+      viewingId: v.id, phone: cleanPhone, preferredTime, work,
+    });
+    const result = await sendEmail({ to: v.staff.email, ...mail }).catch((e) => { console.error('call email', e.message); return {}; });
+    if (result.sent) await db.from('call_requests').update({ emailed_at: new Date().toISOString() }).eq('id', saved.id);
     return send(res, 200, { ok: true });
   } catch (err) {
     console.error('call-request', err.message);

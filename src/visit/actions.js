@@ -3,6 +3,8 @@
 import { getShortlist, setKept, saveCallRequest, onShortlistChange } from '../data/index.js';
 import { callDialogHtml, attachCallDialog } from './contact.js';
 import { keepLabel } from './work-bits.js';
+import { record, sendShortlist } from '../data/activity.js';
+import { esc } from './html.js';
 
 let dialogApi = null;
 let dialogEl = null;
@@ -46,12 +48,17 @@ export function setupPageActions(data, token, { returnLabel = 'Return to the wor
   wired = true;
   onShortlistChange(() => refreshKeepState(current.token));
   document.addEventListener('click', (e) => {
+    const contact = e.target.closest('[data-contact]');
+    if (contact && current) {
+      record(current.token, contact.dataset.contact === 'email' ? 'contact_email' : 'contact_whatsapp', { workId: contact.dataset.work || null });
+    }
     const el = e.target.closest('[data-act]');
     if (!el || !current) return;
     const act = el.dataset.act;
     if (act === 'keep') {
       const kept = el.getAttribute('aria-pressed') !== 'true';
       setKept(current.token, el.dataset.work, kept);
+      if (kept) record(current.token, 'kept', { workId: el.dataset.work });
     }
     if (act === 'enquire') {
       const panel = document.getElementById(el.getAttribute('aria-controls'));
@@ -62,5 +69,26 @@ export function setupPageActions(data, token, { returnLabel = 'Return to the wor
       document.dispatchEvent(new CustomEvent('panel-resized'));
     }
     if (act === 'call') dialogApi.open(el.dataset.work || null, current.returnLabel);
+    if (act === 'send-shortlist') sendFromShortlistPage(el);
   });
+}
+
+// One tap: the shortlist goes straight to the salesperson.
+async function sendFromShortlistPage(button) {
+  const { data, token } = current;
+  const ids = getShortlist(token);
+  const errorEl = document.querySelector('[data-send-error]');
+  button.disabled = true;
+  button.textContent = 'Sending';
+  const result = await sendShortlist(token, ids);
+  if (result.ok) {
+    document.querySelector('[data-send-area]').innerHTML =
+      `<p class="sent-note" role="status" tabindex="-1">Sent to ${esc(data.staff.name)}. They will be in touch.</p>`;
+    document.querySelector('.sent-note').focus();
+    return;
+  }
+  button.disabled = false;
+  button.textContent = `Send my shortlist to ${data.staff.name}`;
+  errorEl.textContent = `This could not be sent just now. Please try again in a moment, or email ${data.staff.name} instead.`;
+  errorEl.hidden = false;
 }

@@ -8,6 +8,7 @@ import { renderWelcome } from './visit/welcome.js';
 import { renderList } from './visit/list.js';
 import { renderShortlist } from './visit/shortlist.js';
 import { setupPageActions } from './visit/actions.js';
+import { recordOpened } from './data/activity.js';
 import { renderClosed, renderNotFound, renderUnavailable } from './visit/calm.js';
 import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi, attachPreparing } from './visit/room.js';
 
@@ -41,6 +42,7 @@ async function render() {
 
   const base = `/view/${route.token}`;
   if (route.page !== 'room') hideRoom();
+  if (data.status === 'open') recordOpened(route.token);
   if (data.status === 'not-found') show(renderNotFound());
   else if (data.status === 'unavailable') show(renderUnavailable());
   else if (data.status === 'closed') show(renderClosed(data));

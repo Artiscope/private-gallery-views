@@ -26,8 +26,8 @@ export const shortlistMessage = (staff, works) =>
 // The three choices, shown once the visitor selects "Enquire about this work".
 export function contactOptions(staff, work) {
   return `
-    <a class="contact-option" data-contact="email" href="${esc(emailHref(staff, workLabel(work), workMessage(staff, work)))}">Email ${esc(staff.name)}</a>
-    <a class="contact-option" data-contact="whatsapp" href="${esc(whatsappHref(staff, workMessage(staff, work)))}" target="_blank" rel="noopener">WhatsApp ${esc(staff.name)}</a>
+    <a class="contact-option" data-contact="email" data-work="${esc(work.id)}" href="${esc(emailHref(staff, workLabel(work), workMessage(staff, work)))}">Email ${esc(staff.name)}</a>
+    <a class="contact-option" data-contact="whatsapp" data-work="${esc(work.id)}" href="${esc(whatsappHref(staff, workMessage(staff, work)))}" target="_blank" rel="noopener">WhatsApp ${esc(staff.name)}</a>
     <button class="contact-option" type="button" data-act="call" data-work="${esc(work.id)}">Request a call</button>`;
 }
 

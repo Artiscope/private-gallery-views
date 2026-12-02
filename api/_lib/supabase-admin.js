@@ -22,3 +22,27 @@ export function viewingStatus(v) {
   if (v.closed_at || new Date(v.ends_at) <= new Date()) return 'closed';
   return 'open';
 }
+
+// An open viewing by link code, with who sent it, for the activity and
+// contact functions. Returns null if not found or closed.
+export async function openViewingByToken(db, token) {
+  const { data: v, error } = await db.from('viewings')
+    .select('id, collector_name, ends_at, closed_at, first_open_emailed_at, staff:staff ( name, email ), gallery:galleries ( name )')
+    .eq('token', token).maybeSingle();
+  if (error) throw error;
+  return viewingStatus(v) === 'open' ? v : null;
+}
+
+export async function workInViewing(db, viewingId, workId) {
+  const { data } = await db.from('viewing_works')
+    .select('work:works ( id, title, artist )').eq('viewing_id', viewingId).eq('work_id', workId).maybeSingle();
+  return data?.work ?? null;
+}
+
+// Stops floods: how many rows of this kind arrived for a viewing in the last hour.
+export async function countLastHour(db, table, viewingId, extra = (q) => q) {
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const { count } = await extra(db.from(table).select('id', { count: 'exact', head: true })
+    .eq('viewing_id', viewingId).gte('created_at', since));
+  return count ?? 0;
+}

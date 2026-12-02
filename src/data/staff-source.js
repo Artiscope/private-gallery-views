@@ -156,3 +156,32 @@ export async function closeViewing(id) {
 }
 
 export const viewingLink = (token) => `${location.origin}/view/${token}`;
+
+// ---------- Activity ----------
+// When each of the gallery's viewings was opened (for My viewings).
+export async function listOpenings() {
+  const { data, error } = await db().from('events').select('viewing_id, created_at').eq('type', 'opened').order('created_at');
+  if (error) throw error;
+  const map = new Map();
+  for (const e of data) {
+    const m = map.get(e.viewing_id) || { first: e.created_at, last: e.created_at, count: 0 };
+    m.last = e.created_at;
+    m.count++;
+    map.set(e.viewing_id, m);
+  }
+  return map;
+}
+
+// Everything recorded for one viewing, for the activity screen.
+export async function getActivity(id) {
+  const [{ data: v, error: ve }, { data: events, error: ee }, { data: calls, error: ce }] = await Promise.all([
+    db().from('viewings').select(`id, token, collector_name, exhibition_title, created_at, ends_at, closed_at, staff_id,
+      viewing_works ( position, is_lead, work:works ( id, title, artist, image_thumb ) )`).eq('id', id).maybeSingle(),
+    db().from('events').select('type, work_id, seconds, created_at').eq('viewing_id', id).order('created_at'),
+    db().from('call_requests').select('phone, preferred_time, work_id, created_at').eq('viewing_id', id).order('created_at'),
+  ]);
+  if (ve || ee || ce) throw ve || ee || ce;
+  if (!v) return null;
+  const works = [...v.viewing_works].sort((a, b) => a.position - b.position).map((l) => ({ ...l.work, position: l.position, isLead: l.is_lead }));
+  return { viewing: v, works, events, calls };
+}

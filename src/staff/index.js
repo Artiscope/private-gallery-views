@@ -6,6 +6,7 @@ import { renderSignIn, renderNotStaff } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
 import { renderCreate } from './create.js';
 import { renderViewings } from './viewings.js';
+import { renderActivity } from './activity.js';
 
 let wired = false;
 let navigateFn = null;
@@ -38,6 +39,7 @@ export async function renderStaff(app, navigate) {
     else if (p === '/staff/works/new') await renderWorkForm(app, me, null, navigateFn);
     else if (p.startsWith('/staff/works/')) await renderWorkForm(app, me, p.split('/').pop(), navigateFn);
     else if (p === '/staff/new') await renderCreate(app, me, { fromId: url.searchParams.get('from') });
+    else if (p.startsWith('/staff/viewings/')) await renderActivity(app, me, p.split('/').pop(), navigateFn);
     else {
       if (p !== '/staff/viewings') history.replaceState(null, '', '/staff/viewings');
       await renderViewings(app, me, { notice });

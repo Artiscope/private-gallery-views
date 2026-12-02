@@ -150,11 +150,32 @@ This is the version to show the sales team.
 - Supabase adviser: one notice about leaked-password checking; not
   relevant as staff use no passwords.
 
+### Stage 7: Activity and emails (approved 2 December 2026)
+- Visitor pages record, through `/api/event`: opened, stood_at (with
+  seconds, glances under 3s ignored), looked_closer, kept, contact_email,
+  contact_whatsapp; plus shortlist_sent through `/api/shortlist`. No
+  location, device details, cookies or trackers. Demo links and staff
+  previewing on a signed-in device record nothing.
+- Staff: My viewings shows "Not opened yet" / "Opened [date]"; activity
+  screen per viewing (`/staff/viewings/<id>`): visits, contact in order,
+  time with each work.
+- "Send my shortlist" is one tap for real links.
+- Emails (designs in `api/_lib/email-templates.js`): first opened (once,
+  marked by `first_open_emailed_at`), call request, shortlist, staff
+  sign-in link. Sent through Resend once `EMAIL_PROVIDER=resend`; until
+  then saved locally as previews in `.email-previews/` (not committed).
+- `private.delete_old_activity(months)` built but NOT scheduled.
+- Live checks now 33, all passing.
+
 ## Next
-Stage 7: activity. Record events, the activity screen, emails to the
-salesperson on first open, shortlist and call request. Needs the owner's
-choice of email service (Resend suggested) before creating any account.
-Also switches on sign-in emails and call request emails.
+- Owner: create the Resend account, verify the gallery's domain, put
+  `RESEND_API_KEY`, `EMAIL_FROM`, `SITE_URL` and `EMAIL_PROVIDER=resend`
+  in `.env.local`, and give a test address. Then send one of each email
+  to that address before anything reaches a real salesperson.
+- Owner: confirm how long to keep activity; then schedule the nightly
+  clear-out.
+- Stage 8: deployment to Vercel, README, then public show mode and the
+  Shopify embed.
 
 ## Decisions
 - Contact on the work panel will follow the brief (email, WhatsApp,
@@ -178,6 +199,8 @@ Also switches on sign-in emails and call request emails.
 - Staff sign in with an emailed link, no passwords.
 - Call request emails built but switched off until stage 7.
 - Stage 6 done in two halves.
+- New activity type "shortlist_sent" added to the brief's list.
+- Resend chosen for email; owner creates the account later.
 - No swipe gestures; words only for moving between works.
 
 ## Open questions for the owner
@@ -192,4 +215,5 @@ Also switches on sign-in emails and call request emails.
 - A test email address and WhatsApp number, to try those buttons for real.
 - Whether the feature wall should also be white.
 - Real privacy notice URL, and how long to keep activity (brief says
-  [12 months, to confirm]).
+  [12 months, to confirm]); the clear-out waits for this.
+- Which address emails come from (for example viewings@yourgallery.com).

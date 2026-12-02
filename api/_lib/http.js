@@ -15,6 +15,7 @@ export function queryParam(req, name) {
 
 export async function readJson(req, limit = 10_000) {
   if (req.body && typeof req.body === 'object') return req.body; // Vercel parsed it already
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch { throw Object.assign(new Error('Bad JSON'), { status: 400 }); } }
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;

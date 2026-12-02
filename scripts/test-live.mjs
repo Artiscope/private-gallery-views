@@ -80,6 +80,33 @@ await b.auth.signInWithPassword({ email: env.TEST_STAFF_B_EMAIL, password: env.T
 const { data: bSeen } = await b.from('call_requests').select('id');
 check((bSeen || []).length === 0, "salesperson B cannot see gallery A's call requests");
 
+// ---- Activity (stage 7) ----
+const ev = async (body) => {
+  const r = await fetch(`${BASE}/api/event`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.status;
+};
+check(await ev({ token: links.open, type: 'looked_closer', workId }) === 200, 'activity for a work in the viewing is recorded');
+check(await ev({ token: links.open, type: 'location', workId }) === 400, 'unknown kinds of activity are refused');
+check(await ev({ token: links.open, type: 'stood_at', workId, seconds: 99999 }) === 400, 'impossible standing times are refused');
+check(await ev({ token: links.open, type: 'kept', workId: bWork }) === 400, 'activity naming a work outside the viewing is refused');
+check(await ev({ token: links.closed, type: 'opened' }) === 404, 'no activity is recorded on a closed link');
+check(await ev({ token: 'AAAAAAAAAAAAAAAAAAAAAAAA', type: 'opened' }) === 404, 'no activity is recorded on a made-up link');
+const { error: anonEventError } = await anon.from('events').insert({ viewing_id: '00000000-0000-0000-0000-000000000000', type: 'opened' });
+check(Boolean(anonEventError), 'not signed in: cannot write activity directly');
+const { data: bEvents } = await b.from('events').select('id, viewing_id');
+const { data: aViewIdsForB } = await adminDb.from('viewings').select('id, galleries!inner(name)').eq('galleries.name', '[Test gallery A]');
+const aIdsForB = new Set((aViewIdsForB || []).map((x) => x.id));
+check(!(bEvents || []).some((x) => aIdsForB.has(x.viewing_id)), "salesperson B sees none of gallery A's activity");
+const { data: aEvents } = await a.from('events').select('id, viewing_id');
+const { data: aViewings } = await a.from('viewings').select('id');
+const aIdsSet = new Set((aViewings || []).map((x) => x.id));
+check((aEvents || []).length > 0 && aEvents.every((x) => aIdsSet.has(x.viewing_id)), 'salesperson A sees only gallery A activity');
+const sl = await fetch(`${BASE}/api/shortlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: links.open, workIds: [bWork] }) });
+check(sl.status === 400, 'a shortlist naming a work outside the viewing is refused');
+const { data: emailedOnce } = await adminDb.from('viewings').select('first_open_emailed_at').eq('token', links.open).single();
+check(Boolean(emailedOnce?.first_open_emailed_at), 'the "first opened" email is marked as sent, so it goes only once');
+await adminDb.from('events').delete().eq('type', 'looked_closer').gte('created_at', new Date(Date.now() - 120000).toISOString()).eq('work_id', workId);
+
 // Tidy: remove the test call requests made by this run.
 await adminDb.from('call_requests').delete().eq('phone', '07700 900123');
 

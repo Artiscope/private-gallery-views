@@ -1,0 +1,49 @@
+// POST /api/event  { token, type, workId?, seconds? }
+// Records one piece of activity from a collector's visit. Only the types
+// listed in the brief, only for open links, only for works in that viewing.
+// No location, device details or cookies are ever recorded.
+import { send, readJson, isToken } from './_lib/http.js';
+import { admin, openViewingByToken, workInViewing, countLastHour } from './_lib/supabase-admin.js';
+import { sendEmail } from './_lib/email.js';
+import { openedEmail } from './_lib/email-templates.js';
+
+const TYPES = new Set(['opened', 'stood_at', 'looked_closer', 'kept', 'contact_email', 'contact_whatsapp']);
+const NEEDS_WORK = new Set(['stood_at', 'looked_closer', 'kept']);
+const MAX_PER_HOUR = 400;
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { ok: false });
+  let body;
+  try { body = await readJson(req, 2000); } catch (err) { return send(res, err.status || 400, { ok: false }); }
+  const { token, type, workId = null } = body;
+  const seconds = body.seconds == null ? null : Math.round(Number(body.seconds));
+  if (!isToken(token) || !TYPES.has(type)) return send(res, 400, { ok: false });
+  if (NEEDS_WORK.has(type) && !workId) return send(res, 400, { ok: false });
+  if (type === 'stood_at' && !(seconds >= 1 && seconds <= 3600)) return send(res, 400, { ok: false });
+  if (type !== 'stood_at' && seconds != null) return send(res, 400, { ok: false });
+
+  try {
+    const db = admin();
+    const v = await openViewingByToken(db, token);
+    if (!v) return send(res, 404, { ok: false });
+    if (workId && !(await workInViewing(db, v.id, workId))) return send(res, 400, { ok: false });
+    if ((await countLastHour(db, 'events', v.id)) >= MAX_PER_HOUR) return send(res, 429, { ok: false });
+
+    const { error } = await db.from('events').insert({ viewing_id: v.id, work_id: workId, type, seconds });
+    if (error) throw error;
+
+    // The first time a link is opened, tell the salesperson, once only.
+    if (type === 'opened' && !v.first_open_emailed_at) {
+      const { data: claimed } = await db.from('viewings').update({ first_open_emailed_at: new Date().toISOString() })
+        .eq('id', v.id).is('first_open_emailed_at', null).select('id');
+      if (claimed?.length) {
+        const mail = openedEmail({ galleryName: v.gallery.name, staffName: v.staff.name, collector: v.collector_name, viewingId: v.id });
+        await sendEmail({ to: v.staff.email, ...mail }).catch((e) => console.error('opened email', e.message));
+      }
+    }
+    return send(res, 200, { ok: true });
+  } catch (err) {
+    console.error('event', err.message);
+    return send(res, 500, { ok: false });
+  }
+}
