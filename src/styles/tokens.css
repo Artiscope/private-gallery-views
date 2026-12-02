@@ -32,4 +32,8 @@
 
   --gutter: clamp(1.5rem, 4vw, 3rem);
   --touch: 44px;
+
+  /* Corners (owner's choice, 2 December 2026): soft curves everywhere.
+     Buttons are fully rounded; fields and small tiles 12px; cards 20px. */
+  --r-pill: 999px; --r-control: 12px; --r-card: 20px;
 }

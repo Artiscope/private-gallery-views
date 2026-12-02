@@ -142,7 +142,7 @@
    readable whatever is behind them. */
 .room-chip {
   background: var(--panel); padding: 0 1rem; min-height: var(--touch);
-  display: inline-flex; align-items: center; border-radius: 2px;
+  display: inline-flex; align-items: center; border-radius: var(--r-control);
 }
 .room-ui .topbar .gallery-name { font-size: var(--t16); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: var(--touch); }
 .room-ui .topbar .text-link { flex-shrink: 0; white-space: nowrap; }
@@ -153,7 +153,7 @@
   margin: 0 var(--gutter) clamp(1.25rem, 3vw, 2.25rem);
   padding: 1.5rem 1.75rem 1.25rem;
   max-width: 34rem;
-  border-radius: 2px;
+  border-radius: var(--r-control);
 }
 .tour-panel__title { font-family: var(--serif); font-size: var(--t28); line-height: 1.1; }
 .tour-panel .eyebrow { margin-bottom: 0.6rem; }
@@ -194,7 +194,7 @@
   width: min(27rem, 34vw); max-height: calc(100% - clamp(5.5rem, 12vh, 7rem) - 2rem);
   scrollbar-width: thin; scrollbar-color: #4a3a42 transparent;
   overflow-y: auto; overscroll-behavior: contain;
-  background: var(--panel); border-radius: 2px;
+  background: var(--panel); border-radius: var(--r-control);
   padding: clamp(1.75rem, 3vw, 2.75rem);
   display: flex; flex-direction: column;
 }
@@ -212,14 +212,14 @@
 .enquire__options { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
 .contact-option {
   display: flex; align-items: center; min-height: 48px; padding: 0 1.1rem;
-  background: #2a1f25; color: var(--text); border: 0; border-radius: 2px;
+  background: #2a1f25; color: var(--text); border: 0; border-radius: var(--r-control);
   font: 600 0.98rem/1.2 var(--sans); letter-spacing: 0.02em; text-decoration: none; cursor: pointer; text-align: left;
 }
 .contact-option:hover { background: #34272e; }
 
 /* Looking closer: a slim bar, so the work fills the screen. */
 .closer-bar {
-  pointer-events: auto; background: var(--panel); border-radius: 2px;
+  pointer-events: auto; background: var(--panel); border-radius: var(--r-control);
   margin: 0 var(--gutter) clamp(1.25rem, 3vw, 2.25rem); padding: 1rem 1.25rem 1rem 1.5rem;
   display: flex; align-items: center; gap: 1rem 2rem; flex-wrap: wrap; align-self: flex-start; max-width: 40rem;
 }
@@ -250,7 +250,7 @@
 
 /* Request a call */
 .call-dialog {
-  border: 0; padding: 0; border-radius: 2px; background: var(--panel); color: var(--text);
+  border: 0; padding: 0; border-radius: var(--r-control); background: var(--panel); color: var(--text);
   width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem);
 }
 .call-dialog::backdrop { background: rgba(14, 10, 9, 0.78); }
@@ -262,7 +262,7 @@
 .field { display: block; border: 0; margin: 1.75rem 0 0; padding: 0; }
 .field__label { display: block; font-weight: 600; margin-bottom: 0.6rem; padding: 0; }
 .field__input {
-  width: 100%; min-height: 52px; padding: 0 1rem; border: 0; border-radius: 2px;
+  width: 100%; min-height: 52px; padding: 0 1rem; border: 0; border-radius: var(--r-control);
   background: #2f2329; color: var(--text); font: 400 var(--t16) var(--sans);
 }
 .field__input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
@@ -271,7 +271,7 @@
 .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .choice {
   display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0 1.1rem;
-  background: #2a1f25; border-radius: 2px; cursor: pointer; font-weight: 600;
+  background: #2a1f25; border-radius: var(--r-control); cursor: pointer; font-weight: 600;
 }
 .choice:has(input:checked) { background: var(--brass); color: var(--panel); }
 .choice input { width: 1.1rem; height: 1.1rem; accent-color: var(--panel); margin: 0; }
@@ -326,7 +326,7 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .room-ui .topbar .gallery-name { display: block; }
   .work-panel {
     left: auto; right: max(0.75rem, env(safe-area-inset-right)); top: 0.6rem; bottom: 0.6rem;
-    width: min(22rem, 44vw); max-height: none; border-radius: 2px; padding: 1rem 1.25rem;
+    width: min(22rem, 44vw); max-height: none; border-radius: var(--r-control); padding: 1rem 1.25rem;
   }
   .work-panel__title { font-size: var(--t20); }
   .work-panel .details { margin-top: 0.75rem; row-gap: 0.2rem; font-size: 0.88rem; }
@@ -337,7 +337,7 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .tour-panel__title { font-size: var(--t20); }
   .tour-panel__actions { margin-top: 0.75rem; }
   .tour-panel__actions [data-act] { flex: 0 1 auto; order: 0; }
-  .closer-bar { margin: 0 0 max(0.6rem, env(safe-area-inset-bottom)) 0.75rem; align-self: flex-start; border-radius: 2px; }
+  .closer-bar { margin: 0 0 max(0.6rem, env(safe-area-inset-bottom)) 0.75rem; align-self: flex-start; border-radius: var(--r-control); }
 }
 
 /* Reduced motion: no camera movement, but keep the short soft fade the
@@ -357,7 +357,7 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 /* Inside a shop page */
 .fullscreen-chip {
   position: fixed; z-index: 50; right: max(0.75rem, env(safe-area-inset-right)); bottom: max(0.75rem, env(safe-area-inset-bottom));
-  min-height: var(--touch); padding: 0 1rem; border: 0; border-radius: 2px; cursor: pointer;
+  min-height: var(--touch); padding: 0 1rem; border: 0; border-radius: var(--r-control); cursor: pointer;
   background: var(--panel); color: var(--text); font: 600 var(--t14)/1 var(--sans);
 }
 .fullscreen-chip:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
@@ -371,18 +371,18 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   background: var(--panel-over);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
 }
-.room-chip { border-radius: 2px; font-size: var(--t14); }
-.tour-panel { border-radius: 4px; max-width: 26rem; padding: 1.75rem 2rem 1.5rem; }
+.room-chip { border-radius: var(--r-control); font-size: var(--t14); }
+.tour-panel { border-radius: var(--r-card); max-width: 26rem; padding: 1.75rem 2rem 1.5rem; }
 .tour-panel .eyebrow { margin-bottom: 0.75rem; }
 .tour-panel__actions { gap: 0.75rem 1.5rem; margin-top: 1.5rem; }
-.work-panel { border-radius: 4px; width: min(24rem, 32vw); padding: 2.5rem 2.25rem 1.75rem; }
+.work-panel { border-radius: var(--r-card); width: min(24rem, 32vw); padding: 2.5rem 2.25rem 1.75rem; }
 @media (min-width: 900px) { .work-panel .details { margin-top: 2rem; } }
 /* On a laptop the panel rarely scrolls, so its foot needs no backing. */
 .work-panel__nav { background: transparent; }
-.closer-bar { border-radius: 4px; }
+.closer-bar { border-radius: var(--r-card); }
 .contact-option { background: var(--panel-raised); font-size: var(--t14); }
 .contact-option:hover { background: var(--panel-raised); filter: brightness(1.15); }
-.call-dialog { border-radius: 4px; }
+.call-dialog { border-radius: var(--r-card); }
 
 /* While walking, the panels step back and return on arrival. */
 .work-panel, .tour-panel, .closer-bar { transition: opacity 500ms ease; }
@@ -397,7 +397,7 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 @media (max-width: 899px) {
   /* The sheet is near solid on a phone, so the floor never shows through. */
   .work-panel {
-    left: 10px; right: 10px; bottom: 10px; border-radius: 14px; width: auto;
+    left: 10px; right: 10px; bottom: 10px; border-radius: var(--r-card); width: auto;
     padding: 1.5rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom));
     background: var(--panel-sheet, rgba(27, 19, 23, 0.97));
   }
@@ -405,11 +405,11 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .tour-panel, .closer-bar { background: var(--panel-sheet, rgba(27, 19, 23, 0.94)); }
 }
 @media (max-width: 599px) {
-  .tour-panel { margin: 0 10px 10px; border-radius: 14px; padding: 1.5rem 1.5rem calc(1.25rem + env(safe-area-inset-bottom)); }
-  .closer-bar { margin: 0 10px 10px; border-radius: 14px; }
+  .tour-panel { margin: 0 10px 10px; border-radius: var(--r-card); padding: 1.5rem 1.5rem calc(1.25rem + env(safe-area-inset-bottom)); }
+  .closer-bar { margin: 0 10px 10px; border-radius: var(--r-card); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .work-panel { left: auto; bottom: 0.6rem; border-radius: 4px; }
+  .work-panel { left: auto; bottom: 0.6rem; border-radius: var(--r-card); }
 }
 
 /* ================= Premium: the work card ================= */

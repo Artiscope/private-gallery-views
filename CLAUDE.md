@@ -55,8 +55,9 @@ screen against this list before showing it to me.
 - Glass is allowed only for the panels over the 3D room (owner's choice,
   2 December 2026): frosted ivory glass with dark ink text, with a
   soft blur and one fine light edge. No glass anywhere else.
-- One corner radius family: 2px for buttons and fields, 4px for panels,
-  12 to 14px only for the phone's bottom sheet.
+- Soft curved corners everywhere (my choice, 2 December 2026): buttons
+  and chips fully rounded, fields and small tiles 12px, cards and panels
+  20px. No sharp corners on buttons or cards.
 
 ### Detail
 - No hairline dividing rules. Separate things with space and tone.
