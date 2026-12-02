@@ -109,11 +109,15 @@ export function buildRoom({ colours, featureWallColour, textures }) {
   wall(group, plaster, { x: main.minX, z: (opening.minZ + opening.maxZ) / 2, width: opening.maxZ - opening.minZ, y0: opening.height, facing: '+x' });
 
   // Thickness of the opening (the reveals), so it reads as a real wall.
+  // A touch deeper in tone than the walls, as the inside of a thick
+  // opening catches less light.
   const t = ROOM.wallThickness;
+  const reveal = plaster.clone();
+  reveal.color = new Color(colours.plaster).multiplyScalar(0.86);
   for (const [z, facing] of [[opening.minZ, '+z'], [opening.maxZ, '-z']]) {
-    wall(group, plaster, { x: main.minX - t / 2, z, width: t, y1: opening.height, facing });
+    wall(group, reveal, { x: main.minX - t / 2, z, width: t, y1: opening.height, facing });
   }
-  const soffit = panel(t, opening.maxZ - opening.minZ, plaster);
+  const soffit = panel(t, opening.maxZ - opening.minZ, reveal);
   soffit.rotation.x = Math.PI / 2;
   soffit.position.set(main.minX - t / 2, opening.height, (opening.minZ + opening.maxZ) / 2);
   group.add(soffit);

@@ -8,7 +8,7 @@ import { ROOM } from './layout.js';
 
 // Downlights down the middle of the main room and one in the side room.
 // The ceiling cans in room.js are drawn at these same points.
-export const DOWNLIGHTS = [[0, -2.6], [0, -6.6], [0, -10.4], [ROOM.side.minX + 2.5, -2.7]];
+export const DOWNLIGHTS = [[0, -2.3], [0, -5.4], [0, -8.7], [ROOM.side.minX + 2.5, -2.7]];
 
 export function addLights(scene) {
   // Soft fill so the walls between the pools of light never go grey.
@@ -26,13 +26,13 @@ export function addLights(scene) {
 
   // A soft wash on the feature wall, where the lead work will hang.
   const wash = new SpotLight('#ffd8b8', 24, 0, 0.85, 1, 2);
-  wash.position.set(0, 3.8, ROOM.main.minZ + 5);
+  wash.position.set(0, ROOM.height - 0.2, ROOM.main.minZ + 5);
   wash.target.position.set(0, 1.7, ROOM.main.minZ);
   scene.add(wash, wash.target);
 
   // A downlight over the bench so the velvet reads green, not black.
   const benchLight = new SpotLight('#ffe6c8', 30, 0, 0.42, 0.9, 2);
-  benchLight.position.set(ROOM.bench.x, 3.95, ROOM.bench.z + 0.4);
+  benchLight.position.set(ROOM.bench.x, ROOM.height - 0.05, ROOM.bench.z + 0.4);
   benchLight.target.position.set(ROOM.bench.x, 0, ROOM.bench.z);
   scene.add(benchLight, benchLight.target);
 }

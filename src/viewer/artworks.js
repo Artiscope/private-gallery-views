@@ -54,8 +54,48 @@ function scallopGeometry(p) {
   return geo;
 }
 
-const FRAME_DEPTH = 0.035;
-const CANVAS_DEPTH = 0.025;
+// Frames stand 5cm proud of the wall, with the picture set 1.2cm back
+// inside them, so the frame's inner edges catch the light as real
+// mouldings do. Unframed canvases are deep gallery-wrapped stretchers.
+const FRAME_DEPTH = 0.05;
+const FRAME_RECESS = 0.012;
+const CANVAS_DEPTH = 0.038;
+
+// The wall label: a small printed card beside each work, 12cm by 8cm.
+const LABEL_W = 0.12;
+const LABEL_H = 0.08;
+const LABEL_GAP = 0.12;          // from the frame's edge
+
+// Prints the label in the house fonts once they have loaded. Words come
+// only from the work's own record; nothing is made up.
+function labelTexture(work) {
+  const c = document.createElement('canvas');
+  c.width = 384; c.height = 256;
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  const draw = () => {
+    const g = c.getContext('2d');
+    g.fillStyle = '#f7f5f0';
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#2a2224';
+    g.textBaseline = 'top';
+    const fit = (text, font, y, max = 330) => {
+      g.font = font;
+      let s = String(text ?? '');
+      while (s.length > 1 && g.measureText(s).width > max) s = s.slice(0, -2) + '…';
+      g.fillText(s, 28, y);
+    };
+    fit(work.artist, "600 26px Mulish, Helvetica, Arial, sans-serif", 34);
+    fit(work.title, "italic 400 36px 'Cormorant Garamond', Georgia, serif", 76);
+    g.fillStyle = '#5e544d';
+    fit([work.year, work.medium].filter(Boolean).join(', '), "400 22px Mulish, Helvetica, Arial, sans-serif", 132);
+    fit(`${work.width_cm} x ${work.height_cm} cm`, "400 22px Mulish, Helvetica, Arial, sans-serif", 166);
+    t.needsUpdate = true;
+  };
+  draw();
+  document.fonts?.ready.then(draw).catch(() => {});
+  return t;
+}
 
 function softRectTexture() {
   const c = document.createElement('canvas');
@@ -178,6 +218,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   const brass = new MeshStandardMaterial({ color: colours.brass, metalness: 1, roughness: 0.3, envMap: reflections, envMapIntensity: 1.2 });
   const lampGlow = new MeshBasicMaterial({ color: new Color('#fff0d2') });
   const canvasEdge = new MeshStandardMaterial({ color: '#d8cfbf', roughness: 0.9 });
+  const labelGeo = new PlaneGeometry(LABEL_W, LABEL_H);
   const frameMats = new Map();
   const frameMat = (hex) => {
     if (!frameMats.has(hex)) frameMats.set(hex, new MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.05 }));
@@ -225,21 +266,46 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
 
     // Soft shadow under and to the side of the frame.
     const shadow = new Mesh(new PlaneGeometry((W + 0.1) * 1.6, (H + 0.1) * 1.6), shadowMat);
-    shadow.position.set(0.02, -0.045, 0.002);
+    shadow.position.set(0.02, -0.06, 0.002);
     shadow.renderOrder = 2;
     piece.add(shadow);
 
     // Frame, or the canvas edge if unframed.
     const depth = work.framed ? FRAME_DEPTH : CANVAS_DEPTH;
-    const body = new Mesh(new BoxGeometry(W, H, depth), work.framed ? frameMat(work.frame_colour || '#16110f') : canvasEdge);
-    body.position.z = depth / 2 + 0.003;
-    piece.add(body);
+    const solidParts = [];
+    if (work.framed) {
+      // Four mouldings round a recessed picture, with a backing behind it.
+      const mat = frameMat(work.frame_colour || '#16110f');
+      const fw = FRAME_WIDTH;
+      for (const [bw, bh, x, y] of [
+        [W, fw, 0, H / 2 - fw / 2], [W, fw, 0, -H / 2 + fw / 2],
+        [fw, H - 2 * fw, -W / 2 + fw / 2, 0], [fw, H - 2 * fw, W / 2 - fw / 2, 0],
+      ]) {
+        const bar = new Mesh(new BoxGeometry(bw, bh, depth), mat);
+        bar.position.set(x, y, depth / 2 + 0.003);
+        piece.add(bar);
+        solidParts.push(bar);
+      }
+      const back = new Mesh(new PlaneGeometry(W - 2 * fw, H - 2 * fw), mat);
+      back.position.z = 0.004;
+      piece.add(back);
+    } else {
+      const body = new Mesh(new BoxGeometry(W, H, depth), canvasEdge);
+      body.position.z = depth / 2 + 0.003;
+      piece.add(body);
+      solidParts.push(body);
+    }
 
     // The picture: unlit and outside tone mapping, so its colours are true.
     // Until (or if never) the image arrives, a quiet neutral panel shows.
     const pictureMat = new MeshBasicMaterial({ color: '#cfc8bc', toneMapped: false });
     const picture = new Mesh(new PlaneGeometry(w, h), pictureMat);
-    picture.position.z = depth + 0.0035;
+    picture.position.z = work.framed ? depth + 0.003 - FRAME_RECESS : depth + 0.0035;
+
+    // The wall label, to the right of the work, level with its foot.
+    const label = new Mesh(labelGeo, new MeshStandardMaterial({ map: labelTexture(work), roughness: 0.85 }));
+    label.position.set(W / 2 + LABEL_GAP + LABEL_W / 2, -H / 2 + LABEL_H / 2, 0.007);
+    piece.add(label);
     piece.add(picture);
 
     // Slim brass picture light above the frame.
@@ -275,7 +341,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     streak.userData.fine = true;
     piece.add(streak);
 
-    for (const m of [picture, body]) m.userData.workIndex = index;
+    for (const m of [picture, ...solidParts]) m.userData.workIndex = index;
     group.add(piece);
 
     let size = null; // 'thumb' or 'large' currently showing
@@ -322,7 +388,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
       },
       isLarge: () => size === 'large' || size === 'detail',
       leaveDetail() { if (size === 'detail') this.dropLarge(); },
-      targets: [picture, body],
+      targets: [picture, ...solidParts],
     };
   });
 
