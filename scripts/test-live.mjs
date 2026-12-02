@@ -1,0 +1,87 @@
+// End-to-end checks against the real Supabase project and the local server
+// functions. Needs the dev server running (npm run dev) and test data
+// (npm run seed:test). Prints PASS or FAIL per check; never prints keys.
+import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
+import { loadEnv, requireSecret } from './_env.mjs';
+
+const env = loadEnv();
+requireSecret(env);
+const BASE = env.TEST_BASE_URL || 'http://localhost:5173';
+const links = JSON.parse(readFileSync('.test-links.json', 'utf8'));
+const publicClient = () => createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
+const adminDb = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+
+let failed = 0;
+const check = (ok, text) => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${text}`); };
+const getJson = async (path) => { const r = await fetch(BASE + path); return { status: r.status, body: await r.json().catch(() => null), headers: r.headers }; };
+const post = async (body) => {
+  const r = await fetch(`${BASE}/api/call-request`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return { status: r.status, body: await r.json().catch(() => null) };
+};
+
+// ---- Collector's view through the server ----
+const open = await getJson(`/api/viewing?token=${links.open}`);
+check(open.status === 200 && open.body?.status === 'open', 'open link returns the viewing');
+check(open.body?.works?.length === 17, `open link has 17 works (got ${open.body?.works?.length})`);
+check(open.headers.get('x-robots-tag')?.includes('noindex'), 'server reply tells search engines not to index');
+const firstWork = open.body?.works?.[0] ?? {};
+check(!('notes' in firstWork) && !('external_id' in firstWork) && !('gallery_id' in firstWork), 'works carry no private notes or internal ids');
+const pic = firstWork.images?.thumb ? await fetch(firstWork.images.thumb) : null;
+check(pic?.status === 200 && pic.headers.get('content-type')?.startsWith('image/'), 'temporary picture link works');
+check(/token=/.test(firstWork.images?.thumb || ''), 'picture link is a signed, expiring link');
+
+const closed = await getJson(`/api/viewing?token=${links.closed}`);
+check(closed.body?.status === 'closed' && !closed.body.works, 'closed link says closed and shows no works');
+const unknown = await getJson('/api/viewing?token=AAAAAAAAAAAAAAAAAAAAAAAA');
+check(unknown.status === 404, 'made-up link is not found');
+const junk = await getJson('/api/viewing?token=abc');
+check(junk.status === 404, 'short or odd link is not found');
+
+// ---- Storage directly, not signed in ----
+const anon = publicClient();
+const { data: anonTables } = await anon.from('works').select('id');
+check(!anonTables || anonTables.length === 0, 'not signed in: cannot read works');
+const anyPath = (await adminDb.from('works').select('image_thumb').limit(1)).data?.[0]?.image_thumb;
+const { error: anonPicError } = await anon.storage.from('works').download(anyPath);
+check(Boolean(anonPicError), 'not signed in: cannot download a stored picture');
+
+// ---- Signed in as test salesperson A ----
+const a = publicClient();
+const { error: signInError } = await a.auth.signInWithPassword({ email: env.TEST_STAFF_A_EMAIL, password: env.TEST_STAFF_A_PASSWORD });
+check(!signInError, 'test salesperson A can sign in');
+const { data: aWorks } = await a.from('works').select('id, gallery_id');
+const galleries = new Set((aWorks || []).map((w) => w.gallery_id));
+check(aWorks?.length === 17 && galleries.size === 1, `A sees only gallery A's 17 works (got ${aWorks?.length})`);
+const bPath = (await adminDb.from('works').select('image_thumb, galleries!inner(name)').eq('galleries.name', '[Test gallery B]').limit(1)).data?.[0]?.image_thumb;
+const { error: crossPicError } = await a.storage.from('works').download(bPath);
+check(Boolean(crossPicError), "A cannot download gallery B's pictures");
+const { error: ownPicError } = await a.storage.from('works').download(anyPath.startsWith(aWorks?.[0]?.gallery_id) ? anyPath : `${aWorks[0].gallery_id}/${aWorks[0].id}/thumb.jpg`);
+check(!ownPicError, "A can download gallery A's own pictures");
+const { data: bView } = await a.from('viewings').select('id').eq('token', links.galleryB);
+check(!bView?.length, "A cannot see gallery B's viewing");
+
+// ---- Call requests through the server ----
+const workId = firstWork.id;
+const good = await post({ token: links.open, workId, phone: '07700 900123', preferredTime: 'afternoon' });
+check(good.status === 200 && good.body?.ok, 'call request with good details is saved');
+const badPhone = await post({ token: links.open, workId, phone: '12', preferredTime: 'morning' });
+check(badPhone.status === 400, 'call request with a too-short number is refused politely');
+const bWork = (await adminDb.from('viewing_works').select('work_id, viewings!inner(token)').eq('viewings.token', links.galleryB).limit(1)).data?.[0]?.work_id;
+const wrongWork = await post({ token: links.open, workId: bWork, phone: '07700 900123', preferredTime: 'morning' });
+check(wrongWork.status === 400, 'call request naming a work outside the viewing is refused');
+const closedReq = await post({ token: links.closed, phone: '07700 900123', preferredTime: 'morning' });
+check(closedReq.status === 404, 'call request on a closed link is refused');
+const { data: seen } = await a.from('call_requests').select('id, phone');
+check(seen?.some((c) => c.phone === '07700 900123'), 'salesperson A can see the call request');
+
+const b = publicClient();
+await b.auth.signInWithPassword({ email: env.TEST_STAFF_B_EMAIL, password: env.TEST_STAFF_B_PASSWORD });
+const { data: bSeen } = await b.from('call_requests').select('id');
+check((bSeen || []).length === 0, "salesperson B cannot see gallery A's call requests");
+
+// Tidy: remove the test call requests made by this run.
+await adminDb.from('call_requests').delete().eq('phone', '07700 900123');
+
+console.log(failed ? `\n${failed} check(s) failed` : '\nAll live checks passed');
+process.exit(failed ? 1 : 0);

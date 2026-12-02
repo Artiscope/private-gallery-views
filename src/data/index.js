@@ -2,6 +2,11 @@
 // Screens and the 3D viewer call `loadViewing(token)` and get back a tidy,
 // ready-to-use object. Where the data comes from is hidden in here.
 import { fetchViewingRecord } from './json-source.js';
+import { fetchViewing, postCallRequest } from './api-source.js';
+
+// The demo (and its checking variants) still comes from the local file;
+// every real link goes through the server.
+export const isDemoToken = (token) => /^demo(-[a-z]+)?$/.test(token);
 
 /**
  * @returns {Promise<
@@ -13,12 +18,21 @@ import { fetchViewingRecord } from './json-source.js';
  */
 export async function loadViewing(token) {
   let record;
-  try {
-    record = await fetchViewingRecord(token);
-  } catch {
-    return { status: 'unavailable' };
+  if (isDemoToken(token)) {
+    try {
+      record = await fetchViewingRecord(token);
+    } catch {
+      return { status: 'unavailable' };
+    }
+    if (!record) return { status: 'not-found' };
+  } else {
+    const result = await fetchViewing(token);
+    if (result.status === 'closed') {
+      return { status: 'closed', gallery: result.gallery, staff: result.staff, viewing: { ...result.viewing, token } };
+    }
+    if (result.status !== 'open') return { status: result.status === 'not-found' ? 'not-found' : 'unavailable' };
+    record = result;
   }
-  if (!record) return { status: 'not-found' };
 
   const { gallery, staff } = record;
   const viewing = { ...record.viewing, token }; // the address the visitor used
@@ -43,8 +57,9 @@ export const formatDate = (iso) => new Date(iso).toLocaleDateString('en-GB', {
 });
 
 // ---- Shortlist and call requests ----
-// Stage 4: kept on the visitor's device. Stage 6 sends call requests to the
-// server (which emails the salesperson); the screens will not need to change.
+// The shortlist stays on the visitor's device (stage 7 also records it).
+// Call requests go to the server for real links, and stay on the device for
+// the demo.
 import { readShortlist, writeShortlist, storeCallRequest } from './local-store.js';
 
 const shortlistListeners = new Set();
@@ -64,8 +79,12 @@ export function setKept(token, workId, kept) {
   return ids;
 }
 
-/** @returns {Promise<{ ok: boolean }>} */
+/** @returns {Promise<{ ok: boolean, reason?: string }>} */
 export async function saveCallRequest(token, { workId, phone, preferredTime }) {
-  storeCallRequest(token, { work_id: workId ?? null, phone, preferred_time: preferredTime });
-  return { ok: true };
+  if (isDemoToken(token)) {
+    // The demo keeps requests on this device only.
+    storeCallRequest(token, { work_id: workId ?? null, phone, preferred_time: preferredTime });
+    return { ok: true };
+  }
+  return postCallRequest(token, { workId, phone, preferredTime });
 }

@@ -12,9 +12,12 @@
     "check:contrast": "node scripts/check-contrast.mjs",
     "textures": "node scripts/make-textures.mjs",
     "test": "node scripts/test-hang.mjs && node scripts/test-paths.mjs && node scripts/check-contrast.mjs",
-    "dev:phone": "vite --host"
+    "dev:phone": "vite --host",
+    "seed:test": "node scripts/seed-test.mjs",
+    "test:live": "node scripts/test-live.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "three": "^0.187.0"
   },
   "devDependencies": {

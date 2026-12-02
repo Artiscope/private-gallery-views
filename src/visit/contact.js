@@ -44,6 +44,7 @@ export function callDialogHtml(staff) {
         <span class="field__label">Your phone number</span>
         <input class="field__input" type="tel" name="phone" autocomplete="tel" inputmode="tel" required>
         <span class="field__error" data-error hidden>Please enter a phone number we can call.</span>
+        <span class="field__error" data-send-error hidden></span>
       </label>
       <fieldset class="field">
         <legend class="field__label">When suits you best?</legend>
@@ -96,7 +97,19 @@ export function attachCallDialog(dialog, { staff, findWork, save }) {
       return;
     }
     const time = form.elements.time.value;
-    await save({ workId, phone: value, preferredTime: time });
+    const sendError = form.querySelector('[data-send-error]');
+    sendError.hidden = true;
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    const result = await save({ workId, phone: value, preferredTime: time });
+    submit.disabled = false;
+    if (!result?.ok) {
+      sendError.textContent = result?.reason === 'check-details'
+        ? 'Please check the phone number and try again.'
+        : `This could not be sent just now. Please try again in a moment, or email ${staff.name} instead.`;
+      sendError.hidden = false;
+      return;
+    }
     const when = { morning: 'in the morning', afternoon: 'in the afternoon', evening: 'in the evening' }[time];
     done.querySelector('[data-thanks]').textContent = `${staff.name} will call you ${when}.`;
     form.reset();

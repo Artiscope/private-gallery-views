@@ -109,8 +109,32 @@ This is the version to show the sales team.
 - `npm run dev:phone` serves the site to phones on the same Wi-Fi (not
   yet run; owner to decide).
 
+### Stage 6, Half A: database, security and real links (approved 2 December 2026)
+- Supabase project "private-gallery-views" (London, free plan, $0 a
+  month), id rwlgnuuszkmxkfzuigfb. Owner's other project untouched.
+- Tables and row level security: `supabase/migrations/`. Staff see only
+  their own gallery; nobody signed out sees anything; only the server
+  writes call requests and activity; works archive, never delete.
+- Private "works" picture storage, one folder per gallery.
+- Link codes: 24 random letters and digits.
+- Server functions in `/api`: `viewing` (one viewing by link code,
+  expiring picture links, no private fields) and `call-request`
+  (validated, five an hour per viewing, email off until stage 7). They
+  run inside Vite locally and on Vercel later (`vercel.json`).
+- Visitor pages unchanged; real links read through the server, `demo`
+  links still read the local file.
+- Checks: `supabase/tests/security_test.sql` (38 checks, undoes itself),
+  `npm run seed:test` (test data), `npm run test:live` (22 checks).
+  All pass.
+- Secret key in `.env.local` only (never committed).
+- Database holds TEST data only: "[Test gallery A]", "[Test gallery B]",
+  two @example.test salespeople. Remove before real use.
+
 ## Next
-Stage 6: private views. Supabase tables and security rules, staff login,
+Stage 6, Half B: staff pages. Sign in by emailed link, works library,
+create a private view, My viewings.
+
+Stage 6 in full: private views. Supabase tables and security rules, staff login,
 works library, create a private view, personal links, end dates, closed
 page, call requests saved and emailed. Needs the owner's go-ahead before
 creating any account or project.
@@ -133,6 +157,10 @@ creating any account or project.
 - Walls white (#f4f2ee) and natural oak floor (#b4895c); feature wall
   stays aubergine.
 - Struggling phones get quietly lowered quality rather than a prompt.
+- Supabase project created on the free plan (owner approved).
+- Staff sign in with an emailed link, no passwords.
+- Call request emails built but switched off until stage 7.
+- Stage 6 done in two halves.
 - No swipe gestures; words only for moving between works.
 
 ## Open questions for the owner
