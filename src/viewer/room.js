@@ -181,6 +181,7 @@ function skirting() {
     const uv = acrossGeo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
     const across = new Mesh(acrossGeo, floorShade);
+    across.userData.fine = true;
     across.rotation.order = 'YXZ';
     across.rotation.set(-Math.PI / 2, ry, 0);
     across.position.set(x + nx * 0.14, 0.004, z + nz * 0.14);
@@ -224,6 +225,7 @@ function downlights() {
     glow.rotation.x = Math.PI / 2;
     glow.position.set(x, ROOM.height - 0.004, z);
     glow.renderOrder = 2;
+    glow.userData.fine = true;
     g.add(d, ring, glow);
   }
   g.userData.spots = spots;

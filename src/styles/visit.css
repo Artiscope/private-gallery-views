@@ -276,3 +276,64 @@
 .kept__meta { margin-top: 0.3rem; color: var(--text); }
 .kept .text-link { margin-top: 0.5rem; }
 @media (max-width: 599px) { .kept { grid-template-columns: 6.5rem 1fr; gap: 1rem 1.25rem; } .kept__title { font-size: 1.45rem; } }
+
+/* ================= Stage 5: phone pass ================= */
+/* Loading screen: words only. */
+.preparing { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; background: var(--panel); }
+.preparing__body { align-self: center; padding: 2rem var(--gutter) 6rem; max-width: 40rem; }
+.preparing__title { font-size: clamp(2.2rem, 5vw, 3.4rem); color: var(--text); }
+.preparing__slow { margin-top: 1.75rem; }
+.preparing__slow p { color: var(--quiet); font-size: 1.05rem; margin-bottom: 0.5rem; }
+
+/* When the device pauses the 3D. */
+.lost-panel {
+  pointer-events: auto; position: absolute; inset: 0; background: var(--feature-wall);
+  display: flex; flex-direction: column; justify-content: center; padding: 2rem var(--gutter);
+}
+.lost-panel__title { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+.lost-panel p { margin-top: 1rem; color: var(--quiet); font-size: 1.1rem; max-width: 32rem; }
+
+/* Notches and home bars. */
+.room-ui .topbar {
+  padding-top: max(clamp(1.25rem, 3vw, 2.5rem), env(safe-area-inset-top));
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+@media (max-width: 599px) {
+  .room-ui .topbar { padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.75rem max(0.75rem, env(safe-area-inset-left)); }
+}
+/* No bounce or pull-to-refresh behind the room; quick taps never zoom. */
+html:has(.room-ui), html:has(.room-ui) body { overscroll-behavior: none; }
+button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* A phone on its side: panel on the right, compact, so the work still fits. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .room-ui .topbar { padding-top: max(0.6rem, env(safe-area-inset-top)); padding-bottom: 0; }
+  .room-ui .topbar .gallery-name { display: block; }
+  .work-panel {
+    left: auto; right: max(0.75rem, env(safe-area-inset-right)); top: 0.6rem; bottom: 0.6rem;
+    width: min(22rem, 44vw); max-height: none; border-radius: 2px; padding: 1rem 1.25rem;
+  }
+  .work-panel__title { font-size: 1.5rem; }
+  .work-panel .details { margin-top: 0.75rem; row-gap: 0.2rem; font-size: 0.88rem; }
+  .work-panel { overflow-y: auto; }
+  .work-panel .enquire { margin-top: 0.75rem; }
+  .work-panel__nav { margin-top: 0.5rem; }
+  .tour-panel { margin: 0 0 max(0.6rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left)); padding: 0.9rem 1.25rem; max-width: 24rem; }
+  .tour-panel__title { font-size: 1.5rem; }
+  .tour-panel__actions { margin-top: 0.75rem; }
+  .tour-panel__actions [data-act] { flex: 0 1 auto; order: 0; }
+  .closer-bar { margin: 0 0 max(0.6rem, env(safe-area-inset-bottom)) 0.75rem; align-self: flex-start; border-radius: 2px; }
+}
+
+/* Reduced motion: no camera movement, but keep the short soft fade the
+   brief asks for (a fade is not motion). */
+@media (prefers-reduced-motion: reduce) {
+  .viewer-fade { transition: opacity 180ms ease !important; }
+}
+
+/* "Previous work" and "Next work" stay in reach even when the panel
+   scrolls (small phones, phones on their side, enquiry open). */
+.work-panel__nav { position: sticky; bottom: calc(-1 * clamp(1.75rem, 3vw, 2.75rem)); background: var(--panel); padding: 0.5rem 0 0; margin-bottom: 0; }
+@media (max-width: 899px) { .work-panel__nav { bottom: calc(-0.75rem - env(safe-area-inset-bottom)); padding-bottom: 0.25rem; } }
+@media (max-height: 520px) and (orientation: landscape) { .work-panel__nav { bottom: -1rem; } }

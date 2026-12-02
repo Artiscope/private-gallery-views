@@ -149,7 +149,8 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     piece.add(body);
 
     // The picture: unlit and outside tone mapping, so its colours are true.
-    const pictureMat = new MeshBasicMaterial({ color: '#8a8178', toneMapped: false });
+    // Until (or if never) the image arrives, a quiet neutral panel shows.
+    const pictureMat = new MeshBasicMaterial({ color: '#cfc8bc', toneMapped: false });
     const picture = new Mesh(new PlaneGeometry(w, h), pictureMat);
     picture.position.z = depth + 0.0035;
     piece.add(picture);
@@ -171,6 +172,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     const cone = new Mesh(new PlaneGeometry(barLength * 1.5, 0.42), coneMat);
     cone.position.set(0, top + 0.12 - 0.21, 0.005);
     cone.renderOrder = 4;
+    cone.userData.fine = true;
     piece.add(cone);
 
     // Warm sheen on the floor in front of the work.
@@ -178,6 +180,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     streak.rotation.x = -Math.PI / 2;
     streak.position.set(0, -p.centre[1] + 0.006, 0.9);
     streak.renderOrder = 2;
+    streak.userData.fine = true;
     piece.add(streak);
 
     for (const m of [picture, body]) m.userData.workIndex = index;
@@ -197,6 +200,16 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
       placement: p,
       index,
       async loadThumb() {
+        // For checking only (never in the live site): ?slow or ?slow=2000
+        // delays each picture so the loading screen can be seen.
+        const slow = import.meta.env.DEV && new URLSearchParams(location.search).get('slow');
+        if (slow !== null && slow !== undefined && slow !== false) {
+          await new Promise((r) => setTimeout(r, (Number(slow) || 250) * (index + 1)));
+        }
+        // For checking only: ?broken makes the third picture fail to load.
+        if (import.meta.env.DEV && index === 2 && new URLSearchParams(location.search).has('broken')) {
+          throw new Error('Picture unavailable (test)');
+        }
         thumb = await loadTexture(work.images.thumb);
         if (!size) set(thumb, 'thumb');
       },
@@ -208,7 +221,8 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
       // The sharpest image, for looking closer.
       async loadDetail() {
         if (size === 'detail') return;
-        const t = await loadTexture(work.images.detail || work.images.large);
+        const lowMemory = (navigator.deviceMemory ?? 8) <= 3;
+        const t = await loadTexture((!lowMemory && work.images.detail) || work.images.large);
         set(t, 'detail');
       },
       dropLarge() {

@@ -89,10 +89,31 @@
 - Measured on Intel UHD 730: about 8.5ms a frame at laptop size, 3.4ms at
   phone size.
 
+### Stage 5: Phone pass (approved 2 December 2026) - CHECKPOINT
+This is the version to show the sales team.
+- Loading screen in words: "Preparing the room", "Hanging the works,
+  9 of 17", "Lighting the room". After 20 seconds a calm line offers
+  "View as a list".
+- Touch: pinches ignored, no tap zoom or page bounce, safe areas for
+  notches and home bars, layout for a phone on its side, "Previous work"
+  and "Next work" pinned in reach.
+- Automatic quality (`src/viewer/quality.js`): times the device before
+  entry and while walking, lowers sharpness then the subtlest effects
+  (marked `userData.fine`) if needed.
+- Phones with little memory use the 2000px image for Look closer.
+- Fallbacks: lost 3D shows "The room needs a moment" with "Return to the
+  room" and "View as a list"; a failed picture shows a plain panel.
+- Reduced motion: no camera movement anywhere, only a short soft fade.
+- Checking-only switches (development only, stripped from the live
+  build): `?slow`, `?slow=1500`, `?broken`.
+- `npm run dev:phone` serves the site to phones on the same Wi-Fi (not
+  yet run; owner to decide).
+
 ## Next
-Stage 5: phone pass. Touch, speed, loading screen ("Hanging the works,
-9 of 17", no spinner), fallbacks, reduced motion. Then the checkpoint to
-show the sales team.
+Stage 6: private views. Supabase tables and security rules, staff login,
+works library, create a private view, personal links, end dates, closed
+page, call requests saved and emailed. Needs the owner's go-ahead before
+creating any account or project.
 
 ## Decisions
 - Contact on the work panel will follow the brief (email, WhatsApp,
@@ -111,6 +132,8 @@ show the sales team.
 - Keep and Enquire added to the list view.
 - Walls white (#f4f2ee) and natural oak floor (#b4895c); feature wall
   stays aubergine.
+- Struggling phones get quietly lowered quality rather than a prompt.
+- No swipe gestures; words only for moving between works.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view

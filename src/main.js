@@ -9,7 +9,7 @@ import { renderList } from './visit/list.js';
 import { renderShortlist } from './visit/shortlist.js';
 import { setupPageActions } from './visit/actions.js';
 import { renderClosed, renderNotFound, renderUnavailable } from './visit/calm.js';
-import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi } from './visit/room.js';
+import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi, attachPreparing } from './visit/room.js';
 
 const app = document.getElementById('app');
 const cache = new Map();
@@ -55,8 +55,13 @@ async function enterRoom(data, base) {
   let settled = false;
   pending.then(() => { settled = true; });
   await Promise.resolve();
-  if (!settled) show(renderRoomPreparing(data));
+  let stopPreparing = null;
+  if (!settled) {
+    show(renderRoomPreparing(data, base));
+    stopPreparing = attachPreparing(app);
+  }
   const viewer = await pending;
+  stopPreparing?.();
   if (!location.pathname.endsWith('/room')) return; // visitor left while it loaded
   if (!viewer) {
     history.replaceState({ no3d: true }, '', `${base}/list`);

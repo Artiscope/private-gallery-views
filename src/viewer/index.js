@@ -25,6 +25,7 @@ import { autoHang } from './hang.js';
 import { buildArtworks } from './artworks.js';
 import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, stepBackPoint } from './navigation.js';
 import { buildScaleFigure, placeFigure } from './scale-figure.js';
+import { createQuality } from './quality.js';
 
 // A gently rounded path through the way-points, walked at an even pace.
 function smoothPath(pts) {
@@ -79,7 +80,7 @@ function fitFov(camera, insets) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
-export async function createViewer({ container, gallery, works }) {
+export async function createViewer({ container, gallery, works, onProgress }) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = AgXToneMapping;
@@ -113,7 +114,13 @@ export async function createViewer({ container, gallery, works }) {
   const hang = autoHang(works);
   const art = buildArtworks(hang.placements, { colours, renderer, reflections });
   scene.add(art.group);
-  await Promise.all(art.items.map((i) => i.loadThumb().catch(() => {})));
+  // Count the works as their pictures arrive, for the loading screen.
+  let hung = 0;
+  onProgress?.({ loaded: 0, total: works.length });
+  await Promise.all(art.items.map((i) => i.loadThumb().catch(() => {}).then(() => {
+    hung++;
+    onProgress?.({ loaded: hung, total: works.length });
+  })));
   const clickTargets = art.items.flatMap((i) => i.targets);
   const floor = scene.getObjectByName('floor');
   const solids = [];
@@ -304,9 +311,26 @@ export async function createViewer({ container, gallery, works }) {
 
   await renderer.compileAsync(scene, camera);
 
+  // Settle on a quality level this device can draw smoothly.
+  const quality = createQuality({ renderer, scene, camera, smallTouch: isSmallTouch(), onChange: () => { resize(); } });
+  quality.calibrate();
+
+  // If the phone takes the graphics back (low on memory), say so calmly.
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    walk = null;
+    setState({ mode: 'lost' });
+  });
+
+  let lastFrame = 0;
   renderer.setAnimationLoop((now) => {
-    if (!visible) return;
-    if (walk) { stepWalk(now); dirty = true; }
+    if (!visible || state.mode === 'lost') { lastFrame = 0; return; }
+    if (walk) {
+      stepWalk(now);
+      dirty = true;
+      if (lastFrame) quality.noteFrame(now - lastFrame);
+      lastFrame = now;
+    } else lastFrame = 0;
     if (!dirty) return;
     dirty = false;
     renderer.render(scene, camera);
@@ -362,7 +386,7 @@ export async function createViewer({ container, gallery, works }) {
       });
       return Math.round((frames / (performance.now() - start)) * 1000);
     },
-    debug: import.meta.env.DEV ? { scene, camera, renderer, requestRender, hang, art, look } : undefined,
+    debug: import.meta.env.DEV ? { scene, camera, renderer, requestRender, hang, art, look, quality } : undefined,
     dispose() {
       renderer.setAnimationLoop(null);
       ro.disconnect();

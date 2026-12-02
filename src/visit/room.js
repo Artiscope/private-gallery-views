@@ -9,6 +9,10 @@ let stage = null;
 let viewerPromise = null;
 let viewer = null;
 let cleanup = [];
+// Loading progress, for the "Hanging the works, 9 of 17" screen.
+let progress = { loaded: 0, total: 0 };
+const progressListeners = new Set();
+const SLOW_AFTER_MS = 20000;
 
 function stageElement() {
   if (!stage) {
@@ -25,7 +29,10 @@ export function prepareRoom(data) {
     viewerPromise = import('../viewer/index.js')
       .then(async ({ canShow3D, createViewer }) => {
         if (!canShow3D()) return null;
-        viewer = await createViewer({ container: stageElement(), gallery: data.gallery, works: data.works });
+        viewer = await createViewer({
+          container: stageElement(), gallery: data.gallery, works: data.works,
+          onProgress: (p) => { progress = p; progressListeners.forEach((fn) => fn(p)); },
+        });
         if (import.meta.env.DEV) window.__viewer = viewer;
         return viewer;
       })
@@ -59,7 +66,7 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
   return `
   <div class="room-ui">
     <header class="topbar">
-      <span class="room-chip gallery-name" data-show-in="entrance free">${esc(gallery.name)}</span>
+      <span class="room-chip gallery-name" data-show-in="entrance free lost">${esc(gallery.name)}</span>
       <button class="room-chip text-link" type="button" data-act="step-back" data-show-in="work">Step back to the room</button>
       <div class="topbar__right">
         <a class="room-chip text-link" href="${base}/shortlist" data-link data-shortlist-link ${count ? '' : 'hidden'}>${shortlistCountText(count)}</a>
@@ -94,6 +101,15 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
     </section>
 
     <p class="true-size-note" data-show-in="work" aria-hidden="true">Shown at true size, hung at eye level</p>
+
+    <section class="lost-panel" data-show-in="lost" aria-live="assertive">
+      <h2 class="lost-panel__title">The room needs a moment.</h2>
+      <p>Your device paused the gallery, which can happen when it is low on memory.</p>
+      <div class="calm__actions">
+        <button class="button" type="button" data-act="reload">Return to the room</button>
+        <a class="text-link" href="${base}/list" data-link>View as a list</a>
+      </div>
+    </section>
   </div>`;
 }
 
@@ -130,6 +146,7 @@ export function attachTourUi(root, data) {
     if (act === 'step-back') viewer.stepBack();
     if (act === 'closer') viewer.lookCloser();
     if (act === 'scale') viewer.setScale(!viewer.state.scale);
+    if (act === 'reload') location.reload();
   };
   ui.addEventListener('click', onClick);
 
@@ -172,7 +189,8 @@ export function attachTourUi(root, data) {
     ui.querySelectorAll('[data-show-in]').forEach((el) => {
       el.hidden = !el.dataset.showIn.split(' ').includes(view);
     });
-    ui.querySelector('[data-rooms]').textContent = roomsText(s.total, s.roomsUsed);
+    const rooms = ui.querySelector('[data-rooms]');
+    if (rooms) rooms.textContent = roomsText(s.total, s.roomsUsed);
     ui.querySelector('[data-act="continue"]').textContent = s.index < 0 ? 'Begin the tour' : 'Continue the tour';
 
     if (s.index >= 0) {
@@ -203,10 +221,34 @@ export function attachTourUi(root, data) {
   cleanup.push(unsubscribe, () => ui.removeEventListener('click', onClick));
 }
 
-export function renderRoomPreparing({ gallery }) {
+// Shown only if the visitor enters before the room is ready. Words, no
+// spinner; after a while, a calm offer of the list.
+export function renderRoomPreparing({ gallery }, base) {
   return `
-  <div class="room-ui room-ui--preparing">
+  <div class="preparing">
     <header class="topbar"><span class="gallery-name">${esc(gallery.name)}</span></header>
-    <h1 class="room-ui__preparing" tabindex="-1">Preparing the room</h1>
+    <div class="preparing__body">
+      <h1 class="preparing__title" tabindex="-1" aria-live="polite" data-progress>${preparingText(progress)}</h1>
+      <div class="preparing__slow" data-slow hidden>
+        <p>This is taking longer than usual. It is often a weak signal, and the room will open when it is ready.</p>
+        <a class="text-link" href="${base}/list" data-link>View as a list</a>
+      </div>
+    </div>
   </div>`;
+}
+
+function preparingText({ loaded, total }) {
+  if (!total) return 'Preparing the room';
+  if (loaded < total) return `Hanging the works, ${loaded} of ${total}`; // kept on one line
+  return 'Lighting the room';
+}
+
+export function attachPreparing(root) {
+  const title = root.querySelector('[data-progress]');
+  const slow = root.querySelector('[data-slow]');
+  const update = (p) => { if (title) title.textContent = preparingText(p); };
+  progressListeners.add(update);
+  update(progress);
+  const timer = setTimeout(() => { if (slow) slow.hidden = false; }, SLOW_AFTER_MS);
+  return () => { progressListeners.delete(update); clearTimeout(timer); };
 }

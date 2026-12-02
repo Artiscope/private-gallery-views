@@ -8,10 +8,14 @@ export function attachLook(camera, element, { onChange, onTap, onHover, onDragSt
   let yaw = camera.rotation.y;
   let pitch = camera.rotation.x;
   let press = null;
+  const fingers = new Set(); // pointers currently down
 
   const apply = () => { camera.rotation.set(pitch, yaw, 0); onChange(); };
 
   const down = (e) => {
+    fingers.add(e.pointerId);
+    // A second finger (a pinch) is neither a tap nor a look: ignore it.
+    if (fingers.size > 1) { press = null; return; }
     if (e.button !== undefined && e.button !== 0) return;
     press = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, id: e.pointerId, t: performance.now(), dragging: false };
     element.setPointerCapture(e.pointerId);
@@ -35,12 +39,13 @@ export function attachLook(camera, element, { onChange, onTap, onHover, onDragSt
     apply();
   };
   const up = (e) => {
+    fingers.delete(e.pointerId);
     if (!press || e.pointerId !== press.id) return;
     const wasTap = !press.dragging && performance.now() - press.t < TAP_TIME;
     press = null;
     if (wasTap) onTap?.(e.clientX, e.clientY);
   };
-  const cancel = () => { press = null; };
+  const cancel = (e) => { fingers.delete(e.pointerId); press = null; };
 
   element.addEventListener('pointerdown', down);
   element.addEventListener('pointermove', move);
