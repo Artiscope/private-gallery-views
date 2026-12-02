@@ -63,10 +63,24 @@ export function canShow3D() {
 
 const isSmallTouch = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 // Walking: a slow, gentle start and a long soft settle at the end, the way
 // a person slows to a stop in front of a picture.
-const walkEase = (t) => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
+// Walking pace: a short, smooth start, an even glide, and a short, smooth
+// finish, like a dolly on rails. `a` is the share of the time spent getting
+// up to speed (and again slowing down). The speed rises along a soft
+// S-curve, so there is no jolt at the start or the end, and no slow creep
+// before the movement gets going.
+function walkEase(t, a = 0.28) {
+  const v = 1 / (1 - a);                                    // cruising speed
+  const ramp = (u) => v * (u / 2 - (a / (2 * Math.PI)) * Math.sin((Math.PI * u) / a));
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t < a) return ramp(t);
+  if (t > 1 - a) return 1 - ramp(1 - t);
+  return ramp(a) + v * (t - a);
+}
+// A soft ease for turning the head.
+const turnEase = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t)));
 const angleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 // The lens: close to how people see, about 62 degrees across on a laptop.
@@ -280,8 +294,10 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       return;
     }
     const curve = smoothPath(pts);
-    // Unhurried: about two and a half seconds, longer for long walks or big turns.
-    const duration = Math.max(2.3 + Math.min(length, 12) * 0.14, (turn / (Math.PI / 2)) * 1.8) * 1000;
+    // A calm, steady walk: about a second and a half across a short gap,
+    // gliding at roughly 2.4m a second on longer walks, never more than five
+    // seconds, and long enough that a big turn of the head is never rushed.
+    const duration = Math.min(5, Math.max(1.4, 0.75 + length / 2.4, (turn / (Math.PI / 2)) * 1.1)) * 1000;
     walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone };
   }
 
@@ -292,7 +308,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
     walk.curve.at(e, camera.position);
     // The head turns towards where you are going a little ahead of the feet,
     // and is settled before you arrive, so the view never swings at the end.
-    const turnT = ease(Math.min(1, t / 0.8));
+    const turnT = turnEase(t / 0.75);
     look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
     if (t >= 1) {
       const done = walk.onDone;
