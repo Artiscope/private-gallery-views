@@ -19,7 +19,10 @@ in a terminal opened in this folder (on Windows, PowerShell).
 | `src/staff` | What salespeople see: sign in, works library, create a view, My viewings, activity. |
 | `src/data` | The only place that fetches or saves data. |
 | `src/theme.js` and `src/styles/tokens.css` | The house colours (keep the two in step). |
-| `src/styles` | Page styles. Fonts are in `public/fonts` (self-hosted). |
+| `src/styles` | Page styles. Fonts are in `public/fonts` (self-hosted): Newsreader and Hanken Grotesk. |
+| `scripts/make-fonts.py` | Remakes the font files from Google Fonts' open-source files (instructions at its top). |
+| `scripts/make-floor.py` | Remakes the oak floor's colour, roughness and normal maps. |
+| `CLAUDE.md` | Working rules, including the design rules every screen must pass. |
 | `api` | Server functions: a viewing by its link, a public show, activity, shortlist, call requests, staff sign-in links. |
 | `api/_lib/email-templates.js` | The wording and look of every email. |
 | `src/visit/contact.js` | The wording of the email and WhatsApp messages collectors send. |
@@ -61,7 +64,7 @@ Local settings live in `.env.local` (never shared, never saved to git).
 | Command | What it checks |
 | --- | --- |
 | `npm test` | Hanging rules (4 to 20 works), every walking route, text contrast. |
-| `npm run test:live` | End-to-end against the database (needs `npm run dev` running and test data). |
+| `npm run test:live` | End-to-end against the database (needs `npm run dev` running and test data). To check a preview instead, set `TEST_BASE_URL` to its address. |
 | `supabase/tests/security_test.sql` | 38 security rule checks; paste into the Supabase SQL editor and run. It undoes itself. |
 | `supabase/tests/create_viewing_test.sql` | 8 checks on creating a viewing; also undoes itself. |
 

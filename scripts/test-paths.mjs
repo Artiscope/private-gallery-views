@@ -8,7 +8,7 @@ const data = JSON.parse(readFileSync('public/demo/viewing.json', 'utf8'));
 const works = data.viewing_works.map((l) => ({ ...data.works.find((w) => w.id === l.work_id), isLead: l.is_lead }));
 const { placements } = autoHang(works);
 let failed = 0;
-for (const [aspect, fov] of [[1.67, 48.5], [0.46, 88]]) {
+for (const [aspect, fov] of [[1.67, 40], [0.46, 72]]) {
   const cam = { fov, aspect };
   const insets = { top: 0.08, bottom: aspect > 1 ? 0.25 : 0.3 };
   const stands = placements.map((p) => standPoint(p, cam, insets));

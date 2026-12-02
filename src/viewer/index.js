@@ -5,14 +5,15 @@
 // Colour handling:
 //  - Output is sRGB, and every colour we type in (walls, bench, brass) is
 //    treated as sRGB and converted properly before lighting.
-//  - The room uses AgX filmic tone mapping for a dim, warm mood without
-//    harsh blown-out highlights.
+//  - The room uses Neutral tone mapping (made for showing true colours), so
+//    white walls read as white and highlights roll off softly. AgX, used
+//    before, turned the gallery white grey.
 //  - The artworks use unlit materials with tone mapping off, so each picture
 //    shows exactly the colours in its file.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, AgXToneMapping, MathUtils,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, NeutralToneMapping, MathUtils,
   Raycaster, Vector2, Vector3, Mesh, RingGeometry, CircleGeometry, MeshBasicMaterial, AdditiveBlending,
-  CatmullRomCurve3, Group,
+  CatmullRomCurve3, Group, CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator,
 } from 'three';
 import { colours } from '../theme.js';
 import { ROOM } from './layout.js';
@@ -62,12 +63,19 @@ export function canShow3D() {
 const isSmallTouch = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+// Walking: a slow, gentle start and a long soft settle at the end, the way
+// a person slows to a stop in front of a picture.
+const walkEase = (t) => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
 const angleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
+// The lens: close to how people see, about 62 degrees across on a laptop.
+// Wider lenses lean the frames and stretch the room at the edges. On a phone
+// held upright the view is capped at 72 degrees top to bottom, so the screen
+// is not filled with ceiling.
 function fitFov(camera, insets) {
-  const targetHorizontal = 74;
+  const targetHorizontal = 62;
   const v = 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(targetHorizontal / 2)) / camera.aspect));
-  camera.fov = MathUtils.clamp(v, 48, 88);
+  camera.fov = MathUtils.clamp(v, 40, 72);
   camera.updateProjectionMatrix();
   // Lens shift (like a tilt-shift camera): moves the centre of view into the
   // band not covered by controls, without tilting the camera, so walls and
@@ -83,12 +91,21 @@ function fitFov(camera, insets) {
 export async function createViewer({ container, gallery, works, onProgress }) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = AgXToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmallTouch() ? 1.5 : 2));
   renderer.domElement.className = 'viewer-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.appendChild(renderer.domElement);
+
+  // The finish over the room: very fine grain and a gentle darkening
+  // towards the edges, as a good camera lens gives. Laid over the picture
+  // in CSS, so it costs phones almost nothing and never alters the colours
+  // the room's lights or the artworks are drawn with.
+  const finish = document.createElement('div');
+  finish.className = 'viewer-finish';
+  finish.setAttribute('aria-hidden', 'true');
+  container.appendChild(finish);
 
   const fade = document.createElement('div');
   fade.className = 'viewer-fade';
@@ -123,6 +140,35 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   })));
   const clickTargets = art.items.flatMap((i) => i.targets);
   const floor = scene.getObjectByName('floor');
+
+  // The floor reflects the real room: capture it once, now the works are
+  // hung, from the middle of the main room at about chest height, and give
+  // that to the floor. Its box projection (room.js) then places each
+  // reflection where the wall it comes from really is. Done once at
+  // loading, so it costs nothing while walking.
+  try {
+    const box = floor.material.userData.box;
+    const target = new WebGLCubeRenderTarget(256, { type: HalfFloatType });
+    const capture = new CubeCamera(0.05, 40, target);
+    const cz = (ROOM.main.minZ + ROOM.main.maxZ) / 2;
+    capture.position.set(0, 1.2, cz);
+    floor.visible = false;
+    capture.update(renderer, scene);
+    floor.visible = true;
+    const pmrem = new PMREMGenerator(renderer);
+    const roomReflection = pmrem.fromCubemap(target.texture).texture;
+    pmrem.dispose();
+    target.dispose();
+    floor.material.envMap = roomReflection;
+    floor.material.envMapIntensity = 1.5;
+    box.boxMin.value.set(ROOM.main.minX, 0, ROOM.main.minZ);
+    box.boxMax.value.set(ROOM.main.maxX, ROOM.height, ROOM.main.maxZ);
+    box.boxCapture.value.copy(capture.position);
+    box.boxOn.value = 1;
+    floor.material.needsUpdate = true;
+  } catch {
+    floor.visible = true; // keep the stand-in reflection
+  }
   const solids = [];
   for (const g of [roomGroup, benchGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
 
@@ -154,7 +200,15 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   // says what you are walking to (work, closer or free).
   const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false };
   const emit = () => listeners.forEach((fn) => fn({ ...state }));
-  const setState = (patch) => { Object.assign(state, patch); emit(); };
+  const setState = (patch) => {
+    Object.assign(state, patch);
+    // Nothing lies over a work while the visitor stands at it: the grain
+    // and edge darkening fade away, so every colour is exactly as painted.
+    const atWork = ['work', 'closer'].includes(state.mode)
+      || (state.mode === 'walking' && ['work', 'closer'].includes(state.heading));
+    finish.classList.toggle('viewer-finish--at-work', atWork);
+    emit();
+  };
 
   // ---- Movement ----
   let walk = null; // { curve, from, to, start, duration, onDone }
@@ -190,17 +244,20 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       return;
     }
     const curve = smoothPath(pts);
-    // About two seconds, a little longer for long walks or big turns.
-    const duration = Math.max(1.8 + Math.min(length, 12) * 0.08, (turn / (Math.PI / 2)) * 1.4) * 1000;
+    // Unhurried: about two and a half seconds, longer for long walks or big turns.
+    const duration = Math.max(2.3 + Math.min(length, 12) * 0.14, (turn / (Math.PI / 2)) * 1.8) * 1000;
     walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone };
   }
 
   function stepWalk(now) {
     if (!walk) return;
     const t = Math.min(1, (now - walk.start) / walk.duration);
-    const e = ease(t);
+    const e = walkEase(t);
     walk.curve.at(e, camera.position);
-    look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * e, walk.from.pitch + (walk.pitch - walk.from.pitch) * e);
+    // The head turns towards where you are going a little ahead of the feet,
+    // and is settled before you arrive, so the view never swings at the end.
+    const turnT = ease(Math.min(1, t / 0.8));
+    look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
     if (t >= 1) {
       const done = walk.onDone;
       walk = null;
@@ -393,6 +450,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       look.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      finish.remove();
       fade.remove();
     },
   };

@@ -24,7 +24,7 @@ export const workMessage = (staff, work, viewing) => (viewing?.kind === 'show'
 export const shortlistMessage = (staff, works) =>
   `Hello ${staff.name}, these are the works I would like to discuss:\n\n${works.map((w) => `- ${workLabel(w)}`).join('\n')}`;
 
-// The three choices, shown once the visitor selects "Enquire about this work".
+// The three choices, shown once the visitor selects "Speak to [name]".
 export function contactOptions(staff, work, viewing) {
   const allowCall = viewing?.kind !== 'show'; // public shows: email or WhatsApp to the gallery
   return `

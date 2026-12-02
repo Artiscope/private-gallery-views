@@ -23,7 +23,7 @@ export function enquireBlock(staff, work, viewing) {
   const id = `enquire-${esc(work.id)}`;
   return `
     <div class="enquire">
-      <button class="button button--full" type="button" data-act="enquire" aria-expanded="false" aria-controls="${id}">Enquire about this work</button>
+      <button class="button button--full" type="button" data-act="enquire" aria-expanded="false" aria-controls="${id}">Speak to ${esc(staff.name)}</button>
       <div class="enquire__options" id="${id}" hidden>${contactOptions(staff, work, viewing)}</div>
     </div>`;
 }

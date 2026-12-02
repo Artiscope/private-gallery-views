@@ -1,4 +1,5 @@
-/* House colours. Keep in step with src/theme.js. */
+/* House colours and type. Keep the colours in step with src/theme.js.
+   The design rules these follow are in CLAUDE.md. */
 :root {
   --plaster: #f4f2ee;
   --feature-wall: #3a1f2b;
@@ -9,9 +10,26 @@
   --text: #efe6d6;
   --quiet: #b3a895;
 
-  --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
-  --sans: 'Mulish', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Panels that sit over the room: the panel colour, a little see-through,
+     with a soft blur of the room behind. */
+  --panel-over: rgba(23, 17, 19, 0.8);
+  --panel-raised: #2a2025;
 
-  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  /* Staff pages: the gallery's back office, in gallery white. */
+  --paper: #efebe4;
+  --card: #f8f6f1;
+  --card-low: #e6e1d8;
+  --ink: #1f1a1c;
+  --ink-quiet: #5e544d;
+  --ink-brass: #7a5c24;      /* brass dark enough to read on white */
+
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+
+  /* The type scale: 12, 14, 16, 20, 28, 40, 56px. */
+  --t12: 0.75rem; --t14: 0.875rem; --t16: 1rem; --t20: 1.25rem;
+  --t28: 1.75rem; --t40: 2.5rem; --t56: 3.5rem;
+
+  --gutter: clamp(1.5rem, 4vw, 3rem);
   --touch: 44px;
 }

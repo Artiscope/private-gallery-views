@@ -183,11 +183,127 @@ This is the version to show the sales team.
 - `README.md` written for a non-technical reader.
 - Live checks: 41, all passing; they now make and remove their own test view.
 
+### Premium version (on the `premium` branch, not yet live)
+Built from the visual sample on the design canvas (page "Premium"). Work
+happens on the GitHub branch `premium`; Vercel previews it at
+https://private-gallery-views-git-premium-artiscope.vercel.app. The live
+site stays on `main` until the owner chooses to merge.
+
+Plan: 1 visual sample, 2 light, shadow and materials, 3 architecture,
+frames and bench, 4 camera and movement, 5 interface, entrance and staff
+pages, 6 checking.
+
+#### Premium step 1: visual sample (approved 2 December 2026)
+- Lit renders of the room, a work, the phone view and the welcome, plus
+  the staff "Create a private view" and "My viewings" screens.
+
+#### Premium step 2: light, shadow and materials (approved 2 December 2026)
+- Each work has its own wall-washer: a can in the ceiling 80cm from the
+  wall and a scallop of light down the wall, calculated from a real lamp
+  (`scallopTexture` in `src/viewer/textures.js`), faded at its sides and
+  trimmed to its wall so it never spills over the doorway.
+- Room lamps are now downlights (`DOWNLIGHTS` in `src/viewer/lighting.js`)
+  that pool on the floor; the ceiling cans in `room.js` use the same points.
+- Warm charcoal ceiling (#2b2622, drawn flat so lamps leave no patches),
+  dark shadow gap at the ceiling, soft shading in every vertical corner.
+- Oak laid at 70% (planks about 6cm by 38cm), with its contrast and
+  colour calmed inside the floor material (`quietOak` in `room.js`).
+- Soft bloom round each picture light. Grain and gentle edge darkening
+  as a CSS layer over the canvas (`.viewer-finish`), so artwork colours
+  are never altered.
+- Tone mapping changed from AgX to Neutral: AgX made the gallery white
+  read grey. Artworks still skip tone mapping and show file colours.
+- Feature wall lit as a deep aubergine (an earlier try turned crimson).
+- New subtle effects are marked `userData.fine`, so struggling phones
+  drop them automatically.
+- Checked in the preview at 1440 and 390 wide. `npm test` passes.
+
+#### Premium step 3: architecture, frames, bench and floor (done 2 December 2026)
+- Room now 3.6m high and 11m long (`src/viewer/layout.js`); bench moved
+  to the middle distance. Hanging and walking tests pass for 4 to 20 works.
+- Realistic oak floor from `scripts/make-floor.py` (Python with numpy and
+  Pillow, because sharp is not always installed): planks 7cm by 49cm in
+  herringbone, each with its own tone, grain, figure, pores and bevelled
+  seams, plus roughness and normal maps. Tile size in
+  `public/textures/floor.json`. The old `oak-herringbone.jpg` is retired.
+- The floor reflects a capture of the finished room, taken once at
+  loading and box projected so reflections sit where the walls are
+  (`oakFloor` in `room.js`, capture in `index.js`). Fake floor streaks
+  under each work removed.
+- Frames 5cm deep with the picture set 1.2cm inside the mouldings; deeper
+  gallery-wrapped canvases; printed wall label beside each work in the
+  house fonts, from the work's own record only.
+- Bench: softer edges and piped seams. Opening reveals a touch deeper.
+- Grain and edge darkening fade out while standing at or close to a work.
+
+#### Premium step 4: camera and movement (done 2 December 2026)
+- Lens about 62 degrees across (was 74), capped at 72 degrees tall on
+  upright phones: frames no longer lean, less ceiling on phones.
+- Slower walks with a soft settle; the view turns ahead of the feet and
+  is still before arrival. Looking around glides to a stop and is kept
+  between about 26 degrees down and 17 up.
+- `scripts/test-paths.mjs` updated to the new lens; all tests pass.
+
+#### Premium step 5: interface, entrance and staff pages (done 2 December 2026)
+- Fonts chosen by the owner from a sample on the design canvas (page
+  "Fonts"): Newsreader for titles, Hanken Grotesk for details. Self-hosted
+  woff files trimmed to Latin and the weights used, with their licences;
+  made by `scripts/make-fonts.py`. Cormorant Garamond and Mulish retired.
+- Type on the fixed scale in CLAUDE.md (`--t12` to `--t56` in tokens.css).
+- Collector: welcome reads "Prepared for [name]" with the note set as a
+  letter and signed; room fades up from dark on entering and the panel
+  arrives after; panels lightly over the room with a soft blur, stepping
+  back while walking; italic numbering ("4 of 17"); main button reads
+  "Speak to [Salesperson name]"; "Look around freely" on the entrance
+  panel; near-solid bottom sheet with soft corners on phones.
+- Staff pages in gallery white with aubergine buttons (owner's choice).
+  Create a private view: three step cards, works as pictures to tick,
+  live preview of what the collector will see beside them. My viewings:
+  greeting by first name, "Needs you" group (shortlists and call requests
+  in the last 14 days, `listNeeds` in `src/data/staff-source.js`), then
+  everything else.
+- Staff colours added to `src/theme.js` and `npm run check:contrast`.
+
+#### Premium step 6: checking (done 2 December 2026)
+- `npm test` passes: hanging (4 to 20 works), every walking route at
+  laptop and phone shapes, 16 contrast pairs.
+- Checked in the preview at 1440 and 390 wide: welcome, room entrance,
+  tour, standing at a work, contact choices, call request, shortlist,
+  list view, four-work viewing, closed page, mistyped-link page.
+- Drawing work per frame (17-work demo, laptop size): about 136 drawing
+  calls against 130 on the live site, and 9,500 triangles against 3,000
+  (mostly the bench piping, which weaker phones drop). Same number of
+  lights. The live site measured about 8.5ms a frame on Intel UHD 730.
+- Console: only Vercel's preview toolbar, correctly blocked by our
+  security headers. It does not exist on the live address.
+- NOT checked here: staff pages in a browser (sign-in needs email, which
+  is off), `npm run test:live` (needs the secret key on the owner's
+  computer), real iPhone and Android phones, true frame rate (the browser
+  pane was hidden, which slows pages on purpose).
+
+#### For the owner's trial
+- Try on a real iPhone and a real Android phone: entering, the tour,
+  "Look closer", "Show scale", "Speak to", and walking freely. Watch for
+  stutter while walking with a panel showing.
+- In Claude Code: pull `premium`, run the dev server, sign in with
+  `/__dev/sign-in-as?who=a`, and look at My viewings and Create a private
+  view at laptop and phone sizes. Then run
+  `TEST_BASE_URL=https://private-gallery-views-git-premium-artiscope.vercel.app npm run test:live`.
+- When happy, merge `premium` into `main` to update the live site.
+
+#### Design rules
+- `CLAUDE.md` now holds the full design checklist (type, layout, colour,
+  detail, words, process) so nothing looks template- or AI-made.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
-- Owner: create a Vercel account (Pro suggested for a business); then
-  connect the repository and add the environment variables.
+- Done 2 December 2026: live on Vercel at
+  https://private-gallery-views.vercel.app (deploys automatically from
+  GitHub main). Live checks (41) pass against it; security headers,
+  robots rules and test-only pages checked. Owner tested on a real phone
+  over mobile data: works well.
+- Owner: add SITE_URL in Vercel if not done.
 - Owner: decide on Supabase Pro before real collectors use it.
 - Owner: web address, real gallery and salesperson details; then run
   `npm run clear-test-data -- --yes` and add the real gallery and staff.
@@ -221,6 +337,16 @@ This is the version to show the sales team.
   enquiries to a general gallery address (suggested defaults, accepted).
 - Owner already has a GitHub account.
 - No swipe gestures; words only for moving between works.
+
+- Premium: staff pages light (gallery white), collectors keep the dark
+  evening room (owner's choice).
+- Premium: main button on a work reads "Speak to [Salesperson name]"
+  (owner's choice).
+- Premium: fonts Newsreader and Hanken Grotesk (owner's choice, pairing B).
+- Premium: Neutral tone mapping instead of AgX, so the white reads white.
+
+- SaaS for other galleries: wanted, but after the premium version is
+  finished and trialled. Owner has more to add first.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view

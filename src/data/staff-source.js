@@ -175,6 +175,23 @@ export async function listOpenings() {
   return map;
 }
 
+// What needs the salesperson's reply: shortlists sent and calls asked for,
+// newest first, per viewing. Row security limits it to their gallery.
+export async function listNeeds() {
+  const [{ data: lists, error: le }, { data: calls, error: ce }] = await Promise.all([
+    db().from('events').select('viewing_id, created_at, work_id').eq('type', 'shortlist_sent').order('created_at', { ascending: false }),
+    db().from('call_requests').select('viewing_id, preferred_time, created_at').order('created_at', { ascending: false }),
+  ]);
+  if (le || ce) throw le || ce;
+  const map = new Map();
+  for (const e of lists) if (!map.has(e.viewing_id)) map.set(e.viewing_id, { kind: 'shortlist', at: e.created_at });
+  for (const c of calls) {
+    const had = map.get(c.viewing_id);
+    if (!had || had.at < c.created_at) map.set(c.viewing_id, { kind: 'call', time: c.preferred_time, at: c.created_at });
+  }
+  return map;
+}
+
 // Everything recorded for one viewing, for the activity screen.
 export async function getActivity(id) {
   const [{ data: v, error: ve }, { data: events, error: ee }, { data: calls, error: ce }] = await Promise.all([

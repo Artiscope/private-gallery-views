@@ -1,31 +1,38 @@
 // A few real lights for the whole room, plus a soft reflection map so the
 // oak floor and brass pick up warm highlights without a real-time mirror.
 import {
-  HemisphereLight, PointLight, SpotLight, Scene, Mesh, BoxGeometry, MeshBasicMaterial,
+  HemisphereLight, SpotLight, Scene, Mesh, BoxGeometry, MeshBasicMaterial,
   BackSide, PlaneGeometry, CircleGeometry, PMREMGenerator, Color,
 } from 'three';
 import { ROOM } from './layout.js';
 
-export function addLights(scene) {
-  scene.add(new HemisphereLight('#fff6ec', '#6b5038', 0.22));
+// Downlights down the middle of the main room and one in the side room.
+// The ceiling cans in room.js are drawn at these same points.
+export const DOWNLIGHTS = [[0, -2.3], [0, -5.0], [0, -8.7], [ROOM.side.minX + 2.5, -2.7]];
 
-  // Warm lamps down the middle of the main room, and one in the side room.
-  const lamps = [[0, -2.6], [0, -6.6], [0, -10.4], [ROOM.side.minX + 2.5, -2.7]];
-  for (const [x, z] of lamps) {
-    const l = new PointLight('#fff1e2', 4.6, 0, 2);
-    l.position.set(x, 2.9, z);
-    scene.add(l);
+export function addLights(scene) {
+  // Soft fill so the walls between the pools of light never go grey.
+  scene.add(new HemisphereLight('#fff8f0', '#6b5038', 2.1));
+
+  // The room lights point down, so they pool on the floor and leave the
+  // walls to the wall-washers above each work (see artworks.js). This is
+  // what gives the walls their soft rise and fall of light.
+  for (const [x, z] of DOWNLIGHTS) {
+    const l = new SpotLight('#fff1e2', 22, 0, 0.8, 1, 2);
+    l.position.set(x, ROOM.height - 0.05, z);
+    l.target.position.set(x, 0, z);
+    scene.add(l, l.target);
   }
 
   // A soft wash on the feature wall, where the lead work will hang.
-  const wash = new SpotLight('#ffd8b8', 52, 0, 0.85, 1, 2);
-  wash.position.set(0, 3.8, ROOM.main.minZ + 5);
+  const wash = new SpotLight('#ffd8b8', 24, 0, 0.85, 1, 2);
+  wash.position.set(0, ROOM.height - 0.2, ROOM.main.minZ + 5);
   wash.target.position.set(0, 1.7, ROOM.main.minZ);
   scene.add(wash, wash.target);
 
   // A downlight over the bench so the velvet reads green, not black.
   const benchLight = new SpotLight('#ffe6c8', 30, 0, 0.42, 0.9, 2);
-  benchLight.position.set(ROOM.bench.x, 3.95, ROOM.bench.z + 0.4);
+  benchLight.position.set(ROOM.bench.x, ROOM.height - 0.05, ROOM.bench.z + 0.4);
   benchLight.target.position.set(ROOM.bench.x, 0, ROOM.bench.z);
   scene.add(benchLight, benchLight.target);
 }
