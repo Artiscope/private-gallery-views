@@ -115,7 +115,7 @@ figure = np.sin(2 * math.pi * (u * 14 + wander * 1.8 + r4 * 3))
 pores = vnoise(u * 900 + off, v * 60 + off, 4)
 pores = np.clip((pores - 0.72) / 0.28, 0, 1)
 
-plank_tone = 0.89 + r1 * 0.2                 # plank to plank
+plank_tone = 0.9 + r1 * 0.17                 # plank to plank
 warm = (r2 - 0.5) * 0.1                      # a little warmer or cooler
 along_shade = 1 + (vnoise(v * 0.8 + off, r1 * 9, 5) - 0.5) * 0.06
 tone = plank_tone * along_shade * (
@@ -133,7 +133,10 @@ colour = np.empty(wx.shape + (3,))
 colour[..., 0] = OAK[0] * tone * (1 + warm)
 colour[..., 1] = OAK[1] * tone
 colour[..., 2] = OAK[2] * tone * (1 - warm * 1.2)
-colour = np.clip(colour, 0, 1)
+# The room's warm lamps add colour of their own, so the wood is laid down a
+# little calmer than the house oak, and reads as natural oak once lit.
+grey = colour.mean(-1, keepdims=True)
+colour = np.clip(grey + (colour - grey) * 0.82, 0, 1)
 
 # ---- Roughness: oiled oak, each plank a little different ----
 rough = 0.40 + (r4 - 0.5) * 0.12 + (streaks - 0.5) * 0.08 + pores * 0.12
