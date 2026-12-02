@@ -549,3 +549,4 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .work-panel .text-link { padding: 0 0.75rem; }
   .work-panel__nav { background: transparent; }
 }
+@media (max-width: 899px) { .work-panel { max-height: 64vh; } }
