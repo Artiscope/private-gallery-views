@@ -154,21 +154,3 @@ export function footstepsTexture() {
   t.anisotropy = 4;
   return t;
 }
-
-// The pool of light that marks where you have chosen to walk: a soft, even
-// glow with a slightly brighter rim, feathered at the edge so it sits in the
-// floor like light rather than a painted disc.
-export function floorSpotTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  grad.addColorStop(0, 'rgba(255,255,255,0.42)');
-  grad.addColorStop(0.7, 'rgba(255,255,255,0.5)');
-  grad.addColorStop(0.86, 'rgba(255,255,255,0.78)');
-  grad.addColorStop(0.93, 'rgba(255,255,255,0.35)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 256, 256);
-  return new CanvasTexture(c);
-}
