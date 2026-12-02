@@ -5,8 +5,8 @@
 import { Mesh, PlaneGeometry, MeshStandardMaterial, CanvasTexture, SRGBColorSpace } from 'three';
 import { ROOM } from './layout.js';
 
-const W = 4.2;          // metres across the lettering's canvas
-const H = 0.9;          // and its height
+const W = 6;            // metres across the lettering's canvas
+const H = 1;            // and its height
 
 export function buildTitleWall({ title, galleryName }) {
   if (!title?.trim()) return null;
@@ -24,13 +24,13 @@ export function buildTitleWall({ title, galleryName }) {
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
     if (galleryName?.trim()) {
-      g.font = `600 ${Math.round(0.05 * px)}px 'Hanken Grotesk', sans-serif`;
-      g.letterSpacing = `${Math.round(0.05 * px * 0.22)}px`;
+      g.font = `600 ${Math.round(0.06 * px)}px 'Hanken Grotesk', sans-serif`;
+      g.letterSpacing = `${Math.round(0.06 * px * 0.22)}px`;
       g.fillText(galleryName.trim().toUpperCase(), c.width / 2, 0.2 * px);
     }
     g.letterSpacing = '0px';
-    // The title: as large as fits, up to 18cm tall letters.
-    let size = 0.2 * px;
+    // The title: as large as fits, up to letters about 26cm tall.
+    let size = 0.26 * px;
     g.font = `400 ${size}px Newsreader, serif`;
     while (g.measureText(title).width > c.width * 0.94 && size > 0.06 * px) {
       size *= 0.94;
@@ -46,9 +46,9 @@ export function buildTitleWall({ title, galleryName }) {
       document.fonts.load('400 80px Newsreader'),
     ]).then(draw).catch(() => {});
   }
-  const mesh = new Mesh(new PlaneGeometry(W, H), new MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, metalness: 0 }));
+  const mesh = new Mesh(new PlaneGeometry(W, H), new MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.6, metalness: 0 }));
   // On the entrance wall, facing down the room, above the tallest works.
-  mesh.position.set((ROOM.main.minX + ROOM.main.maxX) / 2, ROOM.height - 0.25 - H / 2, ROOM.main.maxZ - 0.004);
+  mesh.position.set((ROOM.main.minX + ROOM.main.maxX) / 2, ROOM.height - 0.18 - H / 2, ROOM.main.maxZ - 0.004);
   mesh.rotation.y = Math.PI;
   mesh.renderOrder = 2;
   return mesh;
