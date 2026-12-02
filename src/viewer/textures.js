@@ -1,23 +1,24 @@
 import { TextureLoader, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 
-// Metres per repeat of the oak texture. The texture is drawn by
-// scripts/make-textures.mjs at 2.036m by 2.291m; laying it at 70% gives a
-// finer, quieter herringbone (planks about 6cm by 38cm).
-export const FLOOR_SCALE = 0.7;
-export const FLOOR_TILE = [2.036 * FLOOR_SCALE, 2.291 * FLOOR_SCALE];
+// Metres per repeat of the oak floor maps (planks 7cm by 49cm in
+// herringbone), from scripts/make-floor.py and public/textures/floor.json.
+export const FLOOR_TILE = [1.5839, 1.3859];
 
 export async function loadSurfaceTextures(renderer) {
   const loader = new TextureLoader();
-  const [oak, plaster] = await Promise.all([
-    loader.loadAsync('/textures/oak-herringbone.jpg'),
+  const [oak, oakRough, oakNormal, plaster] = await Promise.all([
+    loader.loadAsync('/textures/oak-floor-colour.jpg'),
+    loader.loadAsync('/textures/oak-floor-rough.jpg'),
+    loader.loadAsync('/textures/oak-floor-normal.jpg'),
     loader.loadAsync('/textures/plaster.jpg'),
   ]);
-  for (const t of [oak, plaster]) {
-    t.colorSpace = SRGBColorSpace;
+  // Colour images are sRGB; the roughness and normal maps are plain data.
+  for (const t of [oak, plaster]) t.colorSpace = SRGBColorSpace;
+  for (const t of [oak, oakRough, oakNormal, plaster]) {
     t.wrapS = t.wrapT = RepeatWrapping;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
-  return { oak, plaster };
+  return { oak, oakRough, oakNormal, plaster };
 }
 
 // A soft dark oval, used to fake the contact shadow under things.

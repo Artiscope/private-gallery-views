@@ -1,4 +1,6 @@
 // Makes the room's surface textures, so nothing is downloaded from elsewhere.
+// The floor now comes from scripts/make-floor.py (colour, roughness and
+// normal maps); the oak written here is no longer used by the room.
 //   oak-herringbone.jpg  dark oak planks laid in herringbone, tiles seamlessly
 //   plaster.jpg          faint soft mottling for the plaster walls
 import sharp from 'sharp';

@@ -2,54 +2,57 @@
 // the shadow gap glow and the ceiling downlights.
 import {
   Group, Mesh, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial,
-  CircleGeometry, RingGeometry, AdditiveBlending, Color, DoubleSide, Vector3,
+  CircleGeometry, RingGeometry, AdditiveBlending, Color, DoubleSide, Vector2, Vector3, ShaderChunk,
 } from 'three';
 import { ROOM } from './layout.js';
 import { DOWNLIGHTS } from './lighting.js';
 import { FLOOR_TILE, topGlowTexture, edgeFadeTexture, sideFadeTexture, haloTexture } from './textures.js';
 
-// The oak, made quieter: the texture's plank-to-plank contrast is pulled in
-// towards its average colour and its colour softened a little, inside the
-// floor's own material, so the eye goes to the art and not the floor.
-// OAK_MEAN is the texture's average colour (linear), measured from the file.
-const OAK_MEAN = [0.364, 0.2, 0.086];
-const OAK_CONTRAST = 0.5;
-const OAK_SATURATION = 0.8;
-function quietOak(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.oakMean = { value: new Vector3(...OAK_MEAN) };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform vec3 oakMean;\nvoid main() {')
-      .replace('#include <map_fragment>', `
-#ifdef USE_MAP
-  vec4 oakTexel = texture2D( map, vMapUv );
-  float oakGrey = dot( oakTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-  oakTexel.rgb = mix( vec3( oakGrey ), oakTexel.rgb, ${OAK_SATURATION.toFixed(2)} );
-  oakTexel.rgb = mix( oakMean, oakTexel.rgb, ${OAK_CONTRAST.toFixed(2)} );
-  diffuseColor *= oakTexel;
-#endif`);
+// The oak floor: colour, roughness and normal maps (scripts/make-floor.py),
+// so every plank has its own grain, sheen and bevelled seams.
+//
+// Its reflections come from a capture of the finished room (see index.js),
+// "box projected": each reflection is traced to the wall it would really
+// come from, so lit walls, works and the bench appear in the right place in
+// the floor rather than floating at infinity. Until the capture is made,
+// box projection is off (boxOn = 0) and a stand-in reflection is used.
+function oakFloor(textures) {
+  const box = {
+    boxMin: { value: new Vector3() }, boxMax: { value: new Vector3() },
+    boxCapture: { value: new Vector3() }, boxOn: { value: 0 },
   };
-  material.customProgramCacheKey = () => 'quiet-oak';
+  const material = new MeshStandardMaterial({
+    map: textures.oak, roughnessMap: textures.oakRough, normalMap: textures.oakNormal,
+    roughness: 1, metalness: 0, normalScale: new Vector2(0.9, 0.9),
+  });
+  material.userData.box = box;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, box);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'varying vec3 vBoxWorldPos;\nvoid main() {')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n\tvBoxWorldPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    const pars = ShaderChunk.envmap_physical_pars_fragment.replace(
+      'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',
+      'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\n\t\treflectVec = boxProject( reflectVec );',
+    );
+    shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>', `
+uniform vec3 boxMin;
+uniform vec3 boxMax;
+uniform vec3 boxCapture;
+uniform float boxOn;
+varying vec3 vBoxWorldPos;
+vec3 boxProject( vec3 v ) {
+  if ( boxOn < 0.5 ) return v;
+  vec3 rbMax = ( boxMax - vBoxWorldPos ) / v;
+  vec3 rbMin = ( boxMin - vBoxWorldPos ) / v;
+  vec3 rb = vec3( v.x > 0.0 ? rbMax.x : rbMin.x, v.y > 0.0 ? rbMax.y : rbMin.y, v.z > 0.0 ? rbMax.z : rbMin.z );
+  float fa = min( min( rb.x, rb.y ), rb.z );
+  return normalize( vBoxWorldPos + v * fa - boxCapture );
+}
+${pars}`);
+  };
+  material.customProgramCacheKey = () => 'oak-floor-box';
   return material;
-}
-
-const PLASTER_TILE = 2.5; // metres per repeat of the plaster mottling
-
-// A flat panel facing +z by default, with its texture scaled to real metres.
-function panel(width, height, material, tile = PLASTER_TILE) {
-  const geo = new PlaneGeometry(width, height);
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * width) / tile, (uv.getY(i) * height) / tile);
-  return new Mesh(geo, material);
-}
-
-// Places a wall panel. `facing` is the direction the visible side looks.
-function wall(group, material, { x, z, width, y0 = 0, y1 = ROOM.height, facing }) {
-  const m = panel(width, y1 - y0, material);
-  m.position.set(x, (y0 + y1) / 2, z);
-  m.rotation.y = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 }[facing];
-  group.add(m);
-  return m;
 }
 
 export function buildRoom({ colours, featureWallColour, textures }) {
@@ -66,9 +69,7 @@ export function buildRoom({ colours, featureWallColour, textures }) {
   // Warm charcoal, drawn flat rather than lit, so the lamps below never
   // leave bright patches on it. The downlights' halos are added on top.
   const ceiling = new MeshBasicMaterial({ color: '#2b2622', toneMapped: false });
-  const oak = quietOak(new MeshStandardMaterial({
-    color: new Color(1, 1, 1), map: textures.oak, roughness: 0.48, metalness: 0,
-  }));
+  const oak = oakFloor(textures);
   oak.userData.reflective = 0.9;
 
   // Floor: one sheet under both rooms, herringbone at true plank size.

@@ -13,7 +13,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, SRGBColorSpace, NeutralToneMapping, MathUtils,
   Raycaster, Vector2, Vector3, Mesh, RingGeometry, CircleGeometry, MeshBasicMaterial, AdditiveBlending,
-  CatmullRomCurve3, Group,
+  CatmullRomCurve3, Group, CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator,
 } from 'three';
 import { colours } from '../theme.js';
 import { ROOM } from './layout.js';
@@ -133,6 +133,35 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   })));
   const clickTargets = art.items.flatMap((i) => i.targets);
   const floor = scene.getObjectByName('floor');
+
+  // The floor reflects the real room: capture it once, now the works are
+  // hung, from the middle of the main room at about chest height, and give
+  // that to the floor. Its box projection (room.js) then places each
+  // reflection where the wall it comes from really is. Done once at
+  // loading, so it costs nothing while walking.
+  try {
+    const box = floor.material.userData.box;
+    const target = new WebGLCubeRenderTarget(256, { type: HalfFloatType });
+    const capture = new CubeCamera(0.05, 40, target);
+    const cz = (ROOM.main.minZ + ROOM.main.maxZ) / 2;
+    capture.position.set(0, 1.2, cz);
+    floor.visible = false;
+    capture.update(renderer, scene);
+    floor.visible = true;
+    const pmrem = new PMREMGenerator(renderer);
+    const roomReflection = pmrem.fromCubemap(target.texture).texture;
+    pmrem.dispose();
+    target.dispose();
+    floor.material.envMap = roomReflection;
+    floor.material.envMapIntensity = 1;
+    box.boxMin.value.set(ROOM.main.minX, 0, ROOM.main.minZ);
+    box.boxMax.value.set(ROOM.main.maxX, ROOM.height, ROOM.main.maxZ);
+    box.boxCapture.value.copy(capture.position);
+    box.boxOn.value = 1;
+    floor.material.needsUpdate = true;
+  } catch {
+    floor.visible = true; // keep the stand-in reflection
+  }
   const solids = [];
   for (const g of [roomGroup, benchGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
 

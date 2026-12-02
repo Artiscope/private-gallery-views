@@ -146,29 +146,6 @@ function coneTexture() {
   return t;
 }
 
-// A long soft streak of warm light on the polished floor below each work,
-// suggesting the reflection of its pool of light.
-function streakTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 128;
-  const g = c.getContext('2d');
-  const v = g.createLinearGradient(0, 0, 0, 128);
-  v.addColorStop(0, 'rgba(255,255,255,0.9)');
-  v.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = v;
-  g.fillRect(0, 0, 64, 128);
-  g.globalCompositeOperation = 'destination-in';
-  const h = g.createLinearGradient(0, 0, 64, 0);
-  h.addColorStop(0, 'rgba(0,0,0,0)');
-  h.addColorStop(0.5, 'rgba(0,0,0,1)');
-  h.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = h;
-  g.fillRect(0, 0, 64, 128);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
-
 export function buildArtworks(placements, { colours, renderer, reflections }) {
   const group = new Group();
   const loader = new TextureLoader();
@@ -209,10 +186,6 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   });
   const coneMat = new MeshBasicMaterial({
     map: coneTexture(), color: new Color('#ffd9a8'), transparent: true, opacity: 0.4,
-    blending: AdditiveBlending, depthWrite: false,
-  });
-  const streakMat = new MeshBasicMaterial({
-    map: streakTexture(), color: new Color('#ffcf9c'), transparent: true, opacity: 0.09,
     blending: AdditiveBlending, depthWrite: false,
   });
   const brass = new MeshStandardMaterial({ color: colours.brass, metalness: 1, roughness: 0.3, envMap: reflections, envMapIntensity: 1.2 });
@@ -333,13 +306,6 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     cone.userData.fine = true;
     piece.add(cone);
 
-    // Warm sheen on the floor in front of the work.
-    const streak = new Mesh(new PlaneGeometry(W * 0.9 + 0.3, 1.8), streakMat);
-    streak.rotation.x = -Math.PI / 2;
-    streak.position.set(0, -p.centre[1] + 0.006, 0.9);
-    streak.renderOrder = 2;
-    streak.userData.fine = true;
-    piece.add(streak);
 
     for (const m of [picture, ...solidParts]) m.userData.workIndex = index;
     group.add(piece);
