@@ -20,14 +20,59 @@
 - One obvious next move per screen, written as words.
 - Test every screen on a phone size before showing me.
 
-## Design rules (whole site, staff pages included)
-- Must look human-made and expensive, never like a template.
-- Titles: Cormorant Garamond. Details: Mulish. Self-host both.
-- No hairline dividing rules. Separate things with space.
-- No arrow icons, no boxed arrow buttons. Use words:
+## Design rules (whole site, staff pages, emails and the 3D room)
+The site must look designed by a person with taste: an expensive gallery's
+own work, never a template or anything that reads as AI-made. Check every
+screen against this list before showing it to me.
+
+### Type
+- Two families only: one serif for titles, one sans serif for details.
+  Current pair: Cormorant Garamond and Mulish, self-hosted. The pair is
+  chosen by me from a visual sample; never swap a font without asking.
+- Never use as the main face: Inter, Roboto, Open Sans, Poppins,
+  Montserrat, Lato, Space Grotesk, Playfair Display, or a system default.
+- A fixed type scale, used consistently: 12, 14, 16, 20, 28, 40, 56px
+  (phones may step down one size). No sizes in between.
+- Titles: tight leading (1.0 to 1.1), sentence case, no letter-spacing.
+  Body: 1.5 to 1.6 leading, 45 to 75 characters a line.
+- Letter-spacing and capitals only for small labels (12px), sparingly.
+- Real typographic punctuation: curly quotes and apostrophes, proper
+  ellipsis, "x" in sizes (120 x 90 cm). No em or en dashes in copy.
+
+### Layout
+- Spacing from one scale only: 4, 8, 12, 16, 24, 32, 48, 64, 96px.
+- Left-aligned text by default. Centre only single short lines.
+- Generous space; let the art and the room lead. Fewer, larger things.
+- Asymmetry is welcome. Avoid the stock layouts: centred hero with a
+  generic headline, three cards with icons in a row, icon-in-a-circle
+  feature grids, pricing-table styling.
+
+### Colour and surface
+- House colours only. Brass is an accent, about 10% of any screen.
+- No gradients on interface surfaces, no glows, no neon, no purple-blue.
+- No drop-shadow cards, no floating blobs or decorative shapes, no
+  "glass" effects beyond the soft blur behind panels over the room.
+- One corner radius family: 2px for buttons and fields, 4px for panels,
+  12 to 14px only for the phone's bottom sheet.
+
+### Detail
+- No hairline dividing rules. Separate things with space and tone.
+- No arrow icons, no boxed arrow buttons, no chevrons. Use words:
   "Next work", "Previous work", "Step back to the room".
-- No gradient backgrounds on UI, no emoji, no drop-shadow cards.
+- No emoji, no sparkle or magic-wand icons, no stock illustrations,
+  no icon where a word is clearer.
 - Touch targets at least 44px. Text contrast at least 4.5 to 1.
+- Motion is slow and calm: fades and eases, nothing bouncy or springy.
+
+### Words
+- Plain, specific, warm, in British English. Write as a gallery would.
+- Never: "elevate", "seamless", "unlock", "discover the future of",
+  "immersive experience", "curated for you", "game-changer", "effortless".
+- No exclamation marks. No filler. Never invent facts, prices or names.
+
+### Process
+- Show me a visual sample of any new screen before building it.
+- Before showing any screen, check it against this list and fix what fails.
 
 ## Colours
 - Plaster wall      #f4f2ee (gallery white; was #e9dfcd)
