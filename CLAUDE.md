@@ -54,7 +54,7 @@ screen against this list before showing it to me.
 - No gradients on interface surfaces, no glows, no neon, no purple-blue.
 - No drop-shadow cards, no floating blobs or decorative shapes.
 - Glass is allowed only for the panels over the 3D room (owner's choice,
-  2 December 2026): smoked glass in the room's own wall colour, with a
+  2 December 2026): frosted ivory glass with dark ink text, with a
   soft blur and one fine light edge. No glass anywhere else.
 - One corner radius family: 2px for buttons and fields, 4px for panels,
   12 to 14px only for the phone's bottom sheet.

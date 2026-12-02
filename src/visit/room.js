@@ -5,20 +5,6 @@ import { getShortlist } from '../data/index.js';
 import { detailsList, keepButton, enquireBlock } from './work-bits.js';
 import { setupPageActions, shortlistCountText } from './actions.js';
 import { record, createStandTimer } from '../data/activity.js';
-import { colours } from '../theme.js';
-
-// The panels over the room take their colour from the room's main wall: a
-// deep shade of the same colour, darker than the wall even in shadow, so a
-// card reads as part of the room yet always stands clear of the wall.
-function roomPanelColours(el, wallHex) {
-  const hex = /^#[0-9a-f]{6}$/i.test(wallHex || '') ? wallHex : colours.featureWall;
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const at = (k, a) => `rgba(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)}, ${a})`;
-  el.style.setProperty('--panel', at(0.42, 1));
-  el.style.setProperty('--panel-over', at(0.42, 0.58));   // glass: the room shows through
-  el.style.setProperty('--panel-sheet', at(0.42, 0.97));
-  el.style.setProperty('--panel-raised', at(0.62, 1));
-}
 
 let stage = null;
 let viewerPromise = null;
@@ -162,7 +148,6 @@ export function attachTourUi(root, data) {
   if (!viewer) return;
   const { works } = data;
   const ui = root.querySelector('.room-ui');
-  roomPanelColours(ui, data.gallery?.feature_wall_colour);
   const body = ui.querySelector('.work-panel__body');
   setupPageActions(data, data.viewing.token);
   const token = data.viewing.token;

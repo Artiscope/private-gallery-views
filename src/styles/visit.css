@@ -487,3 +487,28 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .work-panel .details dt, .work-panel .details dd { font-size: var(--t14); }
   .work-panel .details { row-gap: 0.25rem; }
 }
+
+/* ================= Premium: ivory glass (owner's choice) ================= */
+/* The panels over the room are frosted ivory glass with dark ink, so they
+   stand clear of every wall, light or dark, like a printed card held up in
+   the room. */
+.room-chip, .tour-panel, .work-panel, .closer-bar {
+  --text: #1f1a1c; --quiet: #5e544d; --panel: #f1ede5; --panel-raised: rgba(31, 26, 28, 0.07);
+  color: var(--text);
+  background: rgba(244, 240, 232, 0.74);
+  -webkit-backdrop-filter: blur(28px) saturate(1.2) brightness(1.15);
+  backdrop-filter: blur(28px) saturate(1.2) brightness(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+@media (max-width: 899px) {
+  .work-panel, .tour-panel, .closer-bar { background: rgba(244, 240, 232, 0.95); }
+}
+.room-ui .button { color: #1f1a1c; }
+.tour-panel .eyebrow { color: #7a5c24; }
+.work-panel__body .count { color: #5e544d; }
+.work-panel__byline { color: #4a413b; }
+.work-panel .details dt { color: #5e544d; }
+.room-chip.text-link, .tour-panel .text-link, .work-panel .text-link, .closer-bar .text-link {
+  color: #1f1a1c; text-decoration-color: rgba(122, 92, 36, 0.6);
+}
+.contact-option:hover { filter: none; background: rgba(31, 26, 28, 0.12); }
