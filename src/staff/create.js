@@ -1,7 +1,11 @@
 // Create a private view: one screen, three steps, then the link to copy.
 import { esc } from '../visit/html.js';
 import { shell } from './shell.js';
-import { listWorks, thumbUrls, createViewing, getViewingForCopy, viewingLink } from '../data/staff-source.js';
+import { listWorks, thumbUrls, createViewing, getViewingForCopy, viewingLink, showLink, embedCode } from '../data/staff-source.js';
+
+// "Spring Exhibition 2027" becomes "spring-exhibition-2027".
+export const toSlug = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 
 const MAX_WORKS = 20;
 const toDateInput = (d) => d.toISOString().slice(0, 10);
@@ -27,14 +31,24 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
       <section class="create__step">
         <p class="eyebrow">Step 1 of 3</p>
         <h2>Who is it for?</h2>
-        <label class="field"><span class="field__label">Collector's name</span>
+        <fieldset class="field"><legend class="visually-hidden">Who is it for?</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="kind" value="private" checked><span>One collector, with a private link</span></label>
+            <label class="choice"><input type="radio" name="kind" value="show"><span>Everyone, as a public show</span></label>
+          </div></fieldset>
+        <label class="field" data-private-only><span class="field__label">Collector's name</span>
           <input class="field__input" name="collector" autocomplete="off" required>
           <span class="field__error" data-err="collector" hidden></span></label>
         <label class="field"><span class="field__label">Personal note <span class="field__optional">(optional)</span></span>
           <span class="field__hint">Shown on the welcome screen.</span>
           <textarea class="field__input field__input--area" name="note" rows="3">${esc(copy?.note ?? '')}</textarea></label>
-        <label class="field"><span class="field__label">Exhibition title <span class="field__optional">(optional)</span></span>
-          <input class="field__input" name="exhibition" value="${esc(copy?.exhibition_title ?? '')}"></label>
+        <label class="field"><span class="field__label">Exhibition title <span class="field__optional" data-private-only>(optional)</span></span>
+          <input class="field__input" name="exhibition" value="${esc(copy?.exhibition_title ?? '')}">
+          <span class="field__error" data-err="exhibition" hidden></span></label>
+        <label class="field" data-show-only hidden><span class="field__label">Web address</span>
+          <span class="field__hint">The show will be at ${esc(location.origin)}/show/<strong data-slug-preview></strong></span>
+          <input class="field__input" name="slug" autocomplete="off" inputmode="url" pattern="[a-z0-9-]+">
+          <span class="field__error" data-err="slug" hidden></span></label>
       </section>
 
       <section class="create__step">
@@ -87,6 +101,23 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
 
   const form = app.querySelector('form');
   const orderEl = app.querySelector('[data-order]');
+  let slugTouched = false;
+  const isShow = () => form.elements.kind.value === 'show';
+  const syncKind = () => {
+    form.querySelectorAll('[data-private-only]').forEach((el) => { el.hidden = isShow(); });
+    form.querySelectorAll('[data-show-only]').forEach((el) => { el.hidden = !isShow(); });
+    form.elements.prices.value = isShow() ? 'no' : 'yes';
+    form.querySelector('.field--short .field__label').textContent = isShow() ? 'Show stays open until' : 'Link stays open until';
+    form.querySelector('[type="submit"]').textContent = isShow() ? 'Create public show' : 'Create private view';
+    if (!copy) app.querySelector('.staff-head h1').textContent = isShow() ? 'Create a public show' : 'Create a private view';
+  };
+  const syncSlug = () => {
+    if (!slugTouched) form.elements.slug.value = toSlug(form.elements.exhibition.value);
+    app.querySelector('[data-slug-preview]').textContent = form.elements.slug.value || '...';
+  };
+  form.querySelectorAll('[name="kind"]').forEach((r) => r.addEventListener('change', () => { syncKind(); syncSlug(); }));
+  form.elements.exhibition.addEventListener('input', syncSlug);
+  form.elements.slug.addEventListener('input', () => { slugTouched = true; form.elements.slug.value = toSlug(form.elements.slug.value) || form.elements.slug.value.toLowerCase(); syncSlug(); });
   const err = (name, text) => { const el = form.querySelector(`[data-err="${name}"]`); el.textContent = text || ''; el.hidden = !text; };
 
   function drawOrder() {
@@ -163,9 +194,18 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const collector = form.elements.collector.value.trim();
+    const exhibition = form.elements.exhibition.value.trim();
+    const slug = toSlug(form.elements.slug.value);
     const ends = form.elements.ends.value;
     let bad = false;
-    err('collector', collector ? '' : "Please enter the collector's name."); bad ||= !collector;
+    if (isShow()) {
+      err('collector', '');
+      err('exhibition', exhibition ? '' : 'Please give the show a title.'); bad ||= !exhibition;
+      err('slug', slug ? '' : 'Please choose a web address, for example spring-exhibition.'); bad ||= !slug;
+    } else {
+      err('exhibition', ''); err('slug', '');
+      err('collector', collector ? '' : "Please enter the collector's name."); bad ||= !collector;
+    }
     err('works', state.chosen.length ? '' : 'Please tick at least one work.'); bad ||= !state.chosen.length;
     const endsAt = ends ? new Date(`${ends}T23:59:00`) : null;
     const endOk = endsAt && endsAt > new Date();
@@ -176,14 +216,17 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
     button.disabled = true; button.textContent = 'Creating';
     try {
       const { token } = await createViewing({
-        collectorName: collector, note: form.elements.note.value.trim(), exhibitionTitle: form.elements.exhibition.value.trim(),
+        kind: isShow() ? 'show' : 'private', slug: isShow() ? slug : null,
+        collectorName: isShow() ? null : collector, note: form.elements.note.value.trim(), exhibitionTitle: exhibition,
         workIds: state.chosen, leadId: state.lead, showPrices: form.elements.prices.value === 'yes', endsAt: endsAt.toISOString(),
       });
-      showCreated(app, me, collector, token, endsAt);
+      if (isShow()) showShowCreated(app, exhibition, slug, endsAt);
+      else showCreated(app, me, collector, token, endsAt);
     } catch (ex) {
       console.warn(ex);
-      button.disabled = false; button.textContent = 'Create private view';
-      err('form', 'The private view could not be created just now. Please try again in a moment.');
+      button.disabled = false; button.textContent = isShow() ? 'Create public show' : 'Create private view';
+      if (/duplicate|unique/i.test(ex?.message || '')) err('slug', 'That web address is already used by another show. Please choose another.');
+      else err('form', 'This could not be created just now. Please try again in a moment.');
     }
   });
 }
@@ -203,6 +246,31 @@ function showCreated(app, me, collector, token, endsAt) {
       <div class="staff-actions staff-actions--quiet">
         <a class="text-link" href="/staff/viewings" data-link>Go to my viewings</a>
         <a class="text-link" href="/staff/new" data-link>Create another</a>
+      </div>
+    </section>`;
+  app.querySelector('h1').focus();
+}
+
+function showShowCreated(app, title, slug, endsAt) {
+  const link = showLink(slug);
+  app.querySelector('.staff-main').innerHTML = `
+    <section class="created">
+      <p class="eyebrow">Public show created</p>
+      <h1 tabindex="-1">${esc(title)}</h1>
+      <p class="staff-lead">Anyone with the address can visit until ${endsAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. Nothing about visitors is recorded.</p>
+      <p class="created__link">${esc(link)}</p>
+      <div class="staff-actions">
+        <button class="button" type="button" data-copy="${esc(link)}">Copy link</button>
+        <a class="text-link" href="${esc(link)}" target="_blank" rel="noopener">Open it</a>
+      </div>
+      <h2 class="created__sub">To show it in your Shopify shop</h2>
+      <p class="staff-lead">Copy these two lines and paste them into a Custom Liquid section of your shop's theme.</p>
+      <pre class="created__code">${esc(embedCode(slug))}</pre>
+      <div class="staff-actions">
+        <button class="button button--quiet" type="button" data-copy="${esc(embedCode(slug))}">Copy the code for Shopify</button>
+      </div>
+      <div class="staff-actions staff-actions--quiet">
+        <a class="text-link" href="/staff/viewings" data-link>Go to my viewings</a>
       </div>
     </section>`;
   app.querySelector('h1').focus();

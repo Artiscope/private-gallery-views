@@ -1,10 +1,10 @@
 // The works the visitor kept, with one way to send them to the salesperson.
 import { esc, framedImage } from './html.js';
-import { getShortlist, formatSize, isDemoToken } from '../data/index.js';
+import { getShortlist, formatSize, isLocalOnly } from '../data/index.js';
 import { emailHref, shortlistMessage } from './contact.js';
 
 export function renderShortlist({ gallery, staff, viewing, works }, base) {
-  document.title = `Your shortlist, a private view for ${viewing.collector_name}`;
+  document.title = viewing.kind === 'show' ? `Your shortlist, ${viewing.exhibition_title}` : `Your shortlist, a private view for ${viewing.collector_name}`;
   const ids = getShortlist(viewing.token);
   const kept = works.filter((w) => ids.includes(w.id));
 
@@ -23,7 +23,7 @@ export function renderShortlist({ gallery, staff, viewing, works }, base) {
     </section>`;
   }
 
-  const subject = `My shortlist from the private view`;
+  const subject = viewing.kind === 'show' ? `My shortlist from ${viewing.exhibition_title}` : 'My shortlist from the private view';
   const items = kept.map((w) => `
     <li class="kept">
       <div class="kept__image">${framedImage(w, w.images.thumb, `${w.title} by ${w.artist}`, { frameWidth: '4px' })}</div>
@@ -40,7 +40,7 @@ export function renderShortlist({ gallery, staff, viewing, works }, base) {
     <h1 tabindex="-1">Your shortlist</h1>
     <p>${kept.length === 1 ? '1 work kept. Send it' : `${kept.length} works kept. Send them`} to ${esc(staff.name)} and they will be in touch.</p>
     <div class="calm__actions" data-send-area>
-      ${isDemoToken(viewing.token)
+      ${isLocalOnly(viewing.token)
         ? `<a class="button" href="${esc(emailHref(staff, subject, shortlistMessage(staff, kept)))}">Send my shortlist to ${esc(staff.name)}</a>`
         : `<button class="button" type="button" data-act="send-shortlist">Send my shortlist to ${esc(staff.name)}</button>`}
     </div>

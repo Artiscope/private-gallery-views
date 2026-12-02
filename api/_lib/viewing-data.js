@@ -1,0 +1,68 @@
+// Builds what a visitor's page needs for one viewing or public show: only
+// the fields the page shows, with picture links that expire.
+import { BUCKET, SIGNED_URL_SECONDS, viewingStatus } from './supabase-admin.js';
+
+const FIELDS = `id, kind, token, slug, collector_name, exhibition_title, note, show_prices, ends_at, closed_at, created_at,
+  gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, enquiry_email, enquiry_whatsapp ),
+  staff:staff ( id, name, email, phone, whatsapp )`;
+
+/** where: { token } or { slug }; kind: 'private' | 'show' */
+export async function loadVisitorRecord(db, where, kind) {
+  let q = db.from('viewings').select(FIELDS).eq('kind', kind);
+  q = where.token ? q.eq('token', where.token) : q.eq('slug', where.slug);
+  const { data: v, error } = await q.maybeSingle();
+  if (error) throw error;
+
+  // In a public show, enquiries go to the gallery, not to one salesperson.
+  const contact = (row) => (kind === 'show'
+    ? { name: row.gallery.name, email: row.gallery.enquiry_email, whatsapp: row.gallery.enquiry_whatsapp, phone: null }
+    : row.staff);
+
+  const status = viewingStatus(v);
+  if (status === 'not-found') return { status };
+  if (status === 'closed') {
+    const c = contact(v);
+    return { status, gallery: { name: v.gallery.name }, staff: { name: c.name, email: c.email }, viewing: { kind, collector_name: v.collector_name, exhibition_title: v.exhibition_title } };
+  }
+
+  const { data: links, error: linkError } = await db.from('viewing_works')
+    .select(`position, is_lead, work:works ( id, title, artist, year, medium, width_cm, height_cm,
+      framed, frame_colour, price, url, image_thumb, image_large, image_detail, archived )`)
+    .eq('viewing_id', v.id).order('position');
+  if (linkError) throw linkError;
+
+  const live = links.filter((l) => l.work && !l.work.archived);
+  const paths = live.flatMap((l) => [l.work.image_thumb, l.work.image_large, l.work.image_detail]).filter(Boolean);
+  const signed = new Map();
+  if (paths.length) {
+    const { data: urls, error: signError } = await db.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
+    if (signError) throw signError;
+    for (const u of urls) if (u.signedUrl) signed.set(u.path, u.signedUrl);
+  }
+
+  const { gallery } = v;
+  return {
+    status,
+    gallery: {
+      id: gallery.id, name: gallery.name, logo: gallery.logo, accent_colour: gallery.accent_colour,
+      feature_wall_colour: gallery.feature_wall_colour, privacy_notice_url: gallery.privacy_notice_url,
+    },
+    staff: contact(v),
+    viewing: {
+      id: v.id, kind, slug: v.slug, collector_name: v.collector_name, exhibition_title: v.exhibition_title,
+      note: v.note, show_prices: v.show_prices, ends_at: v.ends_at, closed_at: v.closed_at,
+    },
+    works: live.map(({ work: w }) => ({
+      id: w.id, title: w.title, artist: w.artist, year: w.year, medium: w.medium,
+      width_cm: Number(w.width_cm), height_cm: Number(w.height_cm),
+      framed: w.framed, frame_colour: w.frame_colour,
+      price: v.show_prices ? w.price : null, url: w.url,
+      images: {
+        thumb: signed.get(w.image_thumb) ?? null,
+        large: signed.get(w.image_large) ?? signed.get(w.image_thumb) ?? null,
+        detail: signed.get(w.image_detail) ?? null,
+      },
+    })),
+    viewing_works: live.map((l) => ({ work_id: l.work.id, position: l.position, is_lead: l.is_lead })),
+  };
+}

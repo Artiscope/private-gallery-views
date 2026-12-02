@@ -17,18 +17,20 @@ export function whatsappHref(staff, text) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
-export const workMessage = (staff, work) =>
-  `Hello ${staff.name}, I am interested in ${workLabel(work)}, from the private view you prepared for me. Could you tell me more?`;
+export const workMessage = (staff, work, viewing) => (viewing?.kind === 'show'
+  ? `Hello ${staff.name}, I am interested in ${workLabel(work)}, from your exhibition ${viewing.exhibition_title}. Could you tell me more?`
+  : `Hello ${staff.name}, I am interested in ${workLabel(work)}, from the private view you prepared for me. Could you tell me more?`);
 
 export const shortlistMessage = (staff, works) =>
   `Hello ${staff.name}, these are the works I would like to discuss:\n\n${works.map((w) => `- ${workLabel(w)}`).join('\n')}`;
 
 // The three choices, shown once the visitor selects "Enquire about this work".
-export function contactOptions(staff, work) {
+export function contactOptions(staff, work, viewing) {
+  const allowCall = viewing?.kind !== 'show'; // public shows: email or WhatsApp to the gallery
   return `
-    <a class="contact-option" data-contact="email" data-work="${esc(work.id)}" href="${esc(emailHref(staff, workLabel(work), workMessage(staff, work)))}">Email ${esc(staff.name)}</a>
-    <a class="contact-option" data-contact="whatsapp" data-work="${esc(work.id)}" href="${esc(whatsappHref(staff, workMessage(staff, work)))}" target="_blank" rel="noopener">WhatsApp ${esc(staff.name)}</a>
-    <button class="contact-option" type="button" data-act="call" data-work="${esc(work.id)}">Request a call</button>`;
+    <a class="contact-option" data-contact="email" data-work="${esc(work.id)}" href="${esc(emailHref(staff, workLabel(work), workMessage(staff, work, viewing)))}">Email ${esc(staff.name)}</a>
+    <a class="contact-option" data-contact="whatsapp" data-work="${esc(work.id)}" href="${esc(whatsappHref(staff, workMessage(staff, work, viewing)))}" target="_blank" rel="noopener">WhatsApp ${esc(staff.name)}</a>
+    ${allowCall ? `<button class="contact-option" type="button" data-act="call" data-work="${esc(work.id)}">Request a call</button>` : ''}`;
 }
 
 // ---- Request a call ----

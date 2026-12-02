@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     const db = admin();
     const { data: v, error } = await db.from('viewings')
       .select('id, ends_at, closed_at, collector_name, staff:staff ( name, email ), gallery:galleries ( name )')
-      .eq('token', token).maybeSingle();
+      .eq('token', token).eq('kind', 'private').maybeSingle();
     if (error) throw error;
     if (viewingStatus(v) !== 'open') return send(res, 404, { ok: false, reason: 'closed' });
 

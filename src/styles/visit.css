@@ -339,3 +339,13 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 @media (max-height: 520px) and (orientation: landscape) { .work-panel__nav { bottom: -1rem; } }
 
 .sent-note { font-family: var(--serif); font-size: 1.6rem; color: var(--brass); }
+
+/* Inside a shop page */
+.fullscreen-chip {
+  position: fixed; z-index: 50; right: max(0.75rem, env(safe-area-inset-right)); bottom: max(0.75rem, env(safe-area-inset-bottom));
+  min-height: var(--touch); padding: 0 1rem; border: 0; border-radius: 2px; cursor: pointer;
+  background: var(--panel); color: var(--text); font: 600 0.92rem/1 var(--sans); letter-spacing: 0.02em;
+}
+.fullscreen-chip:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.is-embedded .room-ui .tour-panel, .is-embedded .closer-bar { margin-bottom: 4rem; }
+.is-embedded .welcome, .is-embedded .works, .is-embedded .list-end, .is-embedded .kept-list { padding-bottom: 5rem; }

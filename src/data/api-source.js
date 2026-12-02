@@ -16,6 +16,18 @@ export async function fetchViewing(token) {
   }
 }
 
+export async function fetchShow(slug) {
+  let res;
+  try {
+    res = await fetch(`/api/show?slug=${encodeURIComponent(slug)}`);
+  } catch {
+    return { status: 'unavailable' };
+  }
+  if (res.status === 404) return { status: 'not-found' };
+  if (!res.ok) return { status: 'unavailable' };
+  try { return await res.json(); } catch { return { status: 'unavailable' }; }
+}
+
 export async function postCallRequest(token, { workId, phone, preferredTime }) {
   try {
     const res = await fetch('/api/call-request', {

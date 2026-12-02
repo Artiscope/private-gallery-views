@@ -28,7 +28,7 @@ export function viewingStatus(v) {
 export async function openViewingByToken(db, token) {
   const { data: v, error } = await db.from('viewings')
     .select('id, collector_name, ends_at, closed_at, first_open_emailed_at, staff:staff ( name, email ), gallery:galleries ( name )')
-    .eq('token', token).maybeSingle();
+    .eq('token', token).eq('kind', 'private').maybeSingle();
   if (error) throw error;
   return viewingStatus(v) === 'open' ? v : null;
 }

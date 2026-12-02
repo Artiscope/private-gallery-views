@@ -9,6 +9,19 @@ const env = loadEnv();
 requireSecret(env);
 const BASE = env.TEST_BASE_URL || 'http://localhost:5173';
 const links = JSON.parse(readFileSync('.test-links.json', 'utf8'));
+const adminDbEarly = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+
+// Each run makes its own open test view (so closing views by hand while
+// trying the site never breaks these checks) and removes it at the end.
+{
+  const { data: g } = await adminDbEarly.from('galleries').select('id, staff(id, email)').eq('name', '[Test gallery A]').single();
+  const staffId = g.staff.find((s) => s.email === 'staff-a@example.test').id;
+  const { data: v } = await adminDbEarly.from('viewings').insert({ gallery_id: g.id, staff_id: staffId, collector_name: '[Automated check]' }).select('id, token').single();
+  const { data: ws } = await adminDbEarly.from('works').select('id').eq('gallery_id', g.id).like('title', '[Artwork title %').order('created_at');
+  await adminDbEarly.from('viewing_works').insert(ws.map((w, i) => ({ viewing_id: v.id, work_id: w.id, position: i + 1, is_lead: i === 0 })));
+  links.open = v.token;
+  links.openId = v.id;
+}
 const publicClient = () => createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
 const adminDb = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 
@@ -103,9 +116,29 @@ const aIdsSet = new Set((aViewings || []).map((x) => x.id));
 check((aEvents || []).length > 0 && aEvents.every((x) => aIdsSet.has(x.viewing_id)), 'salesperson A sees only gallery A activity');
 const sl = await fetch(`${BASE}/api/shortlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: links.open, workIds: [bWork] }) });
 check(sl.status === 400, 'a shortlist naming a work outside the viewing is refused');
+check(await ev({ token: links.open, type: 'opened' }) === 200, 'opening a link is recorded');
 const { data: emailedOnce } = await adminDb.from('viewings').select('first_open_emailed_at').eq('token', links.open).single();
-check(Boolean(emailedOnce?.first_open_emailed_at), 'the "first opened" email is marked as sent, so it goes only once');
+await ev({ token: links.open, type: 'opened' });
+const { data: emailedStill } = await adminDb.from('viewings').select('first_open_emailed_at').eq('token', links.open).single();
+check(Boolean(emailedOnce?.first_open_emailed_at) && emailedOnce.first_open_emailed_at === emailedStill.first_open_emailed_at,
+  'the "first opened" email goes once, not again on later visits');
 await adminDb.from('events').delete().eq('type', 'looked_closer').gte('created_at', new Date(Date.now() - 120000).toISOString()).eq('work_id', workId);
+
+// ---- Public shows (stage 8) ----
+const show = await getJson('/api/show?slug=test-exhibition-title');
+if (show.status === 404) console.log('SKIP public show checks (create the show "test-exhibition-title" in /staff first)');
+else {
+  check(show.status === 200 && show.body?.status === 'open', 'a public show opens by its web address');
+  check(show.body?.works?.every((w) => w.price === null), 'a public show sends no prices');
+  check(!JSON.stringify(show.body).includes('"token"'), 'a public show never reveals a private link code');
+  check(show.body?.staff?.name === show.body?.gallery?.name, 'public show enquiries go to the gallery, not a salesperson');
+  const { data: showRow } = await adminDb.from('viewings').select('token').eq('slug', 'test-exhibition-title').single();
+  const asPrivate = await getJson(`/api/viewing?token=${showRow.token}`);
+  check(asPrivate.status === 404, 'a show cannot be opened as a private view');
+  check(await ev({ token: showRow.token, type: 'opened' }) === 404, 'no activity is recorded for a public show');
+}
+const badShow = await getJson('/api/show?slug=..%2Fadmin');
+check(badShow.status === 404, 'odd show addresses are not found');
 
 // Tidy: remove the test call requests made by this run.
 await adminDb.from('call_requests').delete().eq('phone', '07700 900123');

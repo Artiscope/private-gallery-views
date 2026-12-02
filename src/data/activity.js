@@ -2,7 +2,7 @@
 // function. Only the kinds of activity listed in the brief. Nothing is
 // recorded for the demo, or when a signed-in salesperson previews a link on
 // their own device.
-import { isDemoToken } from './index.js';
+import { isLocalOnly } from './index.js';
 
 function staffSignedInHere() {
   try {
@@ -12,7 +12,7 @@ function staffSignedInHere() {
   }
 }
 
-const shouldRecord = (token) => token && !isDemoToken(token) && !staffSignedInHere();
+const shouldRecord = (token) => token && !isLocalOnly(token) && !staffSignedInHere();
 
 export function record(token, type, { workId = null, seconds = null } = {}) {
   if (!shouldRecord(token)) return;

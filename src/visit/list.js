@@ -4,7 +4,7 @@ import { detailsList, keepButton, enquireBlock } from './work-bits.js';
 import { shortlistCountText } from './actions.js';
 
 export function renderList({ gallery, staff, viewing, works }, base, { no3d = false } = {}) {
-  document.title = `The works, a private view for ${viewing.collector_name}`;
+  document.title = viewing.kind === 'show' ? `The works, ${viewing.exhibition_title}` : `The works, a private view for ${viewing.collector_name}`;
   const total = works.length;
   const kept = new Set(getShortlist(viewing.token));
 
@@ -19,7 +19,7 @@ export function renderList({ gallery, staff, viewing, works }, base, { no3d = fa
         <p class="work__byline">${esc(w.artist)}, ${esc(w.year)}</p>
         ${detailsList(w, viewing)}
         <div class="work__actions">
-          ${enquireBlock(staff, w)}
+          ${enquireBlock(staff, w, viewing)}
           ${keepButton(w, kept.has(w.id))}
         </div>
       </div>
@@ -36,7 +36,7 @@ export function renderList({ gallery, staff, viewing, works }, base, { no3d = fa
   <section class="list-intro">
     <h1 tabindex="-1">The works</h1>
     ${no3d ? '<p class="list-intro__notice">This device cannot show the gallery room, so here is every work as a list.</p>' : ''}
-    <p>${total} ${total === 1 ? 'work' : 'works'} chosen for ${esc(viewing.collector_name)} by ${esc(staff.name)}.</p>
+    <p>${viewing.kind === 'show' ? `${total} ${total === 1 ? 'work' : 'works'} in ${esc(viewing.exhibition_title)}.` : `${total} ${total === 1 ? 'work' : 'works'} chosen for ${esc(viewing.collector_name)} by ${esc(staff.name)}.`}</p>
   </section>
   <ol class="works">${items}</ol>
   ${no3d ? '' : `<section class="list-end">

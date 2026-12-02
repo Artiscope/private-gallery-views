@@ -122,7 +122,7 @@ export async function setArchived(id, archived) {
 // ---------- Private views ----------
 export async function listViewings() {
   const { data, error } = await db().from('viewings')
-    .select('id, token, collector_name, exhibition_title, created_at, ends_at, closed_at, staff_id, viewing_works ( count )')
+    .select('id, kind, slug, token, collector_name, exhibition_title, created_at, ends_at, closed_at, staff_id, viewing_works ( count )')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return data.map((v) => ({ ...v, workCount: v.viewing_works?.[0]?.count ?? 0 }));
@@ -139,10 +139,10 @@ export async function getViewingForCopy(id) {
 }
 
 /** @returns {Promise<{ token: string }>} */
-export async function createViewing({ collectorName, note, exhibitionTitle, workIds, leadId, showPrices, endsAt }) {
+export async function createViewing({ kind = 'private', slug = null, collectorName, note, exhibitionTitle, workIds, leadId, showPrices, endsAt }) {
   const { data, error } = await db().rpc('create_viewing', {
     p: {
-      collector_name: collectorName, note, exhibition_title: exhibitionTitle,
+      kind, slug, collector_name: collectorName, note, exhibition_title: exhibitionTitle,
       work_ids: workIds, lead_work_id: leadId, show_prices: showPrices, ends_at: endsAt,
     },
   });
@@ -156,6 +156,9 @@ export async function closeViewing(id) {
 }
 
 export const viewingLink = (token) => `${location.origin}/view/${token}`;
+export const showLink = (slug) => `${location.origin}/show/${slug}`;
+// The two lines a gallery pastes into its Shopify theme.
+export const embedCode = (slug) => `<div data-gallery-show="${slug}"></div>\n<script src="${location.origin}/embed.js" async></script>`;
 
 // ---------- Activity ----------
 // When each of the gallery's viewings was opened (for My viewings).

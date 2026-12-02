@@ -167,15 +167,31 @@ This is the version to show the sales team.
 - `private.delete_old_activity(months)` built but NOT scheduled.
 - Live checks now 33, all passing.
 
+### Stage 8, first part: shows, embed, live settings, README (approved 2 December 2026)
+- Public shows: `/show/<address>`, created from "Create a private view"
+  by choosing "Everyone, as a public show". No prices, nothing recorded,
+  enquiries (email and WhatsApp) go to the gallery's general address
+  (`galleries.enquiry_email`, `enquiry_whatsapp`). Separate `show.html`
+  so shows may be found by search engines; private pages never.
+- Shopify embed: `public/embed.js` plus one div; sealed frame with
+  "View full screen". "Copy the code for Shopify" in the staff pages.
+  `embed-test.html` is a pretend shop page for checking (not on the live site).
+- `vercel.json`: London region, security headers (content security
+  policy, only shows may be framed), robots rules (`public/robots.txt`).
+- Commands: `npm run add-gallery`, `npm run add-staff`,
+  `npm run clear-test-data` (dry run unless `--yes`).
+- `README.md` written for a non-technical reader.
+- Live checks: 41, all passing; they now make and remove their own test view.
+
 ## Next
-- Owner: create the Resend account, verify the gallery's domain, put
-  `RESEND_API_KEY`, `EMAIL_FROM`, `SITE_URL` and `EMAIL_PROVIDER=resend`
-  in `.env.local`, and give a test address. Then send one of each email
-  to that address before anything reaches a real salesperson.
-- Owner: confirm how long to keep activity; then schedule the nightly
-  clear-out.
-- Stage 8: deployment to Vercel, README, then public show mode and the
-  Shopify embed.
+- Owner: create a private GitHub repository and send its address; then
+  connect and upload this project.
+- Owner: create a Vercel account (Pro suggested for a business); then
+  connect the repository and add the environment variables.
+- Owner: decide on Supabase Pro before real collectors use it.
+- Owner: web address, real gallery and salesperson details; then run
+  `npm run clear-test-data -- --yes` and add the real gallery and staff.
+- Owner: Resend account, sender address, test address; activity keep period.
 
 ## Decisions
 - Contact on the work panel will follow the brief (email, WhatsApp,
@@ -201,6 +217,9 @@ This is the version to show the sales team.
 - Stage 6 done in two halves.
 - New activity type "shortlist_sent" added to the brief's list.
 - Resend chosen for email; owner creates the account later.
+- Public shows: no prices, findable by search engines, nothing recorded,
+  enquiries to a general gallery address (suggested defaults, accepted).
+- Owner already has a GitHub account.
 - No swipe gestures; words only for moving between works.
 
 ## Open questions for the owner

@@ -48,4 +48,11 @@ function localApi() {
 
 export default defineConfig({
   plugins: [localApi()],
+  build: {
+    rollupOptions: {
+      // Two entry pages: index.html (private, never indexed) and show.html
+      // (public shows, which search engines may find).
+      input: { index: 'index.html', show: 'show.html' },
+    },
+  },
 });

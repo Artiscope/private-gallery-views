@@ -2,11 +2,24 @@
 // Screens and the 3D viewer call `loadViewing(token)` and get back a tidy,
 // ready-to-use object. Where the data comes from is hidden in here.
 import { fetchViewingRecord } from './json-source.js';
-import { fetchViewing, postCallRequest } from './api-source.js';
+import { fetchViewing, fetchShow, postCallRequest } from './api-source.js';
 
 // The demo (and its checking variants) still comes from the local file;
 // every real link goes through the server.
 export const isDemoToken = (token) => /^demo(-[a-z]+)?$/.test(token);
+
+// Public shows use "show-<address>" inside the site. Like the demo, nothing
+// about the visit is recorded and the shortlist goes by the visitor's email.
+export const isShowToken = (token) => typeof token === 'string' && token.startsWith('show-');
+export const isLocalOnly = (token) => isDemoToken(token) || isShowToken(token);
+
+export async function loadShow(slug) {
+  const res = await fetchShow(slug);
+  const token = `show-${slug}`;
+  if (res.status === 'closed') return { status: 'closed', gallery: res.gallery, staff: res.staff, viewing: { ...res.viewing, token } };
+  if (res.status !== 'open') return { status: res.status === 'not-found' ? 'not-found' : 'unavailable' };
+  return tidyRecord(res, token);
+}
 
 /**
  * @returns {Promise<
@@ -34,11 +47,16 @@ export async function loadViewing(token) {
     record = result;
   }
 
-  const { gallery, staff } = record;
   const viewing = { ...record.viewing, token }; // the address the visitor used
   const ended = viewing.closed_at
     || (viewing.ends_at && new Date(viewing.ends_at) < new Date());
-  if (ended) return { status: 'closed', gallery, staff, viewing };
+  if (ended) return { status: 'closed', gallery: record.gallery, staff: record.staff, viewing };
+  return tidyRecord(record, token);
+}
+
+function tidyRecord(record, token) {
+  const { gallery, staff } = record;
+  const viewing = { kind: 'private', ...record.viewing, token };
 
   const byId = new Map(record.works.map((w) => [w.id, w]));
   const works = [...record.viewing_works]

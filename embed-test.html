@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- DEVELOPMENT ONLY: a pretend shop page to check the Shopify embed.
+     Not part of the live site. Open /embed-test.html?show=<address>. -->
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pretend shop page</title>
+  <style>
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #222; }
+    header, main, footer { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    header { font-weight: 700; letter-spacing: 0.08em; }
+    footer { color: #777; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>[PRETEND SHOP]</header>
+  <main>
+    <h1>[Exhibition page in the shop]</h1>
+    <p>Shop text above the gallery.</p>
+    <div id="slot"></div>
+    <p>Shop text below the gallery.</p>
+  </main>
+  <footer>Pretend shop footer</footer>
+  <script>
+    var show = new URLSearchParams(location.search).get('show') || '';
+    document.getElementById('slot').innerHTML = '<div data-gallery-show="' + show.replace(/[^a-z0-9-]/g, '') + '"></div>';
+    var s = document.createElement('script'); s.src = '/embed.js'; s.async = true; document.body.appendChild(s);
+  </script>
+</body>
+</html>

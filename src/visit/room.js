@@ -121,7 +121,7 @@ function workBody(data, work, index) {
     <h2 class="work-panel__title">${esc(work.title)}</h2>
     <p class="work-panel__byline">${esc(work.artist)}, ${esc(work.year)}</p>
     ${detailsList(work, data.viewing)}
-    ${enquireBlock(data.staff, work)}
+    ${enquireBlock(data.staff, work, data.viewing)}
     <div class="work-panel__tools">
       ${keepButton(work, kept)}
       <button class="text-link" type="button" data-act="closer">Look closer</button>

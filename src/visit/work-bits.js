@@ -19,11 +19,11 @@ export function keepButton(work, kept) {
   return `<button class="text-link" type="button" data-act="keep" data-work="${esc(work.id)}" aria-pressed="${kept}">${keepLabel(kept)}</button>`;
 }
 
-export function enquireBlock(staff, work) {
+export function enquireBlock(staff, work, viewing) {
   const id = `enquire-${esc(work.id)}`;
   return `
     <div class="enquire">
       <button class="button button--full" type="button" data-act="enquire" aria-expanded="false" aria-controls="${id}">Enquire about this work</button>
-      <div class="enquire__options" id="${id}" hidden>${contactOptions(staff, work)}</div>
+      <div class="enquire__options" id="${id}" hidden>${contactOptions(staff, work, viewing)}</div>
     </div>`;
 }

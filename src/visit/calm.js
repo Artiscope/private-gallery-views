@@ -7,14 +7,15 @@ const shell = (gallery, body) => `
     <div class="calm__body">${body}</div>
   </div>`;
 
-export function renderClosed({ gallery, staff }) {
-  document.title = 'This private view has closed';
+export function renderClosed({ gallery, staff, viewing }) {
+  const isShow = viewing?.kind === 'show';
+  document.title = isShow ? 'This exhibition has closed' : 'This private view has closed';
   const contact = isEmail(staff.email)
     ? `<a class="button" href="mailto:${esc(staff.email)}?subject=${encodeURIComponent('Arranging another private view')}">Email ${esc(staff.name)}</a>`
     : '';
   return shell(gallery, `
-    <h1 tabindex="-1">This private view has closed.</h1>
-    <p>Contact ${esc(staff.name)} to arrange another.</p>
+    <h1 tabindex="-1">${isShow ? 'This exhibition has closed.' : 'This private view has closed.'}</h1>
+    <p>${isShow ? `Contact ${esc(staff.name)} to hear about what is on now.` : `Contact ${esc(staff.name)} to arrange another.`}</p>
     ${contact ? `<div class="calm__actions">${contact}</div>` : ''}`);
 }
 

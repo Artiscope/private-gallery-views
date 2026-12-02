@@ -4,21 +4,23 @@ import { formatDate } from '../data/index.js';
 export function renderWelcome({ gallery, staff, viewing, works }, base) {
   const lead = works.find((w) => w.isLead) ?? works[0];
   const count = `${works.length} ${works.length === 1 ? 'work' : 'works'}`;
-  document.title = `A private view for ${viewing.collector_name}`;
+  const isShow = viewing.kind === 'show';
+  document.title = isShow ? `${viewing.exhibition_title}, ${gallery.name}` : `A private view for ${viewing.collector_name}`;
 
   return `
   <div class="welcome">
     <header><span class="gallery-name">${esc(gallery.name)}</span></header>
 
     <div class="welcome__body">
-      <p class="eyebrow">Private view</p>
+      <p class="eyebrow">${isShow ? 'Exhibition' : 'Private view'}</p>
+      ${isShow ? `<h1 class="welcome__title" tabindex="-1">${esc(viewing.exhibition_title)}</h1>` : `
       <h1 class="welcome__title" tabindex="-1">
         <span>A private view for</span>
         <span>${esc(viewing.collector_name)}</span>
       </h1>
-      <p class="welcome__from">Prepared by ${esc(staff.name)}</p>
+      <p class="welcome__from">Prepared by ${esc(staff.name)}</p>`}
       ${viewing.note ? `<p class="welcome__note">${esc(viewing.note)}</p>` : ''}
-      <p class="welcome__meta">${viewing.exhibition_title ? `${esc(viewing.exhibition_title)}. ` : ''}${count}, open until ${esc(formatDate(viewing.ends_at))}</p>
+      <p class="welcome__meta">${viewing.exhibition_title && !isShow ? `${esc(viewing.exhibition_title)}. ` : ''}${count}, ${isShow ? 'on view' : 'open'} until ${esc(formatDate(viewing.ends_at))}</p>
       <div class="welcome__actions">
         <a class="button" href="${base}/room" data-link>Enter the gallery</a>
         <a class="text-link" href="${base}/list" data-link>View as a list</a>
@@ -27,7 +29,7 @@ export function renderWelcome({ gallery, staff, viewing, works }, base) {
 
     <footer>
       <p class="welcome__privacy">
-        This view notes which works you look at, so ${esc(staff.name)} can help you.
+        ${isShow ? 'Nothing about your visit is recorded.' : `This view notes which works you look at, so ${esc(staff.name)} can help you.`}
         ${/^https?:\/\//.test(gallery.privacy_notice_url) ? `<a href="${esc(gallery.privacy_notice_url)}">Privacy notice</a>` : `Privacy notice: ${esc(gallery.privacy_notice_url)}`}
       </p>
     </footer>

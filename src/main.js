@@ -3,7 +3,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/visit.css';
 
-import { loadViewing } from './data/index.js';
+import { loadViewing, loadShow } from './data/index.js';
 import { renderWelcome } from './visit/welcome.js';
 import { renderList } from './visit/list.js';
 import { renderShortlist } from './visit/shortlist.js';
@@ -15,10 +15,34 @@ import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, att
 const app = document.getElementById('app');
 const cache = new Map();
 
-// Addresses: /view/<token>, /view/<token>/list, /view/<token>/room
+// Addresses: /view/<token>[/list|/room|/shortlist] for private views and
+// /show/<address>[/...] for public shows.
 function parse(pathname) {
   const m = pathname.match(/^\/view\/([A-Za-z0-9_-]+)(?:\/(list|room|shortlist))?\/?$/);
-  return m ? { token: m[1], page: m[2] ?? 'welcome' } : null;
+  if (m) return { token: m[1], page: m[2] ?? 'welcome', base: `/view/${m[1]}`, load: () => loadViewing(m[1]) };
+  const s = pathname.match(/^\/show\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(list|room|shortlist))?\/?$/);
+  if (s) return { token: `show-${s[1]}`, page: s[2] ?? 'welcome', base: `/show/${s[1]}`, load: () => loadShow(s[1]) };
+  return null;
+}
+
+// Inside a shop page (the Shopify embed), offer full screen.
+const embedded = new URLSearchParams(location.search).has('embed') && window.self !== window.top;
+if (embedded) {
+  document.documentElement.classList.add('is-embedded');
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'fullscreen-chip';
+  b.textContent = 'View full screen';
+  b.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+      await document.documentElement.requestFullscreen();
+    } catch {
+      window.open(location.href.replace(/[?&]embed(=[^&]*)?/, ''), '_blank', 'noopener');
+    }
+  });
+  document.addEventListener('fullscreenchange', () => { b.textContent = document.fullscreenElement ? 'Leave full screen' : 'View full screen'; });
+  document.body.append(b);
 }
 
 async function render() {
@@ -36,11 +60,11 @@ async function render() {
   const route = parse(location.pathname);
   if (!route) { show(renderNotFound()); return; }
 
-  if (!cache.has(route.token)) cache.set(route.token, loadViewing(route.token));
+  if (!cache.has(route.token)) cache.set(route.token, route.load());
   const data = await cache.get(route.token);
   if (data.status === 'unavailable') cache.delete(route.token);
 
-  const base = `/view/${route.token}`;
+  const { base } = route;
   if (route.page !== 'room') hideRoom();
   if (data.status === 'open') recordOpened(route.token);
   if (data.status === 'not-found') show(renderNotFound());

@@ -14,7 +14,10 @@
     "test": "node scripts/test-hang.mjs && node scripts/test-paths.mjs && node scripts/check-contrast.mjs",
     "dev:phone": "vite --host",
     "seed:test": "node scripts/seed-test.mjs",
-    "test:live": "node scripts/test-live.mjs"
+    "test:live": "node scripts/test-live.mjs",
+    "add-gallery": "node scripts/add-gallery.mjs",
+    "add-staff": "node scripts/add-staff.mjs",
+    "clear-test-data": "node scripts/clear-test-data.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

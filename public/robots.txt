@@ -1,0 +1,6 @@
+# Private views, staff pages and server functions are never for search engines.
+User-agent: *
+Disallow: /view/
+Disallow: /staff
+Disallow: /api/
+Allow: /show/

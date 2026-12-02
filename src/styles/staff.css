@@ -149,3 +149,9 @@
   .act-work { flex-wrap: wrap; }
   .act-work__time { flex-basis: 100%; text-align: left; padding-left: 4.6rem; }
 }
+
+.created__sub { font-size: clamp(1.6rem, 2.6vw, 2rem); margin-top: 3rem; }
+.created__code {
+  margin: 1.25rem 0 0; padding: 1.1rem 1.25rem; background: #231a1f; border-radius: 2px; overflow-x: auto;
+  font: 500 0.9rem/1.6 ui-monospace, Consolas, monospace; color: var(--text); white-space: pre-wrap; word-break: break-all;
+}
