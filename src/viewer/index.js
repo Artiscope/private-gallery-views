@@ -90,6 +90,15 @@ export async function createViewer({ container, gallery, works, onProgress }) {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.appendChild(renderer.domElement);
 
+  // The finish over the room: very fine grain and a gentle darkening
+  // towards the edges, as a good camera lens gives. Laid over the picture
+  // in CSS, so it costs phones almost nothing and never alters the colours
+  // the room's lights or the artworks are drawn with.
+  const finish = document.createElement('div');
+  finish.className = 'viewer-finish';
+  finish.setAttribute('aria-hidden', 'true');
+  container.appendChild(finish);
+
   const fade = document.createElement('div');
   fade.className = 'viewer-fade';
   container.appendChild(fade);
@@ -393,6 +402,7 @@ export async function createViewer({ container, gallery, works, onProgress }) {
       look.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      finish.remove();
       fade.remove();
     },
   };

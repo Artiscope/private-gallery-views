@@ -2,10 +2,36 @@
 // the shadow gap glow and the ceiling downlights.
 import {
   Group, Mesh, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial,
-  CircleGeometry, RingGeometry, AdditiveBlending, Color, DoubleSide,
+  CircleGeometry, RingGeometry, AdditiveBlending, Color, DoubleSide, Vector3,
 } from 'three';
 import { ROOM } from './layout.js';
-import { FLOOR_TILE, topGlowTexture, edgeFadeTexture, haloTexture } from './textures.js';
+import { DOWNLIGHTS } from './lighting.js';
+import { FLOOR_TILE, topGlowTexture, edgeFadeTexture, sideFadeTexture, haloTexture } from './textures.js';
+
+// The oak, made quieter: the texture's plank-to-plank contrast is pulled in
+// towards its average colour and its colour softened a little, inside the
+// floor's own material, so the eye goes to the art and not the floor.
+// OAK_MEAN is the texture's average colour (linear), measured from the file.
+const OAK_MEAN = [0.364, 0.2, 0.086];
+const OAK_CONTRAST = 0.5;
+const OAK_SATURATION = 0.88;
+function quietOak(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.oakMean = { value: new Vector3(...OAK_MEAN) };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform vec3 oakMean;\nvoid main() {')
+      .replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec4 oakTexel = texture2D( map, vMapUv );
+  float oakGrey = dot( oakTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  oakTexel.rgb = mix( vec3( oakGrey ), oakTexel.rgb, ${OAK_SATURATION.toFixed(2)} );
+  oakTexel.rgb = mix( oakMean, oakTexel.rgb, ${OAK_CONTRAST.toFixed(2)} );
+  diffuseColor *= oakTexel;
+#endif`);
+  };
+  material.customProgramCacheKey = () => 'quiet-oak';
+  return material;
+}
 
 const PLASTER_TILE = 2.5; // metres per repeat of the plaster mottling
 
@@ -37,10 +63,12 @@ export function buildRoom({ colours, featureWallColour, textures }) {
   const feature = new MeshStandardMaterial({
     color: featureWallColour, map: textures.plaster, roughness: 0.9, metalness: 0,
   });
-  const ceiling = new MeshStandardMaterial({ color: '#17110e', roughness: 1, metalness: 0 });
-  const oak = new MeshStandardMaterial({
-    color: new Color(1, 1, 1), map: textures.oak, roughness: 0.42, metalness: 0,
-  });
+  // Warm charcoal, drawn flat rather than lit, so the lamps below never
+  // leave bright patches on it. The downlights' halos are added on top.
+  const ceiling = new MeshBasicMaterial({ color: '#2b2622', toneMapped: false });
+  const oak = quietOak(new MeshStandardMaterial({
+    color: new Color(1, 1, 1), map: textures.oak, roughness: 0.48, metalness: 0,
+  }));
   oak.userData.reflective = 0.9;
 
   // Floor: one sheet under both rooms, herringbone at true plank size.
@@ -102,20 +130,21 @@ export function buildRoom({ colours, featureWallColour, textures }) {
 
   group.add(shadowGap(colours));
   group.add(skirting());
+  group.add(cornerShade());
   group.add(downlights());
   return group;
 }
 
-// The shadow gap: a slim warm line where wall meets ceiling, with a faint
-// glow fading down the wall beneath it.
+// The shadow gap: a slim dark recess where wall meets ceiling, with soft
+// shading gathering under it, as light does in the top of a real room.
 function shadowGap() {
   const g = new Group();
   const { main, side } = ROOM;
   const H = ROOM.height;
-  const lineMat = new MeshBasicMaterial({ color: new Color('#e9c98f') });
+  const lineMat = new MeshBasicMaterial({ color: new Color('#0a0706') });
   const glowMat = new MeshBasicMaterial({
-    map: topGlowTexture(), color: new Color('#c58a4a'), transparent: true, opacity: 0.22,
-    blending: AdditiveBlending, depthWrite: false, side: DoubleSide,
+    map: topGlowTexture(), color: new Color('#000000'), transparent: true, opacity: 0.3,
+    depthWrite: false, side: DoubleSide,
   });
   const runs = [
     // [x, z, length, rotationY] for walls of both rooms, inset 1cm from the wall.
@@ -211,9 +240,8 @@ function downlights() {
   const trimGeo = new RingGeometry(0.075, 0.098, 40);
   const haloGeo = new PlaneGeometry(0.9, 0.9);
   const geo = new CircleGeometry(0.075, 32);
-  const spots = [];
-  for (const z of [-7.3, -10.6]) for (const x of [-2.4, 0, 2.4]) spots.push([x, z]);
-  spots.push([ROOM.side.minX + 2.5, (ROOM.side.minZ + ROOM.side.maxZ) / 2]);
+  // The room's downlights; each work's wall-washer adds its own can.
+  const spots = DOWNLIGHTS.map(([x, z]) => [x, z]);
   for (const [x, z] of spots) {
     const d = new Mesh(geo, mat);
     d.rotation.x = Math.PI / 2;
@@ -229,5 +257,41 @@ function downlights() {
     g.add(d, ring, glow);
   }
   g.userData.spots = spots;
+  return g;
+}
+
+// Soft shading in the vertical corners, on both walls of each corner, so
+// the corners recede the way they do in a real room.
+function cornerShade() {
+  const g = new Group();
+  const { main, side, height: H } = ROOM;
+  const mat = new MeshBasicMaterial({ map: sideFadeTexture(), color: '#000000', transparent: true, opacity: 0.3, depthWrite: false });
+  const width = 0.6;
+  // [corner x, corner z, direction along the wall away from the corner, wall's normal into the room]
+  const strips = [
+    [main.minX, main.minZ, [1, 0], [0, 1]], [main.minX, main.minZ, [0, 1], [1, 0]],
+    [main.maxX, main.minZ, [-1, 0], [0, 1]], [main.maxX, main.minZ, [0, 1], [-1, 0]],
+    [main.minX, main.maxZ, [1, 0], [0, -1]], [main.minX, main.maxZ, [0, -1], [1, 0]],
+    [main.maxX, main.maxZ, [-1, 0], [0, -1]], [main.maxX, main.maxZ, [0, -1], [-1, 0]],
+    [side.minX, side.minZ, [1, 0], [0, 1]], [side.minX, side.minZ, [0, 1], [1, 0]],
+    [side.maxX, side.minZ, [-1, 0], [0, 1]], [side.maxX, side.minZ, [0, 1], [-1, 0]],
+    [side.minX, side.maxZ, [1, 0], [0, -1]], [side.minX, side.maxZ, [0, -1], [1, 0]],
+    [side.maxX, side.maxZ, [-1, 0], [0, -1]], [side.maxX, side.maxZ, [0, -1], [-1, 0]],
+  ];
+  for (const [cx, cz, [ax, az], [nx, nz]] of strips) {
+    const geo = new PlaneGeometry(width, H);
+    const ry = Math.atan2(nx, nz);
+    // The plane's own left-to-right direction once turned to face the room.
+    const lx = Math.cos(ry), lz = -Math.sin(ry);
+    if (lx * ax + lz * az < 0) {
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+    }
+    const m = new Mesh(geo, mat);
+    m.rotation.y = ry;
+    m.position.set(cx + ax * (width / 2) + nx * 0.002, H / 2, cz + az * (width / 2) + nz * 0.002);
+    m.renderOrder = 1;
+    g.add(m);
+  }
   return g;
 }

@@ -7,8 +7,52 @@
 import {
   Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, MeshBasicMaterial,
   MeshStandardMaterial, CanvasTexture, TextureLoader, SRGBColorSpace, AdditiveBlending, Color,
+  CircleGeometry, RingGeometry,
 } from 'three';
 import { FRAME_WIDTH } from './hang.js';
+import { ROOM } from './layout.js';
+import { scallopTexture, haloTexture } from './textures.js';
+
+// Each work has its own wall-washer: a can in the ceiling this far out from
+// the wall, throwing a scallop of light down the wall over the work.
+const WASHER_OUT = 0.8;
+const SCALLOP_WIDTH = 3;
+
+// The two ends of each wall a work can hang on, so a scallop of light stops
+// at the end of its wall and never spills over a doorway.
+function wallEnds(id) {
+  const { main, side, opening } = ROOM;
+  return {
+    feature: [[main.minX, main.minZ], [main.maxX, main.minZ]],
+    left: [[main.minX, main.minZ], [main.minX, opening.minZ]],
+    right: [[main.maxX, main.minZ], [main.maxX, main.maxZ]],
+    entrance: [[main.minX, main.maxZ], [main.maxX, main.maxZ]],
+    'side-back': [[side.minX, side.minZ], [side.maxX, side.minZ]],
+    'side-end': [[side.minX, side.minZ], [side.minX, side.maxZ]],
+    'side-front': [[side.minX, side.maxZ], [side.maxX, side.maxZ]],
+  }[id];
+}
+
+// A scallop plane for one work, trimmed to its wall. Measured along the
+// work's own left-to-right direction, from its centre.
+function scallopGeometry(p) {
+  const half = SCALLOP_WIDTH / 2;
+  let from = -half, to = half;
+  const ends = wallEnds(p.wall);
+  if (ends) {
+    const ry = Math.atan2(p.normal[0], p.normal[2]);
+    const lx = Math.cos(ry), lz = -Math.sin(ry);
+    const along = ends.map(([x, z]) => (x - p.centre[0]) * lx + (z - p.centre[2]) * lz);
+    from = Math.max(from, Math.min(...along));
+    to = Math.min(to, Math.max(...along));
+  }
+  const width = Math.max(0.01, to - from);
+  const geo = new PlaneGeometry(width, ROOM.height);
+  geo.translate((from + to) / 2, 0, 0);
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (pos.getX(i) + half) / SCALLOP_WIDTH);
+  return geo;
+}
 
 const FRAME_DEPTH = 0.035;
 const CANVAS_DEPTH = 0.025;
@@ -91,9 +135,36 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const shadowMat = new MeshBasicMaterial({ map: softRectTexture(), color: '#000000', transparent: true, opacity: 0.5, depthWrite: false });
+  // Scallops: warm white on the white walls; on the dark feature wall a
+  // deeper tint, so the light reads as lighting the aubergine rather than
+  // greying it.
+  const scallopTex = scallopTexture({ height: ROOM.height, width: SCALLOP_WIDTH, out: WASHER_OUT });
+  const scallopMat = new MeshBasicMaterial({
+    map: scallopTex, color: new Color('#ffe4c4'), transparent: true, opacity: 0.5,
+    blending: AdditiveBlending, depthWrite: false,
+  });
+  const featureScallopMat = scallopMat.clone();
+  featureScallopMat.color = new Color('#b8607e');
+  featureScallopMat.opacity = 0.42;
+  // A small warm glow kept close round the frame, from the picture light.
   const poolTex = poolTexture();
   const poolMat = new MeshBasicMaterial({
-    map: poolTex, color: new Color('#ffcf9c'), transparent: true, opacity: 0.42,
+    map: poolTex, color: new Color('#ffcf9c'), transparent: true, opacity: 0.16,
+    blending: AdditiveBlending, depthWrite: false,
+  });
+  // The wall-washer cans in the ceiling.
+  const canMat = new MeshBasicMaterial({ color: new Color('#f1d9a6') });
+  const canTrim = new MeshBasicMaterial({ color: new Color('#3a2c1f') });
+  const canHalo = new MeshBasicMaterial({
+    map: haloTexture(), color: new Color('#a8875a'), transparent: true, opacity: 0.3,
+    blending: AdditiveBlending, depthWrite: false,
+  });
+  const canGeo = new CircleGeometry(0.05, 28);
+  const canTrimGeo = new RingGeometry(0.05, 0.068, 32);
+  const canHaloGeo = new PlaneGeometry(0.7, 0.7);
+  // A soft bloom round each picture light's glowing strip.
+  const barHalo = new MeshBasicMaterial({
+    map: haloTexture(), color: new Color('#ffdcae'), transparent: true, opacity: 0.35,
     blending: AdditiveBlending, depthWrite: false,
   });
   const coneMat = new MeshBasicMaterial({
@@ -130,9 +201,25 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     piece.position.set(...p.centre);
     piece.rotation.y = Math.atan2(p.normal[0], p.normal[2]);
 
-    // Light pool on the wall, a little above centre as if from the lamp.
-    const pool = new Mesh(new PlaneGeometry(W + 1.5, H + 1.7), poolMat);
-    pool.position.set(0, H * 0.12, 0.004);
+    // The wall-washer's scallop of light, floor to ceiling, over the work.
+    const scallop = new Mesh(scallopGeometry(p), p.wall === 'feature' ? featureScallopMat : scallopMat);
+    scallop.position.set(0, ROOM.height / 2 - p.centre[1], 0.004);
+    scallop.renderOrder = 3;
+    piece.add(scallop);
+
+    // Its can in the ceiling, with a faint halo.
+    const ceilingY = ROOM.height - p.centre[1] - 0.002;
+    for (const [geo, mat, dy] of [[canGeo, canMat, 0], [canTrimGeo, canTrim, 0], [canHaloGeo, canHalo, -0.002]]) {
+      const m = new Mesh(geo, mat);
+      m.rotation.x = Math.PI / 2;
+      m.position.set(0, ceilingY + dy, WASHER_OUT);
+      if (mat === canHalo) { m.renderOrder = 2; m.userData.fine = true; }
+      piece.add(m);
+    }
+
+    // A gentler glow kept close round the frame.
+    const pool = new Mesh(new PlaneGeometry(W + 0.9, H + 1.0), poolMat);
+    pool.position.set(0, H * 0.1, 0.0045);
     pool.renderOrder = 3;
     piece.add(pool);
 
@@ -167,6 +254,11 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     const glow = new Mesh(new BoxGeometry(barLength * 0.92, 0.004, 0.012), lampGlow);
     glow.position.set(0, top + 0.113, 0.17);
     piece.add(arm, bar, glow);
+    const bloom = new Mesh(new PlaneGeometry(barLength * 1.6, 0.28), barHalo);
+    bloom.position.set(0, top + 0.112, 0.18);
+    bloom.renderOrder = 5;
+    bloom.userData.fine = true;
+    piece.add(bloom);
 
     // Light fanning down from the lamp to the top of the frame.
     const cone = new Mesh(new PlaneGeometry(barLength * 1.5, 0.42), coneMat);
