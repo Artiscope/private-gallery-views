@@ -218,6 +218,36 @@ pages, 6 checking.
   drop them automatically.
 - Checked in the preview at 1440 and 390 wide. `npm test` passes.
 
+#### Premium step 3: architecture, frames, bench and floor (done 2 December 2026)
+- Room now 3.6m high and 11m long (`src/viewer/layout.js`); bench moved
+  to the middle distance. Hanging and walking tests pass for 4 to 20 works.
+- Realistic oak floor from `scripts/make-floor.py` (Python with numpy and
+  Pillow, because sharp is not always installed): planks 7cm by 49cm in
+  herringbone, each with its own tone, grain, figure, pores and bevelled
+  seams, plus roughness and normal maps. Tile size in
+  `public/textures/floor.json`. The old `oak-herringbone.jpg` is retired.
+- The floor reflects a capture of the finished room, taken once at
+  loading and box projected so reflections sit where the walls are
+  (`oakFloor` in `room.js`, capture in `index.js`). Fake floor streaks
+  under each work removed.
+- Frames 5cm deep with the picture set 1.2cm inside the mouldings; deeper
+  gallery-wrapped canvases; printed wall label beside each work in the
+  house fonts, from the work's own record only.
+- Bench: softer edges and piped seams. Opening reveals a touch deeper.
+- Grain and edge darkening fade out while standing at or close to a work.
+
+#### Premium step 4: camera and movement (done 2 December 2026)
+- Lens about 62 degrees across (was 74), capped at 72 degrees tall on
+  upright phones: frames no longer lean, less ceiling on phones.
+- Slower walks with a soft settle; the view turns ahead of the feet and
+  is still before arrival. Looking around glides to a stop and is kept
+  between about 26 degrees down and 17 up.
+- `scripts/test-paths.mjs` updated to the new lens; all tests pass.
+
+#### Design rules
+- `CLAUDE.md` now holds the full design checklist (type, layout, colour,
+  detail, words, process) so nothing looks template- or AI-made.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
@@ -266,6 +296,9 @@ pages, 6 checking.
 - Premium: main button on a work to read "Speak to [Salesperson name]"
   (shown in the sample, to confirm at step 5).
 - Premium: Neutral tone mapping instead of AgX, so the white reads white.
+
+- SaaS for other galleries: wanted, but after the premium version is
+  finished and trialled. Owner has more to add first.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view
