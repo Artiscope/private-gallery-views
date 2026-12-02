@@ -57,10 +57,16 @@ function addLivingLights(scene) {
   day.target.position.set(midX - 0.4, 0, win.z + 3.2);
   scene.add(day, day.target);
 
-  const cove = new SpotLight('#ffe2bf', 18, 0, 1.05, 1, 2);
+  const cove = new SpotLight('#ffe2bf', 7, 0, 1.1, 1, 2);
   cove.position.set(side.minX + 0.5, H - 0.03, (sofa.z0 + sofa.z1) / 2);
   cove.target.position.set(side.minX, 0.9, (sofa.z0 + sofa.z1) / 2);
   scene.add(cove, cove.target);
+
+  // Daylight bouncing round a bright room: a soft, sourceless fill so the
+  // walls away from the window stay pale rather than grey.
+  const bounce = new PointLight('#fbf6ee', 5, 7, 1.5);
+  bounce.position.set((side.minX + side.maxX) / 2, 2.4, (side.minZ + side.maxZ) / 2);
+  scene.add(bounce);
 
   const glow = new PointLight('#ffcf98', 2.2, 4.5, 2);
   glow.position.set(lamp.x + 0.15, 1.3, lamp.z - 0.12);

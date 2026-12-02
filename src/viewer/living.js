@@ -168,11 +168,11 @@ export function buildLivingRoom() {
 
   const boucleN = boucleNormal();
   const boucle = new MeshPhysicalMaterial({
-    color: '#e6dfd3', roughness: 0.96, metalness: 0, normalMap: boucleN, normalScale: new Vector2(0.55, 0.55),
+    color: '#e6dfd3', roughness: 0.96, metalness: 0, normalMap: boucleN, normalScale: new Vector2(0.32, 0.32),
     sheen: 0.6, sheenRoughness: 0.8, sheenColor: '#ffffff',
   });
   boucle.userData.reflective = 0.15;
-  boucleN.repeat.set(3, 3);
+  boucleN.repeat.set(5, 5);
   const boucleShade = boucle.clone();
   boucleShade.color = new Color('#d8d0c2');
   const oak = new MeshStandardMaterial({ map: grainTexture('#b59c7e', '#7d644a', '#d2bc9e', { seed: 4 }), roughness: 0.62, metalness: 0 });
@@ -441,7 +441,7 @@ export function buildLivingRoom() {
     slot.position.set(side.minX + 0.3, H - 0.002, (s.z0 + s.z1) / 2);
     group.add(slot);
     const wash = new Mesh(new PlaneGeometry(s.z1 - s.z0 + 1.2, 1.6), new MeshBasicMaterial({
-      map: topGlowTexture(), color: '#ffdcb4', transparent: true, opacity: 0.28, blending: AdditiveBlending, depthWrite: false,
+      map: topGlowTexture(), color: '#ffdcb4', transparent: true, opacity: 0.12, blending: AdditiveBlending, depthWrite: false,
     }));
     wash.rotation.y = Math.PI / 2;
     wash.position.set(side.minX + 0.006, H - 0.8, (s.z0 + s.z1) / 2);
