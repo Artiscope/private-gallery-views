@@ -2,8 +2,8 @@
 import { esc } from '../visit/html.js';
 
 const SIDES = {
-  staff: { label: 'Staff', href: '/sign-in', lead: 'For gallery and artist teams. Sign in to add works and create private views.', email: 'Your work email' },
-  admin: { label: 'Admin', href: '/sign-in/admin', lead: 'For the owner of this software. Sign in to set up and manage companies.', email: 'Email address' },
+  staff: { label: 'Staff', href: '/sign-in', lead: 'For gallery and artist teams.', email: 'Your work email' },
+  admin: { label: 'Admin', href: '/sign-in/admin', lead: 'For the owner of this software.', email: 'Email address' },
 };
 
 export function renderSignIn({ side = 'staff', message = '', email = '' } = {}) {
