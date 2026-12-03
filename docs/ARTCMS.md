@@ -15,6 +15,21 @@ For whoever looks after ArtCMS. Plain summary first, exact details after.
 Salespeople never sign in to the 3D gallery. The 3D gallery sends them no
 emails. ArtCMS stays in charge of who can see which client.
 
+## One collection, many collectors
+
+In ArtCMS a private view is a collection (title, description, works) that
+may be shown to several clients. Each client needs their own link, so the
+salesperson knows who looked at what. So:
+
+- On a private view's page in ArtCMS, add "Create link for a collector".
+  The salesperson types the collector's name and gets that person's link.
+- For each collector, call step 1 below with a `view.id` that is unique to
+  that pairing, for example `<ArtCMS view id>:<collector id>`, and the
+  collector's name in `view.collector_name`. Use the ArtCMS title as
+  `view.exhibition_title` and the description as `view.note`.
+- The works are the same each time; pictures already copied are not
+  fetched again, so later links are quick.
+
 ## The shared secret
 
 Both systems hold one secret key (at least 24 random characters).

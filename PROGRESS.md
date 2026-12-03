@@ -388,6 +388,19 @@ other galleries later.
 - The staff pages (/staff) stay as a fallback until ArtCMS is connected.
 - Resend and staff sign-in emails are no longer needed for this route.
 
+#### Contact changes and merge (2 to 3 December 2026)
+- Call request dialog restyled: ivory card on a dark room, soft buttons.
+- Private views: email removed; WhatsApp and "Request a call" side by
+  side; the card fits without scrolling.
+- ARTCMS.md: one ArtCMS collection can have a unique link per collector.
+- The ArtCMS link and the above merged into `main` on 3 December 2026 at
+  the owner's request. The link stays off until `ARTCMS_API_KEY` is set.
+- Agreed but NOT built yet (owner's decisions, 3 December): heart for
+  keeping a work, plus and minus for zoom, "View in a room", "Next" and
+  "Previous", contact removed from the card for Grove Gallery; removed
+  features (call request, WhatsApp, email, show scale) kept as per-company
+  switches; an admin page to list and set up companies.
+
 ## Next
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
