@@ -20,6 +20,7 @@ export default async function handler(req, res) {
     const db = admin();
     const v = await openViewingByToken(db, token);
     if (!v) return send(res, 404, { ok: false, reason: 'closed' });
+    if (v.gallery.allow_keep === false) return send(res, 403, { ok: false, reason: 'switched-off' });
     const { data: links, error } = await db.from('viewing_works')
       .select('position, work:works ( id, title, artist, external_id )').eq('viewing_id', v.id).in('work_id', ids).order('position');
     if (error) throw error;

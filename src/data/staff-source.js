@@ -49,7 +49,11 @@ export async function getMe() {
   const { data } = await db().from('staff')
     .select('id, name, email, phone, whatsapp, gallery:galleries ( id, name, feature_wall_colour )')
     .eq('user_id', session.user.id).maybeSingle();
-  return data ?? { notStaff: true };
+  if (data) return data;
+  // No company in sight: either this login is not an admin, or the company
+  // is paused (a paused company's admins can read nothing).
+  const { data: state } = await db().rpc('my_company_state');
+  return state === 'paused' ? { paused: true } : { notStaff: true };
 }
 
 // ---------- Works library ----------

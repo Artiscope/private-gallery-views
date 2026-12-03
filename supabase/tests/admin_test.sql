@@ -1,4 +1,4 @@
--- Checks the owner page rules (18 checks). Like security_test.sql, it creates
+-- Checks the owner page rules (23 checks). Like security_test.sql, it creates
 -- test people and companies, acts as each of them, and fails on purpose at
 -- the end so that EVERYTHING is undone. The report is in the error message.
 do $test$
@@ -106,6 +106,25 @@ begin
        or (l.id = gb and l.salespeople = 1 and l.state = 'paused')
        or (l.name = '[Admin C]' and l.works_source = 'shopify' and l.private_views_this_month = 0);
   report := report || format(E'\n%s owner adds a company and an admin, and the list shows them: %s of 3', case when n = 3 then 'PASS' else 'FAIL' end, n);
+  -- Pausing takes effect: company A's admin loses everything, and gets it back.
+  update public.galleries set state = 'paused' where id = ga;
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  select (select count(*) from public.galleries) + (select count(*) from public.staff) + (select count(*) from public.works) + (select count(*) from public.viewings) into n;
+  report := report || format(E'\n%s admin of a paused company reads companies, admins, works and private views: %s', case when n = 0 then 'PASS' else 'FAIL' end, n);
+  begin
+    insert into public.works (gallery_id, title, artist, width_cm, height_cm) values (ga, '[While paused]', '[A]', 50, 50);
+    report := report || E'\nFAIL admin of a paused company adds a work: allowed';
+  exception when insufficient_privilege then report := report || E'\nPASS admin of a paused company adds a work: refused';
+  end;
+  report := report || format(E'\n%s admin of a paused company is told it is paused: %s', case when public.my_company_state() = 'paused' then 'PASS' else 'FAIL' end, public.my_company_state());
+  perform set_config('request.jwt.claims', json_build_object('sub', ux, 'role', 'authenticated')::text, true);
+  report := report || format(E'\n%s a stranger asking for a company state gets nothing', case when public.my_company_state() is null then 'PASS' else 'FAIL' end);
+  perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
+  update public.galleries set state = 'live' where id = ga;
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.galleries;
+  report := report || format(E'\n%s once live again the admin sees their company: %s', case when n = 1 then 'PASS' else 'FAIL' end, n);
+
   -- With row level security on, removing a row needs a rule that allows it.
   select count(*) into n from pg_catalog.pg_policies
     where schemaname = 'public' and tablename in ('galleries', 'owners') and cmd in ('DELETE', 'ALL');

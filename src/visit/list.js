@@ -1,12 +1,13 @@
 import { esc, framedImage } from './html.js';
 import { getShortlist } from '../data/index.js';
-import { detailsList, keepButton, enquireBlock } from './work-bits.js';
+import { detailsList, keepButton, enquireBlock, featuresOf } from './work-bits.js';
 import { shortlistCountText } from './actions.js';
 
 export function renderList({ gallery, staff, viewing, works }, base, { no3d = false } = {}) {
   document.title = viewing.kind === 'show' ? `The works, ${viewing.exhibition_title}` : `The works, a private view for ${viewing.collector_name}`;
   const total = works.length;
-  const kept = new Set(getShortlist(viewing.token));
+  const features = featuresOf(gallery);
+  const kept = new Set(features.keep ? getShortlist(viewing.token) : []);
 
   const items = works.map((w, i) => `
     <li class="work">
@@ -19,8 +20,8 @@ export function renderList({ gallery, staff, viewing, works }, base, { no3d = fa
         <p class="work__byline">${esc(w.artist)}, ${esc(w.year)}</p>
         ${detailsList(w, viewing)}
         <div class="work__actions">
-          ${enquireBlock(staff, w, viewing)}
-          ${keepButton(w, kept.has(w.id))}
+          ${enquireBlock(staff, w, viewing, features)}
+          ${keepButton(w, kept.has(w.id), features)}
         </div>
       </div>
     </li>`).join('');

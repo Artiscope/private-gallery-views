@@ -2,7 +2,7 @@
 // collectors never download any of this.
 import '../styles/staff.css';
 import { getSession, getMe, requestSignInLink, completeSignIn, signOut } from '../data/staff-source.js';
-import { renderSignIn, renderNotStaff } from './sign-in.js';
+import { renderSignIn, renderNotStaff, renderPaused } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
 import { renderCreate } from './create.js';
 import { renderViewings } from './viewings.js';
@@ -29,6 +29,7 @@ export async function renderStaff(app, navigate) {
   const session = await getSession();
   if (!session) { app.innerHTML = renderSignIn(); focus(app); return; }
   const me = await getMe();
+  if (me?.paused) { app.innerHTML = renderPaused(); focus(app); return; }
   if (!me || me.notStaff) { app.innerHTML = renderNotStaff(); focus(app); return; }
 
   const notice = pendingNotice;

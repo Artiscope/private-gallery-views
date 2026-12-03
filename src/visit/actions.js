@@ -2,7 +2,7 @@
 // choices, request a call, and keep shortlist counts up to date.
 import { getShortlist, setKept, saveCallRequest, onShortlistChange } from '../data/index.js';
 import { callDialogHtml, attachCallDialog } from './contact.js';
-import { keepLabel } from './work-bits.js';
+import { keepLabel, featuresOf } from './work-bits.js';
 import { record, sendShortlist } from '../data/activity.js';
 import { esc } from './html.js';
 
@@ -28,7 +28,8 @@ export function shortlistCountText(n) {
 
 // Updates every "Keep this work" button and shortlist count on screen.
 export function refreshKeepState(token) {
-  const ids = new Set(getShortlist(token));
+  // Where keeping works is switched off, an old shortlist stays out of sight.
+  const ids = new Set(featuresOf(current?.data.gallery).keep ? getShortlist(token) : []);
   document.querySelectorAll('[data-act="keep"]').forEach((b) => {
     const kept = ids.has(b.dataset.work);
     b.textContent = keepLabel(kept);

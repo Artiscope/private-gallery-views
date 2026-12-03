@@ -24,18 +24,17 @@ export const workMessage = (staff, work, viewing) => (viewing?.kind === 'show'
 export const shortlistMessage = (staff, works) =>
   `Hello ${staff.name}, these are the works I would like to discuss:\n\n${works.map((w) => `- ${workLabel(w)}`).join('\n')}`;
 
-// The choices shown once the visitor selects "Speak to [name]". In a
-// private view: WhatsApp or a call request, both of which reach the
-// salesperson at once (owner's choice, 2 December 2026; email was removed).
-// A public show has no salesperson to call, so it offers email or WhatsApp
-// to the gallery.
-export function contactOptions(staff, work, viewing) {
+// The choices shown once the visitor selects "Speak to [name]": whichever
+// of email, WhatsApp and a call request the owner has switched on for this
+// company (see featuresOf in work-bits.js). A public show has nobody to
+// call, so it offers email or WhatsApp to the gallery.
+export function contactOptions(staff, work, viewing, features) {
   const isShow = viewing?.kind === 'show';
   const message = workMessage(staff, work, viewing);
   return `
-    ${isShow ? `<a class="contact-option" data-contact="email" data-work="${esc(work.id)}" href="${esc(emailHref(staff, workLabel(work), message))}">Email ${esc(staff.name)}</a>` : ''}
-    <a class="contact-option" data-contact="whatsapp" data-work="${esc(work.id)}" href="${esc(whatsappHref(staff, message))}" target="_blank" rel="noopener">WhatsApp</a>
-    ${isShow ? '' : `<button class="contact-option" type="button" data-act="call" data-work="${esc(work.id)}">Request a call</button>`}`;
+    ${features.email ? `<a class="contact-option" data-contact="email" data-work="${esc(work.id)}" href="${esc(emailHref(staff, workLabel(work), message))}">Email ${esc(staff.name)}</a>` : ''}
+    ${features.whatsapp ? `<a class="contact-option" data-contact="whatsapp" data-work="${esc(work.id)}" href="${esc(whatsappHref(staff, message))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+    ${isShow || !features.call ? '' : `<button class="contact-option" type="button" data-act="call" data-work="${esc(work.id)}">Request a call</button>`}`;
 }
 
 // ---- Request a call ----

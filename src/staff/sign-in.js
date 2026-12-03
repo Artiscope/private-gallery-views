@@ -25,6 +25,18 @@ export function renderSignIn({ message = '', sent = false, emailOff = false } = 
   </div>`;
 }
 
+export function renderPaused() {
+  document.title = 'Account paused';
+  return `
+  <div class="staff staff--plain">
+    <main class="staff-signin">
+      <h1 tabindex="-1">This account is paused.</h1>
+      <p class="staff-lead">Your private view links are closed for now, and nothing has been deleted. Please speak to the person who set up your account.</p>
+      <div class="staff-actions"><button class="button" type="button" data-staff-act="sign-out">Sign out</button></div>
+    </main>
+  </div>`;
+}
+
 export function renderNotStaff() {
   document.title = 'Not set up yet';
   return `
