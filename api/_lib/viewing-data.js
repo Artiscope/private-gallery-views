@@ -2,7 +2,7 @@
 // the fields the page shows, with picture links that expire.
 import { BUCKET, SIGNED_URL_SECONDS, viewingStatus } from './supabase-admin.js';
 
-const FIELDS = `id, kind, token, slug, collector_name, exhibition_title, note, show_prices, ends_at, closed_at, created_at,
+const FIELDS = `id, kind, token, slug, collector_name, exhibition_title, note, show_prices, room_style, ends_at, closed_at, created_at,
   gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, room_style, privacy_notice_url, enquiry_email, enquiry_whatsapp,
     state, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_room, allow_own_website, website_page_url ),
   staff:staff ( id, name, email, phone, whatsapp )`;
@@ -17,6 +17,9 @@ export function embedOrigin(gallery, kind) {
     return url.protocol === 'https:' ? url.origin : null;
   } catch { return null; }
 }
+
+// Which room a view opens in: its own choice, or else its company's.
+export const roomFor = (own, company) => (['classic', 'modern'].includes(own) ? own : company === 'modern' ? 'modern' : 'classic');
 
 // What the viewer may do, from the company's switches on the owner page.
 // Public shows are not changed by the switches yet: they keep what they
@@ -84,6 +87,8 @@ export async function loadVisitorRecord(db, where, kind) {
     viewing: {
       id: v.id, kind, slug: v.slug, collector_name: v.collector_name, exhibition_title: v.exhibition_title,
       note: v.note, show_prices: v.show_prices, ends_at: v.ends_at, closed_at: v.closed_at,
+      // The room picked for this view; if none was picked, the company's own.
+      room_style: roomFor(v.room_style, gallery.room_style),
     },
     works: live.map(({ work: w }) => ({
       id: w.id, title: w.title, artist: w.artist, year: w.year, medium: w.medium,

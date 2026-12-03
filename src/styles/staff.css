@@ -268,3 +268,5 @@
 
 /* The line describing the room chosen sits just under its drop-down. */
 [data-room-about] { display: block; margin-top: 0.5rem; }
+.field--room { max-width: 20rem; margin-bottom: 1.5rem; }
+.field--room select.field__input { width: 100%; }
