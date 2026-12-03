@@ -88,6 +88,17 @@
 .lib-card__link:hover .lib-card__title { text-decoration: underline; text-decoration-color: var(--ink-brass); text-underline-offset: 0.2em; }
 .lib-card__meta { color: var(--ink-quiet); font-size: var(--t14); }
 
+/* Selecting works, and the question before removing for good. */
+.staff-tools__links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; }
+.staff-tools__count { font-size: var(--t14); color: var(--ink-quiet); }
+.remove-confirm { background: var(--card); border-radius: var(--r-card); padding: 1.5rem 2rem; margin: 0 0 2rem; max-width: 44rem; }
+.work-form + .remove-confirm { margin-top: 2rem; }
+.remove-confirm .staff-actions { margin-top: 1rem; }
+.lib-card { position: relative; }
+.lib-card__pick { position: absolute; top: 0; left: 0; z-index: 1; width: var(--touch); height: var(--touch); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.lib-card__pick input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--feature-wall); }
+.lib-card:has([data-pick]:checked) .lib-card__wall { outline: 2px solid var(--feature-wall); }
+
 /* Work form */
 .work-form { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 38rem); gap: 2rem 4rem; align-items: start; }
 .work-form__preview { background: var(--card-low); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 10%; margin-bottom: 1rem; color: var(--ink-quiet); border-radius: var(--r-control); }

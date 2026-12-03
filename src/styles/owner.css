@@ -96,6 +96,14 @@
 .owner-add .owner-field:first-child { margin-top: 0.5rem; }
 .owner-add__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
 
+/* Remove this company */
+.owner-remove { margin-top: 1.5rem; max-width: 44rem; }
+.owner-remove .owner-field { max-width: 24rem; margin-top: 1rem; }
+.owner-remove__list { margin: 0 0 0.5rem; padding-left: 1.25rem; font-size: var(--t14); color: var(--ink-quiet); }
+.owner-card__about--last { margin-bottom: 0; }
+.owner-pill--danger { background: #9c3b26; color: #fff; }
+.owner-pill--danger:hover { background: #853120; }
+
 @media (max-width: 599px) {
   .owner h1, .owner .staff-signin h1 { font-size: var(--t28); }
   .owner-head { margin-bottom: 2rem; }
