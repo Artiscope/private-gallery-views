@@ -3,7 +3,7 @@
 import { BUCKET, SIGNED_URL_SECONDS, viewingStatus } from './supabase-admin.js';
 
 const FIELDS = `id, kind, token, slug, collector_name, exhibition_title, note, show_prices, ends_at, closed_at, created_at,
-  gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, enquiry_email, enquiry_whatsapp,
+  gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, room_style, privacy_notice_url, enquiry_email, enquiry_whatsapp,
     state, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_room, allow_own_website, website_page_url ),
   staff:staff ( id, name, email, phone, whatsapp )`;
 
@@ -76,6 +76,7 @@ export async function loadVisitorRecord(db, where, kind) {
     gallery: {
       id: gallery.id, name: gallery.name, logo: (logoPath && signed.get(logoPath)) || null, accent_colour: gallery.accent_colour,
       feature_wall_colour: gallery.feature_wall_colour, privacy_notice_url: gallery.privacy_notice_url,
+      room_style: gallery.room_style === 'modern' ? 'modern' : 'classic',
       features: featuresFor(gallery, kind),
       embed_origin: embedOrigin(gallery, kind),
     },

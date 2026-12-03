@@ -62,7 +62,7 @@ export async function getMe() {
   const session = await getSession();
   if (!session) return null;
   const { data } = await db().from('staff')
-    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, allow_own_website, website_page_url, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_room )')
+    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, room_style, allow_own_website, website_page_url, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_room )')
     .eq('user_id', session.user.id).maybeSingle();
   if (data) {
     ownPage = data.gallery?.allow_own_website && data.gallery.website_page_url ? data.gallery.website_page_url : '';
