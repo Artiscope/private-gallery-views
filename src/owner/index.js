@@ -228,6 +228,9 @@ function wire(app) {
     if (e.target.matches('[data-source]')) {
       app.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== e.target.value; });
     }
+    if (e.target.matches('[data-own-site]')) {
+      app.querySelector('[data-own-site-page]').hidden = e.target.value !== 'on';
+    }
     if (e.target.matches('[data-state]')) {
       const old = app.querySelector('.owner-title [data-chip]');
       if (old) old.outerHTML = chip(e.target.value);

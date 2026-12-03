@@ -3,7 +3,8 @@
 import { esc } from '../visit/html.js';
 import { shell } from './shell.js';
 import { colourControl, readColour, logoControl, checkLogo, wireLook, WALLS, ACCENTS } from '../look.js';
-import { pictureUrl, uploadLogo, saveMyGallery, removePictures } from '../data/staff-source.js';
+import { pictureUrl, uploadLogo, saveMyGallery, removePictures, privateEmbedCode } from '../data/staff-source.js';
+import { ownWebsiteCard, readPage } from '../look.js';
 
 const FEATURES = [
   ['allow_keep', 'Keep a work'], ['allow_room_view', 'View in a room'], ['allow_call_request', 'Request a call'],
@@ -37,6 +38,7 @@ export function galleryPage(me, { logoUrl = '', notice = '', errors = {}, values
             </label>
             ${logoControl(logoUrl, { error: errors.logo })}
           </section>
+          ${g.allow_own_website ? ownWebsiteCard({ code: privateEmbedCode(), value: g.website_page_url, error: errors.page }) : ''}
           <section class="look-card">
             <h2>Colours</h2>
             <p class="look-card__about">The white walls and oak floor stay. You choose the main wall and the accent.</p>
@@ -97,6 +99,11 @@ export async function renderGallery(app, me, navigate, { notice = '' } = {}) {
     const logoProblem = checkLogo(file);
     if (logoProblem) errors.logo = logoProblem;
     const values = { name, feature_wall_colour: wall.value, accent_colour: accent.value };
+    if (me.gallery.allow_own_website) {
+      const page = readPage(get('website_page_url'));
+      if (page.error) errors.page = page.error;
+      values.website_page_url = page.value;
+    }
     if (Object.keys(errors).length) {
       draw({ errors, values });
       (app.querySelector('[aria-invalid="true"]') ?? app.querySelector('h1')).focus();

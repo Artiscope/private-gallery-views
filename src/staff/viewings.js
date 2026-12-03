@@ -1,7 +1,7 @@
 // My viewings: every private view this salesperson has sent.
 import { esc } from '../visit/html.js';
 import { shell, formatDate } from './shell.js';
-import { listViewings, closeViewing, viewingLink, showLink, embedCode, listOpenings, listNeeds } from '../data/staff-source.js';
+import { listViewings, closeViewing, viewingLink, directLink, hasOwnPage, showLink, embedCode, listOpenings, listNeeds } from '../data/staff-source.js';
 
 const isClosed = (v) => Boolean(v.closed_at) || new Date(v.ends_at) <= new Date();
 // A shortlist or call request in the last fortnight puts a viewing under "Needs you".
@@ -35,6 +35,7 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
       <div class="viewing__acts">
         ${v.kind === 'show' ? '' : `<a class="text-link" href="/staff/viewings/${v.id}" data-link>${need ? 'See their visit' : 'See activity'}</a>`}
         ${closed ? '' : `<button class="text-link" type="button" data-copy="${esc(v.kind === 'show' ? showLink(v.slug) : viewingLink(v.token))}">Copy link</button>`}
+        ${!closed && v.kind !== 'show' && hasOwnPage() ? `<button class="text-link" type="button" data-copy="${esc(directLink(v.token))}">Copy the direct link</button>` : ''}
         ${v.kind === 'show' && !closed ? `<button class="text-link" type="button" data-copy="${esc(embedCode(v.slug))}">Copy the code for Shopify</button>` : ''}
         <a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another viewer</a>
         ${closed ? '' : `<button class="text-link" type="button" data-close>Close now</button>`}

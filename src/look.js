@@ -128,3 +128,42 @@ export function wireLook(root, form) {
   });
   paint();
 }
+
+// ---------- Private views on the company's own website ----------
+const PAGE = /^https:\/\/[^\s/?#]+\.[^\s/?#]+(\/[^\s?#]*)?$/;
+// Reads the page address: { value } ('' when left empty) or { value, error }.
+export function readPage(typed) {
+  const value = String(typed ?? '').trim();
+  if (!value) return { value: '' };
+  if (!PAGE.test(value) || value.length > 500) return { value, error: 'Please enter the full address of the page, starting with https:// and with nothing after a ? or #.' };
+  return { value };
+}
+
+// The three steps for putting private views on a page of their own website.
+export function ownWebsiteCard({ code, value = '', error = '', cls = STAFF_CLASSES, attr = '', card = 'look-card' } = {}) {
+  return `
+    <section class="${card} own-site">
+      <h2>On your own website</h2>
+      <p class="look-card__about">Show private views inside a page of your own website or Shopify store, so the links you send carry your address.</p>
+      <ol class="own-site__steps">
+        <li>
+          <h3>Add a page to your website</h3>
+          <p>Make a new, empty page, for example “Private view”, and paste this code into it. On Shopify, use a “Custom liquid” section.</p>
+          <pre class="own-site__code">${esc(code)}</pre>
+          <button class="look-logo__choose" type="button" data-copy="${esc(code)}">Copy the code</button>
+        </li>
+        <li>
+          <h3>Tell us the page’s address</h3>
+          <label class="${cls.field}">
+            <span class="${cls.label}">The full address of the page you just made</span>
+            <input class="${cls.input}" type="url" name="website_page_url" value="${esc(value ?? '')}" placeholder="https://" autocomplete="off" ${error ? 'aria-invalid="true"' : ''} ${attr}>
+            ${error ? `<span class="${cls.error}">${esc(error)}</span>` : ''}
+          </label>
+        </li>
+        <li>
+          <h3>Send links as usual</h3>
+          <p>Once saved, “Copy link” on a private view gives a link to your own page. The direct links keep working too.</p>
+        </li>
+      </ol>
+    </section>`;
+}

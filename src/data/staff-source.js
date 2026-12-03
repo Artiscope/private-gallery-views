@@ -62,9 +62,12 @@ export async function getMe() {
   const session = await getSession();
   if (!session) return null;
   const { data } = await db().from('staff')
-    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale )')
+    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, allow_own_website, website_page_url, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale )')
     .eq('user_id', session.user.id).maybeSingle();
-  if (data) return data;
+  if (data) {
+    ownPage = data.gallery?.allow_own_website && data.gallery.website_page_url ? data.gallery.website_page_url : '';
+    return data;
+  }
   // No company in sight: either this login is not an admin, or the company
   // is paused (a paused company's admins can read nothing).
   const { data: state } = await db().rpc('my_company_state');
@@ -223,7 +226,14 @@ export async function closeViewing(id) {
   if (error) throw error;
 }
 
-export const viewingLink = (token) => `${location.origin}/view/${token}`;
+// A private view's link. Where the company shows private views on a page of
+// its own website, the link points at that page with the code after a #;
+// the direct link always works too.
+let ownPage = '';
+export const hasOwnPage = () => !!ownPage;
+export const directLink = (token) => `${location.origin}/view/${token}`;
+export const viewingLink = (token) => (ownPage ? `${ownPage}#${token}` : directLink(token));
+export const privateEmbedCode = () => `<div data-private-view></div>\n<script src="${location.origin}/embed.js" async></script>`;
 export const showLink = (slug) => `${location.origin}/show/${slug}`;
 // The two lines a gallery pastes into its Shopify theme.
 export const embedCode = (slug) => `<div data-gallery-show="${slug}"></div>\n<script src="${location.origin}/embed.js" async></script>`;
