@@ -108,7 +108,7 @@
 .look-logo__acts { flex: 1 1 14rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
 .look-logo__choose {
   display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 1.5rem; border-radius: var(--r-pill);
-  background: var(--card-low); color: var(--ink); font: 600 var(--t14)/1.2 var(--sans); cursor: pointer;
+  background: var(--card-low); color: var(--ink); font: 600 var(--t14)/1.2 var(--sans); cursor: pointer; border: 0;
 }
 .look-logo__choose:hover { background: #dcd6cb; }
 .look-logo__choose:focus-within { outline: 2px solid var(--feature-wall); outline-offset: 2px; }
@@ -127,6 +127,17 @@
 .look-list li { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--t14); }
 .look-list span:last-child { color: var(--ink-quiet); }
 @media (max-width: 599px) { .look-card { padding: 1.5rem; } }
+
+/* "On your own website": three numbered steps. */
+.own-site__steps { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 1.5rem; counter-reset: step; }
+.own-site__steps > li { counter-increment: step; position: relative; padding-left: 2.25rem; }
+.own-site__steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; font: 600 var(--t20)/1.2 var(--sans); color: var(--ink-brass); }
+.own-site__steps h3 { font: 600 var(--t16)/1.5 var(--sans); margin: 0 0 0.25rem; }
+.own-site__steps p { font-size: var(--t14); color: var(--ink-quiet); margin: 0 0 0.75rem; }
+.own-site__steps li:last-child p { margin-bottom: 0; }
+.own-site__steps .field, .own-site__steps .owner-field { margin-top: 0; }
+.own-site__code { margin: 0 0 0.75rem; padding: 0.75rem 1rem; background: #fff; border-radius: var(--r-control); font: 500 var(--t12)/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; color: var(--ink); }
+.owner .own-site__code { background: var(--field, #ebe6dd); }
 
 /* Selecting works, and the question before removing for good. */
 .staff-tools__links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; }

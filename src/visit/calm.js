@@ -19,6 +19,16 @@ export function renderClosed({ gallery, staff, viewing }) {
     ${contact ? `<div class="calm__actions">${contact}</div>` : ''}`);
 }
 
+// Shown when a private view is opened inside a frame on a website that is
+// not its company's own. Nothing about the view itself is shown.
+export function renderNotHere(directUrl) {
+  document.title = 'Private view';
+  return shell(null, `
+    <h1 tabindex="-1">This private view opens in its own window.</h1>
+    <p>It cannot be shown inside this page.</p>
+    <div class="calm__actions"><a class="button" href="${esc(directUrl)}" target="_blank" rel="noopener">Open the private view</a></div>`);
+}
+
 export function renderNotFound() {
   document.title = 'We could not find this private view';
   return shell(null, `

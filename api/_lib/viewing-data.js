@@ -4,8 +4,19 @@ import { BUCKET, SIGNED_URL_SECONDS, viewingStatus } from './supabase-admin.js';
 
 const FIELDS = `id, kind, token, slug, collector_name, exhibition_title, note, show_prices, ends_at, closed_at, created_at,
   gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, enquiry_email, enquiry_whatsapp,
-    state, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale ),
+    state, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_website, website_page_url ),
   staff:staff ( id, name, email, phone, whatsapp )`;
+
+// The one website that may show this company's private views in a frame:
+// the origin of the page the company named, and only while the admin has
+// the feature switched on. Public shows are not limited this way.
+export function embedOrigin(gallery, kind) {
+  if (kind !== 'private' || gallery.allow_own_website !== true || !gallery.website_page_url) return null;
+  try {
+    const url = new URL(gallery.website_page_url);
+    return url.protocol === 'https:' ? url.origin : null;
+  } catch { return null; }
+}
 
 // What the viewer may do, from the company's switches on the owner page.
 // Public shows are not changed by the switches yet: they keep what they
@@ -37,7 +48,7 @@ export async function loadVisitorRecord(db, where, kind) {
   if (v.gallery.state === 'paused') status = 'closed';
   if (status === 'closed') {
     const c = contact(v);
-    return { status, gallery: { name: v.gallery.name }, staff: { name: c.name, email: c.email }, viewing: { kind, collector_name: v.collector_name, exhibition_title: v.exhibition_title } };
+    return { status, gallery: { name: v.gallery.name, embed_origin: embedOrigin(v.gallery, kind) }, staff: { name: c.name, email: c.email }, viewing: { kind, collector_name: v.collector_name, exhibition_title: v.exhibition_title } };
   }
 
   const { data: links, error: linkError } = await db.from('viewing_works')
@@ -65,6 +76,7 @@ export async function loadVisitorRecord(db, where, kind) {
       id: gallery.id, name: gallery.name, logo: (logoPath && signed.get(logoPath)) || null, accent_colour: gallery.accent_colour,
       feature_wall_colour: gallery.feature_wall_colour, privacy_notice_url: gallery.privacy_notice_url,
       features: featuresFor(gallery, kind),
+      embed_origin: embedOrigin(gallery, kind),
     },
     staff: contact(v),
     viewing: {

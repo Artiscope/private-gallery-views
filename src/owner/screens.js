@@ -1,7 +1,7 @@
 // The owner page's screens, written as plain text templates. Nothing here
 // talks to the database, so the screens can be checked on their own.
 import { esc } from '../visit/html.js';
-import { colourControl, readColour, logoControl, ADMIN_CLASSES } from '../look.js';
+import { colourControl, readColour, logoControl, readPage, ADMIN_CLASSES } from '../look.js';
 
 export const STATES = [['live', 'Live'], ['setup', 'Being set up'], ['paused', 'Paused']];
 export const SOURCES = [
@@ -22,6 +22,7 @@ export const NEW_COMPANY = {
   id: null, protected: false, name: '', logo: '', accent_colour: '', feature_wall_colour: '', privacy_notice_url: '',
   external_id: '', state: 'setup', works_source: 'manual', works_source_address: '',
   allow_keep: true, allow_room_view: true, allow_call_request: false, allow_whatsapp: false, allow_email: false, allow_scale: false,
+  allow_own_website: false, website_page_url: '',
 };
 
 const stateWord = (s) => STATES.find(([k]) => k === s)?.[1] ?? s;
@@ -262,6 +263,14 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           <p class="owner-card__about">Switch a feature on or off for this company only. Other companies are not affected.</p>
           ${switches}
         </section>
+        <section class="owner-card">
+          <h2><label for="allow_own_website">On their own website</label></h2>
+          <p class="owner-card__about">Lets this company show private views inside a page of its own website or Shopify store, so its links carry its own address.</p>
+          <select class="owner-input owner-input--short" ${F} id="allow_own_website" name="allow_own_website" data-own-site>${options([['on', 'On'], ['off', 'Off']], c.allow_own_website ? 'on' : 'off')}</select>
+          <div data-own-site-page ${c.allow_own_website ? '' : 'hidden'}>
+            ${field({ name: 'website_page_url', label: 'The page on their website', value: c.website_page_url, error: errors.page, placeholder: 'https://', hint: 'Their staff find the code to paste, and can set this address themselves, on their “Your gallery” page. Private views open in a frame on this website only.' })}
+          </div>
+        </section>
       </div>
       <div class="owner-col">
         <section class="owner-card">
@@ -312,9 +321,13 @@ export function readCompany(get) {
     external_id: text('external_id').slice(0, 200) || null,
   };
   for (const [name] of SWITCHES) values[name] = text(name) === 'on';
+  values.allow_own_website = text('allow_own_website') === 'on';
+  const page = readPage(text('website_page_url'));
+  values.website_page_url = page.value || null;
   const errors = {};
   if (!values.name) errors.name = 'Please enter the company name.';
   if (values.privacy_notice_url && !LINK.test(values.privacy_notice_url)) errors.privacy_notice_url = 'Please enter a full web address starting with https://';
+  if (page.error) errors.page = page.error;
   if (wall.error) errors.wall = wall.error;
   if (accent.error) errors.accent = accent.error;
   if (!STATES.some(([k]) => k === values.state)) errors.state = 'Please choose a state.';

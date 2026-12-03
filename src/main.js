@@ -9,24 +9,35 @@ import { renderList } from './visit/list.js';
 import { renderShortlist } from './visit/shortlist.js';
 import { setupPageActions } from './visit/actions.js';
 import { recordOpened } from './data/activity.js';
-import { renderClosed, renderNotFound, renderUnavailable } from './visit/calm.js';
+import { renderClosed, renderNotFound, renderUnavailable, renderNotHere } from './visit/calm.js';
+import { frameAllowed, directPath, EMBED_PREFIX } from './visit/embed-check.js';
 import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi, attachPreparing } from './visit/room.js';
 
 const app = document.getElementById('app');
 const cache = new Map();
 
 // Addresses: /view/<token>[/list|/room|/shortlist] for private views and
-// /show/<address>[/...] for public shows.
+// /show/<address>[/...] for public shows. A private view shown inside a
+// company's own website uses /embed/view/<token>/... (see embed-check.js).
 function parse(pathname) {
-  const m = pathname.match(/^\/view\/([A-Za-z0-9_-]+)(?:\/(list|room|shortlist))?\/?$/);
-  if (m) return { token: m[1], page: m[2] ?? 'welcome', base: `/view/${m[1]}`, load: () => loadViewing(m[1]) };
+  const m = pathname.match(/^(\/embed)?\/view\/([A-Za-z0-9_-]+)(?:\/(list|room|shortlist))?\/?$/);
+  if (m) return { token: m[2], page: m[3] ?? 'welcome', base: `${m[1] ?? ''}/view/${m[2]}`, framedPrivate: !!m[1], load: () => loadViewing(m[2]) };
   const s = pathname.match(/^\/show\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(list|room|shortlist))?\/?$/);
   if (s) return { token: `show-${s[1]}`, page: s[2] ?? 'welcome', base: `/show/${s[1]}`, load: () => loadShow(s[1]) };
   return null;
 }
 
-// Inside a shop page (the Shopify embed), offer full screen.
-const embedded = new URLSearchParams(location.search).has('embed') && window.self !== window.top;
+// Inside a company's own page (a public show, or a private view at an
+// /embed address), offer full screen.
+const framed = window.self !== window.top;
+const embedded = framed && (new URLSearchParams(location.search).has('embed') || location.pathname.startsWith(`${EMBED_PREFIX}/view/`));
+// The same page outside the frame.
+function directUrl() {
+  const url = new URL(location.href);
+  url.pathname = directPath(url.pathname);
+  url.searchParams.delete('embed');
+  return url.href;
+}
 if (embedded) {
   document.documentElement.classList.add('is-embedded');
   const b = document.createElement('button');
@@ -38,7 +49,7 @@ if (embedded) {
       if (document.fullscreenElement) { await document.exitFullscreen(); return; }
       await document.documentElement.requestFullscreen();
     } catch {
-      window.open(location.href.replace(/[?&]embed(=[^&]*)?/, ''), '_blank', 'noopener');
+      window.open(directUrl(), '_blank', 'noopener');
     }
   });
   document.addEventListener('fullscreenchange', () => { b.textContent = document.fullscreenElement ? 'Leave full screen' : 'View full screen'; });
@@ -79,6 +90,8 @@ async function render() {
   if (location.pathname === '/' || location.pathname === '') {
     history.replaceState(null, '', '/view/demo'); // the demo viewing, until stage 6
   }
+  // An /embed address opened on its own, outside any frame, is simply the view.
+  if (!framed && location.pathname.startsWith(`${EMBED_PREFIX}/view/`)) history.replaceState(history.state, '', directPath(location.pathname) + location.search);
   const route = parse(location.pathname);
   if (!route) { show(renderNotFound()); return; }
 
@@ -87,6 +100,13 @@ async function render() {
   // The company's accent replaces the house brass on this viewer's pages.
   if (/^#[0-9a-fA-F]{6}$/.test(data?.gallery?.accent_colour || '')) document.documentElement.style.setProperty('--brass', data.gallery.accent_colour);
   if (data.status === 'unavailable') cache.delete(route.token);
+  // A framed private view is shown only on its company's own website.
+  if (framed && route.framedPrivate && ['open', 'closed'].includes(data.status)
+      && !frameAllowed(data.gallery?.embed_origin, { ancestorOrigins: location.ancestorOrigins, referrer: document.referrer })) {
+    hideRoom();
+    show(renderNotHere(directUrl()));
+    return;
+  }
 
   const { base } = route;
   if (route.page !== 'room') hideRoom();

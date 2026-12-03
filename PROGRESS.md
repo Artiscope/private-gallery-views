@@ -562,17 +562,47 @@ other galleries later.
   stand-in data. NOT checked by the builder: a real login created in
   Supabase and a sign-in with the temporary password.
 
+### Private views on a company's own website (approved and merged 3 December 2026)
+- Admin area, on a company's page: "On their own website", On or Off,
+  off by default, with the page address beneath it.
+- Staff, "Your gallery": when the admin has switched it on, a section
+  "On your own website" with two lines of code, "Copy the code", and a
+  field for the address of the page the code was pasted into. Both staff
+  and the admin can set the address (owner accepted the suggested
+  choices with "go ahead").
+- Once an address is saved, "Copy link" on a private view gives a link
+  to the company's own page, and "Copy the direct link" sits beside it.
+  One page serves every private view; the private code travels after a #
+  so it is not sent to the company's website or its statistics.
+- Safeguard: a framed private view opens only on the website saved for
+  its company. Anywhere else it shows "This private view opens in its
+  own window." Framed views use /embed/view/<code>; /view/<code> still
+  refuses every frame.
+- Shopify: a page template with a "Custom liquid" section holding the
+  two lines, then a page using that template; save the page's public
+  address (not the myshopify.com one).
+- Database: `galleries.allow_own_website` and `website_page_url`
+  (https only); `update_my_gallery` accepts the address only when the
+  switch is on. Migration 20261203153500_own_website.sql; test
+  own_website_test.sql (7 checks).
+- Code: src/visit/embed-check.js, public/embed.js (`data-private-view`),
+  src/look.js (`ownWebsiteCard`, `readPage`), a header rule for
+  /embed/view in vercel.json.
+- Checked: 7 database, 11 framing-rule and server, and 20 browser checks,
+  including the code on a stand-in company website at a separate address.
+  NOT checked by the builder: a private view opening inside the frame
+  with a real link, and the code on a real Shopify store.
+- Known limit: in Safari and some other browsers a framed page may not
+  remember kept works between visits. "View full screen" avoids it.
+- Code copied on the preview points at the preview address; copy it
+  again from the live site.
+
 ## Next
-- Suggested order (owner has seen it, not yet given a go ahead): a "Your
-  gallery" page where admins change their own name, logo and colours
-  within what the owner has switched on (with logo upload and the accent
-  colour applied in the room); then private views inside a company's
-  website or Shopify; then the CRM link once the ArtCMS key arrives.
-- Possible: a one-step "Add an admin" where the owner page creates the
-  login and shows the temporary password once.
-- The two test admins have no password (they used the emailed link).
-- Not merged to `main`: everything from the owner page onwards is on
-  `premium` only, waiting for the owner to say "merge".
+- Order agreed with the owner: emails to staff (needs an email service
+  account the owner must approve); a set-up guide for a new company's
+  staff; ArtCMS when the owner returns with its project address and
+  publishable key. Also left: the logo on the entrance wall in the room.
+- Nothing is waiting on `premium`; everything above is merged to `main`.
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
