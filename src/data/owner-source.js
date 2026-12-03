@@ -8,11 +8,6 @@ export { getSession, signOut };
 
 const COMPANY_FIELDS = 'id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, external_id, state, works_source, works_source_address, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale';
 
-export async function signIn(email, password) {
-  const { error } = await db().auth.signInWithPassword({ email, password });
-  return !error;
-}
-
 // Every company with its counts, or { notOwner: true } for anyone who is
 // signed in but not on the owner list.
 export async function listCompanies() {

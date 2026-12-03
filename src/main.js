@@ -54,8 +54,20 @@ async function render() {
     window.scrollTo(0, 0);
     return;
   }
-  // The owner page lives under /owner and loads separately too.
+  // One sign-in page for everyone: a company's staff and the software's admin.
+  if (location.pathname === '/sign-in' || location.pathname.startsWith('/sign-in/')) {
+    hideRoom();
+    const { renderSignInPage } = await import('./signin/index.js');
+    await renderSignInPage(app, (path) => { history.pushState(null, '', path); render(); });
+    window.scrollTo(0, 0);
+    return;
+  }
+  // The admin area (the software owner's pages) lives under /admin and
+  // loads separately too. Its first address, /owner, still works.
   if (location.pathname === '/owner' || location.pathname.startsWith('/owner/')) {
+    history.replaceState(null, '', location.pathname.replace(/^\/owner/, '/admin') + location.search);
+  }
+  if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
     hideRoom();
     const { renderOwner } = await import('./owner/index.js');
     await renderOwner(app, (path) => { history.pushState(null, '', path); render(); });

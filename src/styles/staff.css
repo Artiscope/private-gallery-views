@@ -55,6 +55,16 @@
 .staff-signin .eyebrow { margin-bottom: 1.5rem; }
 .staff-signin .staff-lead { margin-bottom: 0.5rem; }
 
+/* The Staff or Admin choice on the one sign-in page. */
+.who { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: var(--card-low); margin: 1.5rem 0 0.5rem; }
+.who__choice {
+  display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 1.5rem; border-radius: var(--r-pill);
+  color: var(--ink-quiet); font: 500 var(--t14)/1.2 var(--sans); text-decoration: none; transition: background-color 200ms ease;
+}
+.who__choice:hover { color: var(--ink); }
+.who__choice[aria-current="page"] { background: var(--feature-wall); color: var(--plaster); }
+.staff-signin .staff-lead { min-height: 3.2em; }
+
 /* Fields */
 .staff .field { margin-top: 1.5rem; }
 .staff .field__label { font-size: var(--t14); font-weight: 600; color: var(--ink); }
