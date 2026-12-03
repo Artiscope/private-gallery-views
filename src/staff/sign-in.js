@@ -1,30 +1,6 @@
 import { esc } from '../visit/html.js';
 
-export function renderSignIn({ message = '', email = '' } = {}) {
-  document.title = 'Sign in';
-  return `
-  <div class="staff staff--plain">
-    <main class="staff-signin">
-      <p class="eyebrow">Private views</p>
-      <h1 tabindex="-1">Sign in</h1>
-      <p class="staff-lead">Sign in with your work email address and password.</p>
-      <form class="staff-form" data-form="sign-in" novalidate>
-        <label class="field">
-          <span class="field__label">Your work email</span>
-          <input class="field__input" type="email" name="email" autocomplete="username" value="${esc(email)}" required>
-        </label>
-        <label class="field">
-          <span class="field__label">Password</span>
-          <input class="field__input" type="password" name="password" autocomplete="current-password" required>
-          ${message ? `<span class="field__error" role="alert">${esc(message)}</span>` : ''}
-        </label>
-        <div class="staff-actions"><button class="button" type="submit">Sign in</button></div>
-      </form>
-    </main>
-  </div>`;
-}
-
-// Shown once, the first time a newly linked admin signs in.
+// Shown once, the first time a newly linked staff member signs in.
 export const MIN_PASSWORD = 10;
 export function renderChoosePassword({ message = '' } = {}) {
   document.title = 'Choose your own password';

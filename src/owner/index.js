@@ -1,11 +1,11 @@
-// Owner page: /owner/... Only a login on the owner list gets past the
-// sign-in. Loaded only when someone visits /owner, so collectors and
-// admins never download any of this.
+// Admin area (the software owner's pages): /admin/... Only a login on the
+// owner list gets in. Loaded only when someone visits /admin, so viewers
+// and company staff never download any of this.
 import '../styles/staff.css';
 import '../styles/owner.css';
-import { getSession, signIn, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin } from '../data/owner-source.js';
+import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin } from '../data/owner-source.js';
 import {
-  renderOwnerSignIn, renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins,
+  renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins,
   readCompany, readAdmin, chip, NEW_COMPANY,
 } from './screens.js';
 
@@ -22,29 +22,29 @@ export async function renderOwner(app, navigate) {
   current = null;
   try {
     const session = await getSession();
-    if (!session) { document.title = 'Owner sign in'; app.innerHTML = renderOwnerSignIn(); focus(app); return; }
+    if (!session) { navigate('/sign-in/admin'); return; }
     const list = await listCompanies();
-    if (list.notOwner) { document.title = 'Owner area'; app.innerHTML = renderNotOwner(); focus(app); return; }
+    if (list.notOwner) { document.title = 'Admin area'; app.innerHTML = renderNotOwner(); focus(app); return; }
 
     const path = location.pathname.replace(/\/+$/, '');
-    const company = path.match(/^\/owner\/company\/([0-9a-f-]{36})$/);
-    if (path === '/owner/new') {
+    const company = path.match(/^\/admin\/company\/([0-9a-f-]{36})$/);
+    if (path === '/admin/new') {
       document.title = 'Add a company';
       current = { company: { ...NEW_COMPANY }, admins: [] };
       app.innerHTML = renderCompany(current.company, [], { notice });
     } else if (company) {
       current = await getCompany(company[1]);
-      if (!current) { navigateFn('/owner', { notice: 'That company could not be found.' }); return; }
+      if (!current) { navigateFn('/admin', { notice: 'That company could not be found.' }); return; }
       document.title = current.company.name;
       app.innerHTML = renderCompany(current.company, current.admins, { notice });
     } else {
-      if (path !== '/owner') history.replaceState(null, '', '/owner');
+      if (path !== '/admin') history.replaceState(null, '', '/admin');
       document.title = 'Companies';
       app.innerHTML = renderCompanies(list.companies, { notice });
     }
   } catch (err) {
     console.warn(err);
-    document.title = 'Owner area';
+    document.title = 'Admin area';
     app.innerHTML = renderOwnerProblem();
   }
   focus(app);
@@ -66,21 +66,11 @@ function wire(app) {
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('[data-form]');
     const kind = form?.dataset.form;
-    if (!['owner-sign-in', 'company', 'admin'].includes(kind)) return;
+    if (!['company', 'admin'].includes(kind)) return;
     e.preventDefault();
     const data = new FormData(form);
     const submit = e.submitter;
     if (submit) submit.disabled = true;
-
-    if (kind === 'owner-sign-in') {
-      const email = String(data.get('email') ?? '').trim();
-      const password = String(data.get('password') ?? '');
-      const ok = email && password && await signIn(email, password);
-      if (ok) { navigateFn('/owner'); return; }
-      app.innerHTML = renderOwnerSignIn({ email, message: 'That email address and password did not match. Please try again.' });
-      app.querySelector('input[name="password"]').focus();
-      return;
-    }
 
     if (kind === 'company' && current) {
       const { values, errors } = readCompany((name) => data.get(name));
@@ -105,7 +95,7 @@ function wire(app) {
         window.scrollTo(0, 0);
         return;
       }
-      navigateFn(`/owner/company/${saved.id}`, { notice: id ? 'Saved.' : 'Company added. You can now add its admins.' });
+      navigateFn(`/admin/company/${saved.id}`, { notice: id ? 'Saved.' : 'Company added. You can now add its staff.' });
       return;
     }
 
@@ -114,7 +104,7 @@ function wire(app) {
       if (!Object.keys(errors).length) {
         try {
           const result = await addAdmin(current.company.id, values);
-          if (result.problem) errors.email = 'That email address already belongs to an admin.';
+          if (result.problem) errors.email = 'That email address already belongs to a staff member.';
           else current.admins = await listAdmins(current.company.id);
         } catch (err) {
           console.warn(err);
@@ -127,7 +117,7 @@ function wire(app) {
 
   document.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-owner-act]')?.dataset.ownerAct;
-    if (act === 'sign-out') { await signOut(); navigateFn('/owner'); }
+    if (act === 'sign-out') { await signOut(); navigateFn('/sign-in/admin'); }
     if (act === 'reload') location.reload();
     if (act === 'add-admin') showAdmins(app, { adding: true });
     if (act === 'cancel-admin') showAdmins(app, {});

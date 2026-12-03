@@ -467,6 +467,30 @@ other galleries later.
 - Not done: logo and accent colour in the room (a logo from another site
   is blocked by the security header, so it needs an upload).
 
+### Sign-in pages and wording (approved and merged 3 December 2026)
+- Steps 1 to 3 of the owner page were merged to `main` on 3 December 2026
+  (pull request 7).
+- Wording, the owner's final choice for now: a company's team is "Staff",
+  the software's owner is "Admin" (earlier the same day these were
+  "Admin" and "Owner"). The person who opens a private view is a
+  "viewer". Code and database names are unchanged (`staff`, `owners`,
+  `src/owner`, `collector_name`).
+- The admin area is at /admin. The old /owner address forwards to it.
+- Two separate sign-in pages, no choice or link between them (the owner
+  tried one page with a Staff or Admin choice first, then asked for two):
+  /sign-in "Staff sign in" and /sign-in/admin "Admin sign in". /staff and
+  /admin send signed-out people to their own page; signing out returns
+  there. Where someone lands depends on who they are, so a staff login
+  used on the admin page reaches the staff pages only.
+- Code: `src/signin` (index.js, screen.js). The sign-in forms that were
+  inside the staff and owner pages are gone.
+- Checked from rendered screens at 1440 and 390 wide and 12 click-through
+  checks with stand-in logins. Not checked with real logins by the builder.
+- ArtCMS: parked at the owner's request until the developer sends the
+  ArtCMS project address and publishable key. The agreed route is that
+  the 3D gallery reads private views ArtCMS already holds (not built).
+  Grove Gallery now has one staff member, added by hand.
+
 ## Next
 - Suggested order (owner has seen it, not yet given a go ahead): a "Your
   gallery" page where admins change their own name, logo and colours

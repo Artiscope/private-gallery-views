@@ -1,8 +1,8 @@
 // Staff pages: /staff/... Loaded only when a salesperson visits, so
 // collectors never download any of this.
 import '../styles/staff.css';
-import { getSession, getMe, signInWithPassword, chooseOwnPassword, completeSignIn, signOut } from '../data/staff-source.js';
-import { renderSignIn, renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
+import { getSession, getMe, chooseOwnPassword, completeSignIn, signOut } from '../data/staff-source.js';
+import { renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
 import { renderCreate } from './create.js';
 import { renderViewings } from './viewings.js';
@@ -23,11 +23,11 @@ export async function renderStaff(app, navigate) {
     app.innerHTML = '<div class="staff staff--plain"><main class="staff-signin"><h1>Signing you in</h1></main></div>';
     const ok = await completeSignIn(url.searchParams.get('token_hash'), url.searchParams.get('type'));
     history.replaceState(null, '', ok ? '/staff/viewings' : '/staff');
-    if (!ok) { app.innerHTML = renderSignIn({ message: 'That sign-in link has expired or was already used. Please ask for a new one.' }); return; }
+    if (!ok) { navigate('/sign-in'); return; }
   }
 
   const session = await getSession();
-  if (!session) { app.innerHTML = renderSignIn(); focus(app); return; }
+  if (!session) { navigate('/sign-in'); return; }
   const me = await getMe();
   if (me?.paused) { app.innerHTML = renderPaused(); focus(app); return; }
   if (!me || me.notStaff) { app.innerHTML = renderNotStaff(); focus(app); return; }
@@ -62,25 +62,10 @@ function wire(app) {
   if (wired) return;
   wired = true;
   document.addEventListener('submit', async (e) => {
-    const form = e.target.closest('[data-form="sign-in"], [data-form="choose-password"]');
+    const form = e.target.closest('[data-form="choose-password"]');
     if (!form) return;
     e.preventDefault();
     const button = form.querySelector('button[type="submit"]');
-
-    if (form.dataset.form === 'sign-in') {
-      const email = form.elements.email.value.trim();
-      const password = form.elements.password.value;
-      const fail = (message) => {
-        app.innerHTML = renderSignIn({ message, email });
-        app.querySelector(email ? 'input[name="password"]' : 'input[name="email"]').focus();
-      };
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Please enter your full email address.'); return; }
-      if (!password) { fail('Please enter your password.'); return; }
-      button.disabled = true;
-      if (await signInWithPassword(email, password)) navigateFn('/staff/viewings');
-      else fail('That email address and password did not match. Please try again.');
-      return;
-    }
 
     const password = form.elements.password.value;
     const fail = (message) => { app.innerHTML = renderChoosePassword({ message }); app.querySelector('input').focus(); };
@@ -96,7 +81,7 @@ function wire(app) {
   });
   document.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-staff-act]')?.dataset.staffAct;
-    if (act === 'sign-out') { await signOut(); navigateFn('/staff'); }
+    if (act === 'sign-out') { await signOut(); navigateFn('/sign-in'); }
     if (act === 'reload') location.reload();
     const copy = e.target.closest('[data-copy]');
     if (copy) {

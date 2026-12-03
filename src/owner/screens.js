@@ -12,9 +12,9 @@ export const SOURCES = [
 export const SWITCHES = [
   ['allow_keep', 'Keep a work', 'A heart on each work. Kept works go on the viewer’s list.'],
   ['allow_room_view', 'View in a room', 'Shows the work above the sofa in the living room.'],
-  ['allow_call_request', 'Request a call', 'The viewer leaves a number and the admin is told.'],
-  ['allow_whatsapp', 'WhatsApp', 'Opens a chat with the admin.'],
-  ['allow_email', 'Email', 'Opens an email to the admin.'],
+  ['allow_call_request', 'Request a call', 'The viewer leaves a number and the staff member is told.'],
+  ['allow_whatsapp', 'WhatsApp', 'Opens a chat with the staff member.'],
+  ['allow_email', 'Email', 'Opens an email to the staff member.'],
   ['allow_scale', 'Show scale', 'Shows how large the work is in the room.'],
 ];
 export const NEW_COMPANY = {
@@ -30,32 +30,15 @@ export const chip = (state) => `<span class="owner-chip owner-chip--${esc(state)
 const plain = (title, body) => `
   <div class="staff staff--plain owner">
     <main class="staff-signin">
-      <p class="eyebrow">Owner area</p>
+      <p class="eyebrow">Admin area</p>
       <h1 tabindex="-1">${title}</h1>
       ${body}
     </main>
   </div>`;
 
-export function renderOwnerSignIn({ message = '', email = '' } = {}) {
-  return plain('Owner sign in', `
-      <p class="staff-lead">Sign in with your email address and password.</p>
-      <form data-form="owner-sign-in" novalidate>
-        <label class="owner-field">
-          <span class="owner-field__label">Email address</span>
-          <input class="owner-input" type="email" name="email" autocomplete="username" value="${esc(email)}" required>
-        </label>
-        <label class="owner-field">
-          <span class="owner-field__label">Password</span>
-          <input class="owner-input" type="password" name="password" autocomplete="current-password" required>
-        </label>
-        ${message ? `<p class="owner-error" role="alert">${esc(message)}</p>` : ''}
-        <div class="staff-actions"><button class="button" type="submit">Sign in</button></div>
-      </form>`);
-}
-
 export function renderNotOwner() {
-  return plain('This page is for the owner.', `
-      <p class="staff-lead">The login you used is not on the owner list.</p>
+  return plain('This page is for the admin.', `
+      <p class="staff-lead">The login you used is not an admin login.</p>
       <div class="staff-actions"><button class="button" type="button" data-owner-act="sign-out">Sign out</button></div>`);
 }
 
@@ -68,9 +51,9 @@ export function renderOwnerProblem() {
 const frame = (body) => `
   <div class="staff owner">
     <header class="owner-top">
-      <p class="owner-brand"><span class="owner-brand__name">Private views</span> <span class="owner-brand__area">Owner area</span></p>
-      <nav class="owner-nav" aria-label="Owner">
-        <a class="owner-pill" href="/owner" data-link>Companies</a>
+      <p class="owner-brand"><span class="owner-brand__name">Private views</span> <span class="owner-brand__area">Admin area</span></p>
+      <nav class="owner-nav" aria-label="Admin">
+        <a class="owner-pill" href="/admin" data-link>Companies</a>
         <button class="owner-pill owner-pill--plain" type="button" data-owner-act="sign-out">Sign out</button>
       </nav>
     </header>
@@ -94,9 +77,9 @@ export function renderCompanies(all, { notice = '' } = {}) {
       <li class="owner-row">
         <div class="owner-row__name"><h2>${esc(c.name)}</h2>${chip(c.state)}</div>
         ${fact('Artworks from', sourceWord(c.works_source))}
-        ${fact('Admins', Number(c.salespeople) || 'None yet')}
+        ${fact('Staff', Number(c.salespeople) || 'None yet')}
         ${fact('Private views this month', views || (c.state === 'paused' ? 'None while paused' : 'None yet'))}
-        <a class="owner-pill" href="/owner/company/${esc(c.id)}" data-link>${c.state === 'setup' ? `Finish setting up<span class="visually-hidden"> ${esc(c.name)}</span>` : `Open ${esc(c.name)}`}</a>
+        <a class="owner-pill" href="/admin/company/${esc(c.id)}" data-link>${c.state === 'setup' ? `Finish setting up<span class="visually-hidden"> ${esc(c.name)}</span>` : `Open ${esc(c.name)}`}</a>
       </li>`;
   }).join('');
   return frame(`
@@ -106,10 +89,10 @@ export function renderCompanies(all, { notice = '' } = {}) {
         <p class="owner-lead">${n ? `${counts.join(', ')}.` : 'Select “Add a company” to set up the first one.'}</p>
         ${notice ? `<p class="staff-notice" role="status">${esc(notice)}</p>` : ''}
       </div>
-      <a class="button" href="/owner/new" data-link>Add a company</a>
+      <a class="button" href="/admin/new" data-link>Add a company</a>
     </section>
     <ul class="owner-list">${rows}</ul>
-    <p class="owner-foot">Only you can see this page. Each company sees its own admins, works and private views, and nothing from any other company.</p>`);
+    <p class="owner-foot">Only you can see this page. Each company sees its own staff, works and private views, and nothing from any other company.</p>`);
 }
 
 // ---------- Screen 2: one company ----------
@@ -124,12 +107,12 @@ const field = ({ name, label, value, hint = '', error = '', type = 'text', place
 const LINK_NOTES = {
   linked: 'Linked. They can sign in now, and will be asked to choose their own password.',
   'no-login': 'No login found for that email address yet. Create it in Supabase first, then try again.',
-  'in-use': 'That login already belongs to another admin.',
+  'in-use': 'That login already belongs to another staff member.',
   problem: 'This could not be linked just now. Please try again in a moment.',
 };
 
 export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, linked = null } = {}) {
-  if (!company.id) return '<p class="owner-quiet">Save the company first, then add its admins here.</p>';
+  if (!company.id) return '<p class="owner-quiet">Save the company first, then add its staff here.</p>';
   const person = (a) => `
     <li>
       <span class="owner-people__name">${esc(a.name)}</span>
@@ -141,9 +124,9 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
   const waiting = admins.some((a) => !a.user_id);
   const list = admins.length
     ? `<ul class="owner-people">${admins.map(person).join('')}</ul>
-       ${waiting ? '<p class="owner-quiet">To let an admin sign in, create a login for their email address in Supabase with a temporary password, then select “Link their login”. They choose their own password when they first sign in.</p>' : ''}`
-    : '<p class="owner-quiet">No admins yet.</p>';
-  if (!adding) return `${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add an admin</button>`;
+       ${waiting ? '<p class="owner-quiet">To let a staff member sign in, create a login for their email address in Supabase with a temporary password, then select “Link their login”. They choose their own password when they first sign in.</p>' : ''}`
+    : '<p class="owner-quiet">No staff yet.</p>';
+  if (!adding) return `${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add a staff member</button>`;
   const input = (name, label, type, auto) => `
     <label class="owner-field">
       <span class="owner-field__label">${label}</span>
@@ -157,7 +140,7 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
       ${input('phone', 'Phone number', 'tel')}
       ${errors.form ? `<p class="owner-error" role="alert">${esc(errors.form)}</p>` : ''}
       <div class="owner-add__acts">
-        <button class="owner-pill owner-pill--strong" type="submit">Add this admin</button>
+        <button class="owner-pill owner-pill--strong" type="submit">Add this staff member</button>
         <button class="owner-pill owner-pill--plain" type="button" data-owner-act="cancel-admin">Cancel</button>
       </div>
     </form>`;
@@ -175,7 +158,7 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
   const src = c.works_source;
   return frame(`
     <form id="company-form" data-form="company" data-id="${esc(c.id ?? '')}" novalidate></form>
-    <a class="owner-back" href="/owner" data-link>Back to all companies</a>
+    <a class="owner-back" href="/admin" data-link>Back to all companies</a>
     <section class="owner-head owner-head--company">
       <div>
         <div class="owner-title"><h1 tabindex="-1">${isNew ? 'Add a company' : esc(title || c.name)}</h1>${chip(c.state)}</div>
@@ -219,13 +202,13 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           </div>
         </section>
         <section class="owner-card">
-          <h2>Admins</h2>
+          <h2>Staff</h2>
           <p class="owner-card__about">Their phone number is the one viewers are given.</p>
           <div data-admins>${renderAdmins(c, admins)}</div>
         </section>
         <section class="owner-card">
           <h2><label for="state">State</label></h2>
-          <p class="owner-card__about">While paused, their links stop opening and their admins cannot sign in. Nothing is deleted.</p>
+          <p class="owner-card__about">While paused, their links stop opening and their staff cannot sign in. Nothing is deleted.</p>
           <select class="owner-input" ${F} id="state" name="state" data-state>${options(STATES, c.state)}</select>
         </section>
       </div>
