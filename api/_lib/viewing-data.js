@@ -3,8 +3,21 @@
 import { BUCKET, SIGNED_URL_SECONDS, viewingStatus } from './supabase-admin.js';
 
 const FIELDS = `id, kind, token, slug, collector_name, exhibition_title, note, show_prices, ends_at, closed_at, created_at,
-  gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, enquiry_email, enquiry_whatsapp ),
+  gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, enquiry_email, enquiry_whatsapp,
+    state, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale ),
   staff:staff ( id, name, email, phone, whatsapp )`;
+
+// What the viewer may do, from the company's switches on the owner page.
+// Public shows are not changed by the switches yet: they keep what they
+// have always offered (keep, living room, scale, email and WhatsApp).
+export function featuresFor(gallery, kind) {
+  if (kind === 'show') return { keep: true, room: true, call: false, whatsapp: true, email: true, scale: true };
+  return {
+    keep: gallery.allow_keep !== false, room: gallery.allow_room_view !== false,
+    call: gallery.allow_call_request === true, whatsapp: gallery.allow_whatsapp === true,
+    email: gallery.allow_email === true, scale: gallery.allow_scale === true,
+  };
+}
 
 /** where: { token } or { slug }; kind: 'private' | 'show' */
 export async function loadVisitorRecord(db, where, kind) {
@@ -18,8 +31,10 @@ export async function loadVisitorRecord(db, where, kind) {
     ? { name: row.gallery.name, email: row.gallery.enquiry_email, whatsapp: row.gallery.enquiry_whatsapp, phone: null }
     : row.staff);
 
-  const status = viewingStatus(v);
+  let status = viewingStatus(v);
   if (status === 'not-found') return { status };
+  // A paused company's links show the same polite closed page.
+  if (v.gallery.state === 'paused') status = 'closed';
   if (status === 'closed') {
     const c = contact(v);
     return { status, gallery: { name: v.gallery.name }, staff: { name: c.name, email: c.email }, viewing: { kind, collector_name: v.collector_name, exhibition_title: v.exhibition_title } };
@@ -46,6 +61,7 @@ export async function loadVisitorRecord(db, where, kind) {
     gallery: {
       id: gallery.id, name: gallery.name, logo: gallery.logo, accent_colour: gallery.accent_colour,
       feature_wall_colour: gallery.feature_wall_colour, privacy_notice_url: gallery.privacy_notice_url,
+      features: featuresFor(gallery, kind),
     },
     staff: contact(v),
     viewing: {

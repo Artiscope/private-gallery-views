@@ -401,7 +401,83 @@ other galleries later.
   features (call request, WhatsApp, email, show scale) kept as per-company
   switches; an admin page to list and set up companies.
 
+### Owner page for companies, step 1: database (approved 3 December 2026)
+- Each company (`galleries`) now has a state (Live, Being set up, Paused),
+  where its artworks come from (by hand, ArtCMS, Shopify store, their own
+  website) with an address field, and six switches: Keep a work, View in
+  a room, Request a call, WhatsApp, Email, Show scale. New companies start
+  as Being set up, by hand, with the first two switches on.
+- Grove Gallery added: Live, ArtCMS, Keep a work and View in a room on.
+  Its ArtCMS ID (`external_id`) is still empty and must be filled in
+  before ArtCMS sends anything, or a second Grove Gallery would be made.
+  The two test galleries are Being set up.
+- Owner list (`owners`) with manish@artiscope.co.uk. A login only counts
+  once it is linked by hand, so signing up with that email is not enough.
+  Not linked yet: the owner creates the login in Supabase first.
+- Only an owner can see all companies, add one, change settings or add
+  people. Nobody can delete a company. The first screen's list comes from
+  `admin_company_list()`, which gives counts only.
+- `supabase/tests/admin_test.sql`: 18 checks, all pass.
+- Nothing takes effect on the site yet (that is step 3).
+
+### Owner page for companies, step 2: the screens (approved 3 December 2026)
+- `/owner`: sign in with email and password. Only a login linked on the
+  owner list gets in; anyone else sees "This page is for the owner".
+  The owner's login is created and linked.
+- All companies: the count, how many in each state, one row per company
+  (state, artworks from, admins, private views this month), "Add a
+  company". Live first, then being set up, then paused (owner's request).
+- One company: name and look, six On or Off drop-downs, where artworks
+  come from (only the field that choice needs shows), state, admins with
+  "Add an admin", "Save changes". The ArtCMS ID field writes `external_id`.
+- Code: `src/owner` (index.js wiring, screens.js the screens and checks),
+  `src/data/owner-source.js`, `src/styles/owner.css`.
+- Checked at 1440 and 390 wide from rendered screens, and 23 click-through
+  checks in a browser against a stand-in database. This session could not
+  run the dev server (no package installs), so the usual `npm run dev`
+  screenshots were not taken; the owner tried the preview link.
+- Logo is a web address for now (no upload). Colours are typed as codes.
+- Still nothing takes effect on the room or the links (that is step 3).
+
+### Owner page for companies, step 3: settings take effect (approved 3 December 2026)
+- Paused: the company's links show the closed page, its admins can read
+  and change nothing (enforced in the database) and see "This account is
+  paused". ArtCMS cannot make new views for a paused company.
+- Switches: the viewer's card and list show only what is on for the
+  company; the server refuses call requests, kept works and shortlists
+  that are off. Public shows are NOT changed by the switches yet.
+- New work card: a heart to keep a work (red once kept), minus and plus
+  to zoom (plus moves in, minus moves back; faded at each end), "View in
+  a room" and "Return to the gallery", "Previous" and "Next". CLAUDE.md
+  now allows these three icons on the work card only.
+- Admin sign-in with email and password at /staff. The owner adds the
+  admin, creates their login in Supabase with a temporary password, then
+  selects "Link their login" on the owner page. The admin must choose
+  their own password (10 characters or more) at first sign-in. The old
+  emailed-link function (api/staff-sign-in.js) is no longer used by the
+  page but is still in the code.
+- Migrations: 20261203121500_company_state_takes_effect.sql and
+  20261203123000_admin_logins.sql. supabase/tests/admin_test.sql has 27
+  checks (23 run together before the last migration, the 4 linking
+  checks run on their own after it).
+- Checked from rendered screens at 1440 and 390 wide, 13 server and card
+  checks and 13 click-through checks with stand-in data. NOT checked in
+  the real 3D room by the builder (this session could not run it); the
+  owner tried the preview link.
+- Not done: logo and accent colour in the room (a logo from another site
+  is blocked by the security header, so it needs an upload).
+
 ## Next
+- Suggested order (owner has seen it, not yet given a go ahead): a "Your
+  gallery" page where admins change their own name, logo and colours
+  within what the owner has switched on (with logo upload and the accent
+  colour applied in the room); then private views inside a company's
+  website or Shopify; then the CRM link once the ArtCMS key arrives.
+- Possible: a one-step "Add an admin" where the owner page creates the
+  login and shows the temporary password once.
+- The two test admins have no password (they used the emailed link).
+- Not merged to `main`: everything from the owner page onwards is on
+  `premium` only, waiting for the owner to say "merge".
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
@@ -462,6 +538,23 @@ other galleries later.
 
 - SaaS for other galleries: wanted, but after the premium version is
   finished and trialled. Owner has more to add first.
+
+- Owner page: sign in with email and password; the owner creates their
+  own login in Supabase (owner's choice, 3 December 2026).
+- Wording (3 December 2026): the people in each company who sign in and
+  create private views are called "Admin", not "Salesperson". The page
+  only the owner opens is the "Owner page" at /owner (suggested default;
+  the owner said names can change later). The ArtCMS link still uses the
+  word "salesperson" in the data it receives; that is not shown to anyone.
+- No permanent delete of a company; pausing is the way to stop one.
+- Wording (3 December 2026): the person who opens a private view is a
+  "viewer" on the owner and admin pages (was "collector"). Code and
+  database names keep `collector_name`.
+- The product's goal, in the owner's words (3 December 2026): a handy
+  tool for companies to set up their own gallery, white labelled by the
+  owner, sitting in their website, Shopify or own CRM, with each
+  company's own customisation. For Grove: send a link, the viewer walks
+  the gallery and likes works, then the conversation continues by phone.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view

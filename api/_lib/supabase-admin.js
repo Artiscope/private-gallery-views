@@ -27,10 +27,11 @@ export function viewingStatus(v) {
 // contact functions. Returns null if not found or closed.
 export async function openViewingByToken(db, token) {
   const { data: v, error } = await db.from('viewings')
-    .select('id, source, external_id, collector_name, ends_at, closed_at, first_open_emailed_at, staff:staff ( name, email ), gallery:galleries ( name )')
+    .select('id, source, external_id, collector_name, ends_at, closed_at, first_open_emailed_at, staff:staff ( name, email ), gallery:galleries ( name, state, allow_keep, allow_call_request )')
     .eq('token', token).eq('kind', 'private').maybeSingle();
   if (error) throw error;
-  return viewingStatus(v) === 'open' ? v : null;
+  // A paused company's links are closed to everything, activity included.
+  return viewingStatus(v) === 'open' && v.gallery.state !== 'paused' ? v : null;
 }
 
 export async function workInViewing(db, viewingId, workId) {

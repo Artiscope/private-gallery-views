@@ -24,10 +24,12 @@ export default async function handler(req, res) {
   try {
     const db = admin();
     const { data: v, error } = await db.from('viewings')
-      .select('id, source, external_id, ends_at, closed_at, collector_name, staff:staff ( name, email ), gallery:galleries ( name )')
+      .select('id, source, external_id, ends_at, closed_at, collector_name, staff:staff ( name, email ), gallery:galleries ( name, state, allow_call_request )')
       .eq('token', token).eq('kind', 'private').maybeSingle();
     if (error) throw error;
-    if (viewingStatus(v) !== 'open') return send(res, 404, { ok: false, reason: 'closed' });
+    if (viewingStatus(v) !== 'open' || v.gallery.state === 'paused') return send(res, 404, { ok: false, reason: 'closed' });
+    // Only where the owner has switched call requests on for this company.
+    if (v.gallery.allow_call_request !== true) return send(res, 403, { ok: false, reason: 'switched-off' });
 
     let work = null;
     if (workId) {

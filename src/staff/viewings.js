@@ -36,7 +36,7 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
         ${v.kind === 'show' ? '' : `<a class="text-link" href="/staff/viewings/${v.id}" data-link>${need ? 'See their visit' : 'See activity'}</a>`}
         ${closed ? '' : `<button class="text-link" type="button" data-copy="${esc(v.kind === 'show' ? showLink(v.slug) : viewingLink(v.token))}">Copy link</button>`}
         ${v.kind === 'show' && !closed ? `<button class="text-link" type="button" data-copy="${esc(embedCode(v.slug))}">Copy the code for Shopify</button>` : ''}
-        <a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another collector</a>
+        <a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another viewer</a>
         ${closed ? '' : `<button class="text-link" type="button" data-close>Close now</button>`}
       </div>
       <div class="viewing__confirm" hidden>
@@ -51,7 +51,7 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
   const urgent = mine.filter((v) => needOf(v) && !isClosed(v));
   const rest = mine.filter((v) => !urgent.includes(v));
   const lead = urgent.length
-    ? `${urgent.length === 1 ? 'One collector needs' : `${urgent.length} collectors need`} you.`
+    ? `${urgent.length === 1 ? 'One viewer needs' : `${urgent.length} viewers need`} you.`
     : (mine.length ? 'Nothing is waiting for you.' : 'You have not sent any private views yet.');
 
   app.innerHTML = shell(me, 'viewings', `

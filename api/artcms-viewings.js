@@ -45,7 +45,9 @@ export default async function handler(req, res) {
 
     // Which pictures we already hold, so they are not copied again.
     const ids = works.map((w) => String(w?.id ?? ''));
-    const { data: g } = await db.from('galleries').select('id').eq('external_id', String(body.gallery.id)).maybeSingle();
+    const { data: g } = await db.from('galleries').select('id, state').eq('external_id', String(body.gallery.id)).maybeSingle();
+    // A paused company cannot make new private views.
+    if (g?.state === 'paused') return send(res, 403, { ok: false, reason: 'company_paused' });
     const known = new Map();
     if (g) {
       const { data: rows } = await db.from('works').select('external_id, image_source').eq('gallery_id', g.id).eq('source', 'artcms').in('external_id', ids);

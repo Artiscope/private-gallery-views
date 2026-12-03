@@ -551,6 +551,21 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 }
 @media (max-width: 899px) { .work-panel { max-height: 64vh; } }
 
+/* ================= The work card's three icons (owner's choice) ================= */
+/* A heart to keep a work, and minus and plus to zoom: round versions of the
+   soft buttons above. Everything else on the card stays as words. */
+.work-panel__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.work-panel__top .count, .work-panel__body .work-panel__top .count { margin: 0; }
+.work-panel .text-link.icon-btn, .closer-bar .text-link.icon-btn {
+  width: var(--touch); min-width: var(--touch); height: var(--touch); padding: 0; justify-content: center; border-radius: var(--r-pill);
+}
+.icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn--kept { color: #b3261e; }
+.icon-btn--kept svg { fill: #b3261e; }
+.zoom { display: inline-flex; gap: 0.5rem; }
+.work-panel .text-link:disabled, .closer-bar .text-link:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+@media (max-width: 899px) { .work-panel__top { margin-bottom: 0.5rem; } }
+
 /* ================= The call request dialog ================= */
 /* The room goes dark behind it; the dialog itself is the same ivory card
    as the work's details, with the same buttons, and room to read and tap. */

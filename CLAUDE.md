@@ -68,6 +68,9 @@ screen against this list before showing it to me.
   "Next work", "Previous work", "Step back to the room".
 - No emoji, no sparkle or magic-wand icons, no stock illustrations,
   no icon where a word is clearer.
+- Three icons are allowed, on the work card only (my choice, 3 December
+  2026): a heart to keep a work (red once kept), and minus and plus to
+  zoom. Each must also say what it does in words for screen readers.
 - Touch targets at least 44px. Text contrast at least 4.5 to 1.
 - Motion is slow and calm: fades and eases, nothing bouncy or springy.
 

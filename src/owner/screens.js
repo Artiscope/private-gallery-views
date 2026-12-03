@@ -1,0 +1,276 @@
+// The owner page's screens, written as plain text templates. Nothing here
+// talks to the database, so the screens can be checked on their own.
+import { esc } from '../visit/html.js';
+
+export const STATES = [['live', 'Live'], ['setup', 'Being set up'], ['paused', 'Paused']];
+export const SOURCES = [
+  ['manual', 'Added here by hand', 'Added here'],
+  ['artcms', 'ArtCMS', 'ArtCMS'],
+  ['shopify', 'Shopify store (not available yet)', 'Shopify store'],
+  ['website', 'Their own website (not available yet)', 'Their own website'],
+];
+export const SWITCHES = [
+  ['allow_keep', 'Keep a work', 'A heart on each work. Kept works go on the viewer’s list.'],
+  ['allow_room_view', 'View in a room', 'Shows the work above the sofa in the living room.'],
+  ['allow_call_request', 'Request a call', 'The viewer leaves a number and the admin is told.'],
+  ['allow_whatsapp', 'WhatsApp', 'Opens a chat with the admin.'],
+  ['allow_email', 'Email', 'Opens an email to the admin.'],
+  ['allow_scale', 'Show scale', 'Shows how large the work is in the room.'],
+];
+export const NEW_COMPANY = {
+  id: null, name: '', logo: '', accent_colour: '', feature_wall_colour: '', privacy_notice_url: '',
+  external_id: '', state: 'setup', works_source: 'manual', works_source_address: '',
+  allow_keep: true, allow_room_view: true, allow_call_request: false, allow_whatsapp: false, allow_email: false, allow_scale: false,
+};
+
+const stateWord = (s) => STATES.find(([k]) => k === s)?.[1] ?? s;
+const sourceWord = (s) => SOURCES.find(([k]) => k === s)?.[2] ?? s;
+export const chip = (state) => `<span class="owner-chip owner-chip--${esc(state)}" data-chip>${esc(stateWord(state))}</span>`;
+
+const plain = (title, body) => `
+  <div class="staff staff--plain owner">
+    <main class="staff-signin">
+      <p class="eyebrow">Owner area</p>
+      <h1 tabindex="-1">${title}</h1>
+      ${body}
+    </main>
+  </div>`;
+
+export function renderOwnerSignIn({ message = '', email = '' } = {}) {
+  return plain('Owner sign in', `
+      <p class="staff-lead">Sign in with your email address and password.</p>
+      <form data-form="owner-sign-in" novalidate>
+        <label class="owner-field">
+          <span class="owner-field__label">Email address</span>
+          <input class="owner-input" type="email" name="email" autocomplete="username" value="${esc(email)}" required>
+        </label>
+        <label class="owner-field">
+          <span class="owner-field__label">Password</span>
+          <input class="owner-input" type="password" name="password" autocomplete="current-password" required>
+        </label>
+        ${message ? `<p class="owner-error" role="alert">${esc(message)}</p>` : ''}
+        <div class="staff-actions"><button class="button" type="submit">Sign in</button></div>
+      </form>`);
+}
+
+export function renderNotOwner() {
+  return plain('This page is for the owner.', `
+      <p class="staff-lead">The login you used is not on the owner list.</p>
+      <div class="staff-actions"><button class="button" type="button" data-owner-act="sign-out">Sign out</button></div>`);
+}
+
+export function renderOwnerProblem() {
+  return plain('This page did not load just now.', `
+      <p class="staff-lead">Please check your connection and try again.</p>
+      <div class="staff-actions"><button class="button" type="button" data-owner-act="reload">Try again</button></div>`);
+}
+
+const frame = (body) => `
+  <div class="staff owner">
+    <header class="owner-top">
+      <p class="owner-brand"><span class="owner-brand__name">Private views</span> <span class="owner-brand__area">Owner area</span></p>
+      <nav class="owner-nav" aria-label="Owner">
+        <a class="owner-pill" href="/owner" data-link>Companies</a>
+        <button class="owner-pill owner-pill--plain" type="button" data-owner-act="sign-out">Sign out</button>
+      </nav>
+    </header>
+    <main class="owner-main">${body}</main>
+  </div>`;
+
+// ---------- Screen 1: all companies ----------
+export function renderCompanies(all, { notice = '' } = {}) {
+  // Live companies first, then those being set up, then paused; A to Z within each.
+  const rank = (c) => { const i = STATES.findIndex(([key]) => key === c.state); return i < 0 ? STATES.length : i; };
+  const companies = [...all].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), 'en-GB'));
+  const n = companies.length;
+  const counts = STATES
+    .map(([key, word]) => [companies.filter((c) => c.state === key).length, word.toLowerCase()])
+    .filter(([count]) => count > 0)
+    .map(([count, word]) => `${count} ${word}`);
+  const fact = (label, value) => `<div class="owner-fact"><span class="owner-fact__label">${label}</span><span class="owner-fact__value">${esc(value)}</span></div>`;
+  const rows = companies.map((c) => {
+    const views = Number(c.private_views_this_month);
+    return `
+      <li class="owner-row">
+        <div class="owner-row__name"><h2>${esc(c.name)}</h2>${chip(c.state)}</div>
+        ${fact('Artworks from', sourceWord(c.works_source))}
+        ${fact('Admins', Number(c.salespeople) || 'None yet')}
+        ${fact('Private views this month', views || (c.state === 'paused' ? 'None while paused' : 'None yet'))}
+        <a class="owner-pill" href="/owner/company/${esc(c.id)}" data-link>${c.state === 'setup' ? `Finish setting up<span class="visually-hidden"> ${esc(c.name)}</span>` : `Open ${esc(c.name)}`}</a>
+      </li>`;
+  }).join('');
+  return frame(`
+    <section class="owner-head">
+      <div>
+        <h1 tabindex="-1">${n} ${n === 1 ? 'company' : 'companies'}</h1>
+        <p class="owner-lead">${n ? `${counts.join(', ')}.` : 'Select “Add a company” to set up the first one.'}</p>
+        ${notice ? `<p class="staff-notice" role="status">${esc(notice)}</p>` : ''}
+      </div>
+      <a class="button" href="/owner/new" data-link>Add a company</a>
+    </section>
+    <ul class="owner-list">${rows}</ul>
+    <p class="owner-foot">Only you can see this page. Each company sees its own admins, works and private views, and nothing from any other company.</p>`);
+}
+
+// ---------- Screen 2: one company ----------
+const F = 'form="company-form"';
+const field = ({ name, label, value, hint = '', error = '', type = 'text', placeholder = '', wrap = '' }) => `
+  <label class="owner-field ${wrap}">
+    <span class="owner-field__label">${label}</span>
+    <input class="owner-input" ${F} type="${type}" name="${name}" value="${esc(value ?? '')}" ${placeholder ? `placeholder="${esc(placeholder)}"` : ''} ${error ? 'aria-invalid="true"' : ''} autocomplete="off">
+    ${error ? `<span class="owner-error">${esc(error)}</span>` : (hint ? `<span class="owner-field__hint">${hint}</span>` : '')}
+  </label>`;
+
+const LINK_NOTES = {
+  linked: 'Linked. They can sign in now, and will be asked to choose their own password.',
+  'no-login': 'No login found for that email address yet. Create it in Supabase first, then try again.',
+  'in-use': 'That login already belongs to another admin.',
+  problem: 'This could not be linked just now. Please try again in a moment.',
+};
+
+export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, linked = null } = {}) {
+  if (!company.id) return '<p class="owner-quiet">Save the company first, then add its admins here.</p>';
+  const person = (a) => `
+    <li>
+      <span class="owner-people__name">${esc(a.name)}</span>
+      <span class="owner-people__detail">${esc(a.email)}${a.phone ? `, ${esc(a.phone)}` : ''}</span>
+      <span class="owner-people__detail">${a.user_id ? 'Can sign in' : 'Cannot sign in yet'}</span>
+      ${linked?.id === a.id ? `<span class="owner-people__note" role="status">${LINK_NOTES[linked.result] ?? LINK_NOTES.problem}</span>` : ''}
+      ${a.user_id ? '' : `<button class="owner-pill owner-pill--light" type="button" data-owner-act="link-login" data-admin="${esc(a.id)}">Link their login<span class="visually-hidden"> for ${esc(a.name)}</span></button>`}
+    </li>`;
+  const waiting = admins.some((a) => !a.user_id);
+  const list = admins.length
+    ? `<ul class="owner-people">${admins.map(person).join('')}</ul>
+       ${waiting ? '<p class="owner-quiet">To let an admin sign in, create a login for their email address in Supabase with a temporary password, then select “Link their login”. They choose their own password when they first sign in.</p>' : ''}`
+    : '<p class="owner-quiet">No admins yet.</p>';
+  if (!adding) return `${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add an admin</button>`;
+  const input = (name, label, type, auto) => `
+    <label class="owner-field">
+      <span class="owner-field__label">${label}</span>
+      <input class="owner-input" type="${type}" name="${name}" value="${esc(values[name] ?? '')}" autocomplete="off" ${errors[name] ? 'aria-invalid="true"' : ''} ${auto ? 'data-first' : ''}>
+      ${errors[name] ? `<span class="owner-error">${esc(errors[name])}</span>` : ''}
+    </label>`;
+  return `${list}
+    <form class="owner-add" data-form="admin" novalidate>
+      ${input('name', 'Name', 'text', true)}
+      ${input('email', 'Email address', 'email')}
+      ${input('phone', 'Phone number', 'tel')}
+      ${errors.form ? `<p class="owner-error" role="alert">${esc(errors.form)}</p>` : ''}
+      <div class="owner-add__acts">
+        <button class="owner-pill owner-pill--strong" type="submit">Add this admin</button>
+        <button class="owner-pill owner-pill--plain" type="button" data-owner-act="cancel-admin">Cancel</button>
+      </div>
+    </form>`;
+}
+
+export function renderCompany(company, admins, { notice = '', errors = {}, title = '' } = {}) {
+  const c = company;
+  const isNew = !c.id;
+  const options = (list, chosen) => list.map(([value, label]) => `<option value="${value}" ${value === chosen ? 'selected' : ''}>${label}</option>`).join('');
+  const switches = SWITCHES.map(([name, title, about]) => `
+      <div class="owner-switch">
+        <label class="owner-switch__text" for="s-${name}"><span class="owner-switch__title">${title}</span><span class="owner-switch__about">${about}</span></label>
+        <select class="owner-input owner-input--short" ${F} id="s-${name}" name="${name}">${options([['on', 'On'], ['off', 'Off']], c[name] ? 'on' : 'off')}</select>
+      </div>`).join('');
+  const src = c.works_source;
+  return frame(`
+    <form id="company-form" data-form="company" data-id="${esc(c.id ?? '')}" novalidate></form>
+    <a class="owner-back" href="/owner" data-link>Back to all companies</a>
+    <section class="owner-head owner-head--company">
+      <div>
+        <div class="owner-title"><h1 tabindex="-1">${isNew ? 'Add a company' : esc(title || c.name)}</h1>${chip(c.state)}</div>
+        ${notice ? `<p class="staff-notice" role="status">${esc(notice)}</p>` : ''}
+        ${Object.keys(errors).length ? '<p class="owner-error" role="alert">Not saved yet. Please check the fields marked below.</p>' : ''}
+      </div>
+      <button class="button" type="submit" ${F}>${isNew ? 'Add this company' : 'Save changes'}</button>
+    </section>
+    <div class="owner-cols">
+      <div class="owner-col owner-col--wide">
+        <section class="owner-card">
+          <h2>Name and look</h2>
+          <p class="owner-card__about">What viewers see in the room and on the link.</p>
+          <div class="owner-grid">
+            ${field({ name: 'name', label: 'Company name', value: c.name, error: errors.name })}
+            ${field({ name: 'logo', label: 'Logo', value: c.logo, hint: 'The web address of the logo picture. Shown on the entrance wall.', error: errors.logo, placeholder: 'https://' })}
+            ${field({ name: 'accent_colour', label: 'Accent colour', value: c.accent_colour, hint: 'A colour code such as #c9a35c. Leave empty for brass.', error: errors.accent_colour })}
+            ${field({ name: 'feature_wall_colour', label: 'Main wall colour', value: c.feature_wall_colour, hint: 'A colour code such as #2c3b33. Leave empty for deep green.', error: errors.feature_wall_colour })}
+            ${field({ name: 'privacy_notice_url', label: 'Privacy notice link', value: c.privacy_notice_url, error: errors.privacy_notice_url, placeholder: 'https://' })}
+          </div>
+        </section>
+        <section class="owner-card">
+          <h2>What viewers can do</h2>
+          <p class="owner-card__about">Switch a feature on or off for this company only. Other companies are not affected.</p>
+          ${switches}
+        </section>
+      </div>
+      <div class="owner-col">
+        <section class="owner-card">
+          <h2><label for="works_source">Where their artworks come from</label></h2>
+          <p class="owner-card__about">The place this gallery or artist already keeps their works.</p>
+          <select class="owner-input" ${F} id="works_source" name="works_source" data-source>${options(SOURCES, src)}</select>
+          <div data-for="artcms" ${src === 'artcms' ? '' : 'hidden'}>
+            ${field({ name: 'external_id', label: 'This company’s ID in ArtCMS', value: c.external_id, hint: 'Waiting for the key.', error: errors.external_id })}
+          </div>
+          <div data-for="shopify" ${src === 'shopify' ? '' : 'hidden'}>
+            ${field({ name: 'shop_address', label: 'Shop address', value: src === 'shopify' ? c.works_source_address : '', hint: 'The address of their Shopify store.' })}
+          </div>
+          <div data-for="website" ${src === 'website' ? '' : 'hidden'}>
+            ${field({ name: 'website_address', label: 'Website address', value: src === 'website' ? c.works_source_address : '', hint: 'We would check what their site can share first.' })}
+          </div>
+        </section>
+        <section class="owner-card">
+          <h2>Admins</h2>
+          <p class="owner-card__about">Their phone number is the one viewers are given.</p>
+          <div data-admins>${renderAdmins(c, admins)}</div>
+        </section>
+        <section class="owner-card">
+          <h2><label for="state">State</label></h2>
+          <p class="owner-card__about">While paused, their links stop opening and their admins cannot sign in. Nothing is deleted.</p>
+          <select class="owner-input" ${F} id="state" name="state" data-state>${options(STATES, c.state)}</select>
+        </section>
+      </div>
+    </div>`);
+}
+
+// ---------- Reading and checking what was typed ----------
+const COLOUR = /^#[0-9a-fA-F]{6}$/;
+const LINK = /^https:\/\/[^\s]+\.[^\s]+$/;
+
+export function readCompany(get) {
+  const text = (name) => String(get(name) ?? '').trim();
+  const source = text('works_source');
+  const values = {
+    name: text('name').slice(0, 200),
+    logo: text('logo') || null,
+    accent_colour: text('accent_colour') || null,
+    feature_wall_colour: text('feature_wall_colour') || null,
+    privacy_notice_url: text('privacy_notice_url') || null,
+    state: text('state'),
+    works_source: source,
+    works_source_address: (source === 'shopify' ? text('shop_address') : source === 'website' ? text('website_address') : '').slice(0, 500) || null,
+    external_id: text('external_id').slice(0, 200) || null,
+  };
+  for (const [name] of SWITCHES) values[name] = text(name) === 'on';
+  const errors = {};
+  if (!values.name) errors.name = 'Please enter the company name.';
+  if (values.logo && !LINK.test(values.logo)) errors.logo = 'Please enter a full web address starting with https://';
+  if (values.privacy_notice_url && !LINK.test(values.privacy_notice_url)) errors.privacy_notice_url = 'Please enter a full web address starting with https://';
+  if (values.accent_colour && !COLOUR.test(values.accent_colour)) errors.accent_colour = 'Please enter a colour code such as #c9a35c.';
+  if (values.feature_wall_colour && !COLOUR.test(values.feature_wall_colour)) errors.feature_wall_colour = 'Please enter a colour code such as #2c3b33.';
+  if (!STATES.some(([k]) => k === values.state)) errors.state = 'Please choose a state.';
+  if (!SOURCES.some(([k]) => k === values.works_source)) errors.works_source = 'Please choose where the artworks come from.';
+  return { values, errors };
+}
+
+export function readAdmin(get) {
+  const values = {
+    name: String(get('name') ?? '').trim().slice(0, 200),
+    email: String(get('email') ?? '').trim().toLowerCase(),
+    phone: String(get('phone') ?? '').trim().slice(0, 40),
+  };
+  const errors = {};
+  if (!values.name) errors.name = 'Please enter their name.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Please enter their full email address.';
+  if (values.phone && !/^\+?[0-9 ()-]{7,40}$/.test(values.phone)) errors.phone = 'Please enter a phone number, digits and spaces only.';
+  return { values, errors };
+}
