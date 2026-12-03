@@ -4,6 +4,7 @@ import { send, readJson, isToken } from './_lib/http.js';
 import { admin, viewingStatus } from './_lib/supabase-admin.js';
 import { sendEmail } from './_lib/email.js';
 import { callRequestEmail } from './_lib/email-templates.js';
+import { notifyArtcms } from './_lib/artcms.js';
 
 const TIMES = new Set(['morning', 'afternoon', 'evening']);
 const MAX_PER_HOUR = 5; // per viewing, to stop accidental or deliberate floods
@@ -23,14 +24,14 @@ export default async function handler(req, res) {
   try {
     const db = admin();
     const { data: v, error } = await db.from('viewings')
-      .select('id, ends_at, closed_at, collector_name, staff:staff ( name, email ), gallery:galleries ( name )')
+      .select('id, source, external_id, ends_at, closed_at, collector_name, staff:staff ( name, email ), gallery:galleries ( name )')
       .eq('token', token).eq('kind', 'private').maybeSingle();
     if (error) throw error;
     if (viewingStatus(v) !== 'open') return send(res, 404, { ok: false, reason: 'closed' });
 
     let work = null;
     if (workId) {
-      const { data: link } = await db.from('viewing_works').select('work:works ( id, title, artist )').eq('viewing_id', v.id).eq('work_id', workId).maybeSingle();
+      const { data: link } = await db.from('viewing_works').select('work:works ( id, title, artist, external_id )').eq('viewing_id', v.id).eq('work_id', workId).maybeSingle();
       if (!link) return send(res, 400, { ok: false, reason: 'check-details' });
       work = link.work;
     }
@@ -43,6 +44,11 @@ export default async function handler(req, res) {
       viewing_id: v.id, work_id: workId, phone: cleanPhone, preferred_time: preferredTime,
     }).select('id').single();
     if (insertError) throw insertError;
+
+    if (v.source === 'artcms') {
+      await notifyArtcms(v, { type: 'call_request', phone: cleanPhone, preferred_time: preferredTime, work_id: work?.external_id, work_title: work?.title });
+      return send(res, 200, { ok: true });
+    }
 
     const mail = callRequestEmail({
       galleryName: v.gallery.name, staffName: v.staff.name, collector: v.collector_name,

@@ -24,13 +24,18 @@ export const workMessage = (staff, work, viewing) => (viewing?.kind === 'show'
 export const shortlistMessage = (staff, works) =>
   `Hello ${staff.name}, these are the works I would like to discuss:\n\n${works.map((w) => `- ${workLabel(w)}`).join('\n')}`;
 
-// The three choices, shown once the visitor selects "Speak to [name]".
+// The choices shown once the visitor selects "Speak to [name]". In a
+// private view: WhatsApp or a call request, both of which reach the
+// salesperson at once (owner's choice, 2 December 2026; email was removed).
+// A public show has no salesperson to call, so it offers email or WhatsApp
+// to the gallery.
 export function contactOptions(staff, work, viewing) {
-  const allowCall = viewing?.kind !== 'show'; // public shows: email or WhatsApp to the gallery
+  const isShow = viewing?.kind === 'show';
+  const message = workMessage(staff, work, viewing);
   return `
-    <a class="contact-option" data-contact="email" data-work="${esc(work.id)}" href="${esc(emailHref(staff, workLabel(work), workMessage(staff, work, viewing)))}">Email ${esc(staff.name)}</a>
-    <a class="contact-option" data-contact="whatsapp" data-work="${esc(work.id)}" href="${esc(whatsappHref(staff, workMessage(staff, work, viewing)))}" target="_blank" rel="noopener">WhatsApp ${esc(staff.name)}</a>
-    ${allowCall ? `<button class="contact-option" type="button" data-act="call" data-work="${esc(work.id)}">Request a call</button>` : ''}`;
+    ${isShow ? `<a class="contact-option" data-contact="email" data-work="${esc(work.id)}" href="${esc(emailHref(staff, workLabel(work), message))}">Email ${esc(staff.name)}</a>` : ''}
+    <a class="contact-option" data-contact="whatsapp" data-work="${esc(work.id)}" href="${esc(whatsappHref(staff, message))}" target="_blank" rel="noopener">WhatsApp</a>
+    ${isShow ? '' : `<button class="contact-option" type="button" data-act="call" data-work="${esc(work.id)}">Request a call</button>`}`;
 }
 
 // ---- Request a call ----
