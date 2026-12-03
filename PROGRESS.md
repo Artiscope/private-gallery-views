@@ -491,6 +491,26 @@ other galleries later.
   the 3D gallery reads private views ArtCMS already holds (not built).
   Grove Gallery now has one staff member, added by hand.
 
+### Removing artworks and companies (approved and merged 3 December 2026)
+- Staff: "Remove this work" on a work's page (beside "Archive this
+  work") and "Select works" in the library to remove several. A removed
+  work and its picture go for good; it is taken out of any private views
+  (the next work takes the main wall, and a view left empty is closed).
+  Activity about that work goes; a call request about it is kept.
+- Admin: "Remove this company" at the foot of a company's page. Only a
+  paused company, never a protected one (Grove Gallery is protected), and
+  the name must be typed. Works, pictures, private views, activity, staff
+  and their logins go. Done by `api/admin-remove-company.js`, which checks
+  the person's own sign-in; the database function refuses anyone else.
+- The owner asked for the best choices and agreed: removed for good (no
+  30-day hold), pause first, Grove protected, works removed everywhere
+  after a warning. This replaces the earlier "no permanent delete".
+- Migration 20261203131500_removals.sql; supabase/tests/removals_test.sql
+  (20 checks). Server function: 10 checks with a stand-in database.
+  Screens: 25 click-through checks with stand-in data.
+- NOT checked by the builder: a real removal end to end, including
+  pictures and logins being cleared from Supabase.
+
 ## Next
 - Suggested order (owner has seen it, not yet given a go ahead): a "Your
   gallery" page where admins change their own name, logo and colours
