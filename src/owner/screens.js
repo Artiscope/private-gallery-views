@@ -18,7 +18,7 @@ export const SWITCHES = [
   ['allow_scale', 'Show scale', 'Shows how large the work is in the room.'],
 ];
 export const NEW_COMPANY = {
-  id: null, name: '', logo: '', accent_colour: '', feature_wall_colour: '', privacy_notice_url: '',
+  id: null, protected: false, name: '', logo: '', accent_colour: '', feature_wall_colour: '', privacy_notice_url: '',
   external_id: '', state: 'setup', works_source: 'manual', works_source_address: '',
   allow_keep: true, allow_room_view: true, allow_call_request: false, allow_whatsapp: false, allow_email: false, allow_scale: false,
 };
@@ -146,6 +146,46 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
     </form>`;
 }
 
+// "Remove this company", at the foot of a company's page. A company must be
+// paused first, its name typed to confirm, and a protected company (the
+// admin's own) cannot be removed at all.
+const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
+export function renderRemove(company, { open = false, summary = null, error = '', typed = '' } = {}) {
+  const name = esc(company.name);
+  if (company.protected) {
+    return `<h2>Remove this company</h2>
+      <p class="owner-card__about owner-card__about--last">${name} is protected and cannot be removed.</p>`;
+  }
+  if (company.state !== 'paused') {
+    return `<h2>Remove this company</h2>
+      <p class="owner-card__about owner-card__about--last">Pause this company first: set State to Paused and save. Then it can be removed here.</p>`;
+  }
+  if (!open) {
+    return `<h2>Remove this company</h2>
+      <p class="owner-card__about">This cannot be undone. Leave the company paused instead if you may want it back.</p>
+      ${error ? `<p class="owner-error" role="alert">${esc(error)}</p>` : ''}
+      <button class="owner-pill" type="button" data-owner-act="remove-open">Remove ${name}</button>`;
+  }
+  return `<h2>Remove this company</h2>
+      <p class="owner-card__about">This cannot be undone. Removing ${name} deletes:</p>
+      <ul class="owner-remove__list">
+        <li>${plural(summary.works, 'artwork and its picture', 'artworks and their pictures')}</li>
+        <li>${plural(summary.views, 'private view, whose link will stop working', 'private views, whose links will stop working')}</li>
+        <li>${plural(summary.staff, 'staff member, who will no longer be able to sign in', 'staff, who will no longer be able to sign in')}</li>
+      </ul>
+      <form data-form="remove-company" novalidate>
+        <label class="owner-field">
+          <span class="owner-field__label">Type the company name to confirm</span>
+          <input class="owner-input" type="text" name="confirm" value="${esc(typed)}" autocomplete="off" ${error ? 'aria-invalid="true"' : ''} data-first>
+          ${error ? `<span class="owner-error" role="alert">${esc(error)}</span>` : ''}
+        </label>
+        <div class="owner-add__acts">
+          <button class="owner-pill owner-pill--danger" type="submit">Remove for good</button>
+          <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-cancel">Keep this company</button>
+        </div>
+      </form>`;
+}
+
 export function renderCompany(company, admins, { notice = '', errors = {}, title = '' } = {}) {
   const c = company;
   const isNew = !c.id;
@@ -212,7 +252,8 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           <select class="owner-input" ${F} id="state" name="state" data-state>${options(STATES, c.state)}</select>
         </section>
       </div>
-    </div>`);
+    </div>
+    ${isNew ? '' : `<section class="owner-card owner-remove" data-remove>${renderRemove(c)}</section>`}`);
 }
 
 // ---------- Reading and checking what was typed ----------

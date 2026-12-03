@@ -6,7 +6,7 @@ import { db, getSession, signOut } from './staff-source.js';
 
 export { getSession, signOut };
 
-const COMPANY_FIELDS = 'id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, external_id, state, works_source, works_source_address, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale';
+const COMPANY_FIELDS = 'id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, external_id, state, protected, works_source, works_source_address, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale';
 
 // Every company with its counts, or { notOwner: true } for anyone who is
 // signed in but not on the owner list.
@@ -45,6 +45,26 @@ export async function saveCompany(id, values) {
   if (error) throw error;
   if (!data) throw new Error('not saved');
   return { id: data.id };
+}
+
+// What removing a company would delete: { works, views, staff }.
+export async function removalSummary(companyId) {
+  const { data, error } = await db().rpc('admin_company_removal_summary', { p_company: companyId });
+  if (error) throw error;
+  return data;
+}
+
+// Removes a company for good. The server does it, after checking this is an
+// admin, the company is paused and the name matches. Returns { ok, reason }.
+export async function removeCompany(companyId, name) {
+  const session = await getSession();
+  const res = await fetch('/api/admin-remove-company', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+    body: JSON.stringify({ company_id: companyId, name }),
+  });
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok && body.ok === true, reason: body.reason, tidy: body.tidy };
 }
 
 // Joins an admin to the login the owner has made for their email address.

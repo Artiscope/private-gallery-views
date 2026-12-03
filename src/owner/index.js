@@ -3,9 +3,9 @@
 // and company staff never download any of this.
 import '../styles/staff.css';
 import '../styles/owner.css';
-import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin } from '../data/owner-source.js';
+import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin, removalSummary, removeCompany } from '../data/owner-source.js';
 import {
-  renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins,
+  renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins, renderRemove,
   readCompany, readAdmin, chip, NEW_COMPANY,
 } from './screens.js';
 
@@ -34,6 +34,7 @@ export async function renderOwner(app, navigate) {
       app.innerHTML = renderCompany(current.company, [], { notice });
     } else if (company) {
       current = await getCompany(company[1]);
+      if (current) current.saved = { ...current.company };
       if (!current) { navigateFn('/admin', { notice: 'That company could not be found.' }); return; }
       document.title = current.company.name;
       app.innerHTML = renderCompany(current.company, current.admins, { notice });
@@ -59,6 +60,15 @@ function showAdmins(app, options) {
   box.querySelector('[data-first]')?.focus();
 }
 
+// The remove section always goes by the company as last saved, never by
+// drop-downs changed on screen and not yet saved.
+function showRemove(app, options) {
+  const box = app.querySelector('[data-remove]');
+  if (!box || !current?.saved) return;
+  box.innerHTML = renderRemove(current.saved, options);
+  box.querySelector('[data-first]')?.focus();
+}
+
 function wire(app) {
   if (wired) return;
   wired = true;
@@ -66,7 +76,7 @@ function wire(app) {
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('[data-form]');
     const kind = form?.dataset.form;
-    if (!['company', 'admin'].includes(kind)) return;
+    if (!['company', 'admin', 'remove-company'].includes(kind)) return;
     e.preventDefault();
     const data = new FormData(form);
     const submit = e.submitter;
@@ -99,6 +109,28 @@ function wire(app) {
       return;
     }
 
+    if (kind === 'remove-company' && current?.saved) {
+      const typed = String(data.get('confirm') ?? '');
+      const company = current.saved;
+      const again = (error) => showRemove(app, { open: true, summary: current.summary, typed, error });
+      if (typed.trim().toLowerCase() !== company.name.trim().toLowerCase()) { again('That does not match the company name. Please type it exactly.'); return; }
+      let result = { ok: false };
+      try { result = await removeCompany(company.id, typed); } catch (err) { console.warn(err); }
+      if (result.ok) {
+        navigateFn('/admin', { notice: result.tidy === false
+          ? `${company.name} removed. Some of its pictures or logins could not be cleared away just now.`
+          : `${company.name} removed.` });
+        return;
+      }
+      again({
+        not_paused: 'This company is not paused. Set State to Paused, save, and try again.',
+        protected: 'This company is protected and cannot be removed.',
+        name_mismatch: 'That does not match the company name. Please type it exactly.',
+        admins_only: 'Only an admin can remove a company.',
+      }[result.reason] ?? 'This could not be removed just now. Please try again in a moment.');
+      return;
+    }
+
     if (kind === 'admin' && current?.company.id) {
       const { values, errors } = readAdmin((name) => data.get(name));
       if (!Object.keys(errors).length) {
@@ -121,6 +153,17 @@ function wire(app) {
     if (act === 'reload') location.reload();
     if (act === 'add-admin') showAdmins(app, { adding: true });
     if (act === 'cancel-admin') showAdmins(app, {});
+    if (act === 'remove-cancel') showRemove(app, {});
+    if (act === 'remove-open' && current?.saved) {
+      e.target.closest('button').disabled = true;
+      try {
+        current.summary = await removalSummary(current.saved.id);
+        showRemove(app, { open: true, summary: current.summary });
+      } catch (err) {
+        console.warn(err);
+        showRemove(app, { error: 'This could not be checked just now. Please try again in a moment.' });
+      }
+    }
     if (act === 'link-login' && current?.company.id) {
       const button = e.target.closest('[data-admin]');
       const id = button.dataset.admin;

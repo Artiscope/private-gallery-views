@@ -132,6 +132,34 @@ export async function saveWork(galleryId, id, fields, images) {
   return workId;
 }
 
+// How many private views these works hang in (for the warning before removing).
+export async function viewsUsing(ids) {
+  const { data, error } = await db().from('viewing_works').select('viewing_id').in('work_id', ids);
+  if (error) throw error;
+  return new Set((data ?? []).map((r) => r.viewing_id)).size;
+}
+
+// Removes works for good, and takes them out of any private views. The
+// database does the removing; the pictures are then cleared from the store.
+// Returns { removed, views_closed }.
+export async function removeWorks(galleryId, ids) {
+  const { data, error } = await db().rpc('remove_works', { p_ids: ids });
+  if (error) throw error;
+  try {
+    const store = db().storage.from(BUCKET);
+    const paths = new Set(data.paths ?? []);
+    // Older pictures that were replaced sit in the same folder: clear those too.
+    for (const id of data.work_ids ?? []) {
+      const { data: files } = await store.list(`${galleryId}/${id}`, { limit: 100 });
+      for (const f of files ?? []) paths.add(`${galleryId}/${id}/${f.name}`);
+    }
+    if (paths.size) await store.remove([...paths]);
+  } catch (err) {
+    console.warn('pictures not cleared', err);   // the works are gone either way
+  }
+  return data;
+}
+
 export async function setArchived(id, archived) {
   const { error } = await db().from('works').update({ archived }).eq('id', id);
   if (error) throw error;
