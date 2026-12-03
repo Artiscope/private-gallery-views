@@ -420,13 +420,31 @@ other galleries later.
 - `supabase/tests/admin_test.sql`: 18 checks, all pass.
 - Nothing takes effect on the site yet (that is step 3).
 
+### Owner page for companies, step 2: the screens (approved 3 December 2026)
+- `/owner`: sign in with email and password. Only a login linked on the
+  owner list gets in; anyone else sees "This page is for the owner".
+  The owner's login is created and linked.
+- All companies: the count, how many in each state, one row per company
+  (state, artworks from, admins, private views this month), "Add a
+  company". Live first, then being set up, then paused (owner's request).
+- One company: name and look, six On or Off drop-downs, where artworks
+  come from (only the field that choice needs shows), state, admins with
+  "Add an admin", "Save changes". The ArtCMS ID field writes `external_id`.
+- Code: `src/owner` (index.js wiring, screens.js the screens and checks),
+  `src/data/owner-source.js`, `src/styles/owner.css`.
+- Checked at 1440 and 390 wide from rendered screens, and 23 click-through
+  checks in a browser against a stand-in database. This session could not
+  run the dev server (no package installs), so the usual `npm run dev`
+  screenshots were not taken; the owner tried the preview link.
+- Logo is a web address for now (no upload). Colours are typed as codes.
+- Still nothing takes effect on the room or the links (that is step 3).
+
 ## Next
-- Owner page step 2: the two screens on the preview link, as sketched
-  (list with count, open, edit, add a company, add an admin, pause), with
-  email and password sign-in. Before it: owner creates their Supabase
-  login, then it is linked to the owner list.
 - Owner page step 3: paused companies' links and sign-ins stop; the
   room's card follows the switches; the agreed card changes go in.
+  Also needed: a way for admins to sign in (the email link sends nothing
+  and an admin added on the owner page has no login yet); suggested email
+  and password, to be agreed with the owner.
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
