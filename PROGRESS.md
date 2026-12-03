@@ -511,6 +511,31 @@ other galleries later.
 - NOT checked by the builder: a real removal end to end, including
   pictures and logins being cleared from Supabase.
 
+### "Your gallery" page for staff (approved 3 December 2026, on `premium`, not merged)
+- Removing artworks and companies was merged to `main` earlier the same
+  day (pull request 9).
+- New staff page /staff/gallery, "Your gallery" in the staff menu: gallery
+  name, logo upload (PNG, JPEG or WebP up to 2 MB, kept in the private
+  store under <company>/_brand/), main wall and accent as drop-downs of
+  named colours plus "Another colour" for a colour code, a small live
+  picture, and the six features shown read only.
+- Colour lists (the builder's suggestions, accepted by default): wall Deep
+  green, Aubergine, Ink blue, Charcoal, Terracotta; accent Brass, Copper,
+  Silver grey, Ivory. An accent must be light enough for the dark button
+  text (4.5 to 1), or the page asks for a lighter one.
+- Viewers: the logo on the welcome page (on a small plaster tile), the
+  accent in place of brass on their pages, the wall colour in the room.
+- Admin area: the same logo upload and colour drop-downs (`src/look.js`
+  is shared by both). A new company must be saved before a logo is added.
+- Database: `update_my_gallery(p)` lets staff change only their own name,
+  logo and two colours; the admin may read, add and clear pictures for any
+  company. Migration 20261203150000_your_gallery.sql; test
+  supabase/tests/your_gallery_test.sql (9 checks).
+- Checked: 9 database checks, 4 server checks and 23 click-through checks
+  with stand-in data, at 1440 and 390 wide. NOT checked by the builder: a
+  real logo upload, and the accent and wall colour in the real 3D room.
+- Left for later: the logo on the entrance wall inside the 3D room.
+
 ## Next
 - Suggested order (owner has seen it, not yet given a go ahead): a "Your
   gallery" page where admins change their own name, logo and colours
