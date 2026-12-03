@@ -597,6 +597,39 @@ other galleries later.
 - Code copied on the preview points at the preview address; copy it
   again from the live site.
 
+### See it in your own room (approved and merged 3 December 2026)
+- Owner's request: the viewer takes or uploads a photo of their own
+  living room and sees the artworks on it. Owner chose the photo route
+  (A) over a live camera, after asking which was best.
+- New page /view/<code>/own-room. Three steps: take or choose a photo;
+  drag a line onto something of a known width and type it (cm or
+  inches), or "Size it by eye"; the work then hangs on the photo, can be
+  dragged along the wall, and "Previous" and "Next" change the work on
+  the same photo. The card also carries the heart.
+- Reached by "See it in your own room" on the work card in the room and
+  on each work in the list. On a computer the start page offers only
+  "Choose a photo"; on a phone also "Take a photo".
+- Privacy: the photo is held in the open page's memory on the viewer's
+  device only. It is never uploaded or stored, and is gone on closing or
+  reloading. Nothing new is collected except one activity type,
+  `own_room` (the work and the time), which the owner approved with the
+  feature.
+- Admin area: a new switch, "Their own room", per company, off by
+  default. Staff see "Tried in their own room" beside the work on a
+  viewing's activity page. Public shows do not offer it yet; the demo does.
+- Database: `galleries.allow_own_room`; `own_room` added to the allowed
+  activity types. Migration 20261203170000_own_room.sql; test
+  own_room_test.sql (5 checks).
+- Code: src/visit/own-room.js (the screens), src/visit/own-room-fit.js
+  (the sums), scripts/test-own-room.mjs (20 checks, part of `npm test`).
+- Differs from the sketch: the card sits beside the photo, not over it.
+- Checked: 20 sums, 46 click-through checks on the real pages at 1440
+  and 390 wide with a stand-in picture file, 8 server, 5 database.
+  NOT checked by the builder: a real camera on a real phone, the link on
+  the work card inside the 3D room, and a photo taken at an angle (the
+  size is right for things on the same wall as the measured object).
+- Possible later: the simple live camera view; offering it in public shows.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
