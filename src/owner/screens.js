@@ -1,6 +1,7 @@
 // The owner page's screens, written as plain text templates. Nothing here
 // talks to the database, so the screens can be checked on their own.
 import { esc } from '../visit/html.js';
+import { colourControl, readColour, logoControl, ADMIN_CLASSES } from '../look.js';
 
 export const STATES = [['live', 'Live'], ['setup', 'Being set up'], ['paused', 'Paused']];
 export const SOURCES = [
@@ -104,29 +105,62 @@ const field = ({ name, label, value, hint = '', error = '', type = 'text', place
     ${error ? `<span class="owner-error">${esc(error)}</span>` : (hint ? `<span class="owner-field__hint">${hint}</span>` : '')}
   </label>`;
 
-const LINK_NOTES = {
-  linked: 'Linked. They can sign in now, and will be asked to choose their own password.',
-  'no-login': 'No login found for that email address yet. Create it in Supabase first, then try again.',
-  'in-use': 'That login already belongs to another staff member.',
-  problem: 'This could not be linked just now. Please try again in a moment.',
+const STAFF_NOTES = {
+  belongs_to_admin: 'That email address belongs to an admin of this software, so its login cannot be changed here.',
+  in_use: 'That email address already has a login belonging to someone else.',
+  bad_colleague: 'Please choose a colleague in the same company.',
+  problem: 'This could not be done just now. Please try again in a moment.',
 };
+export const staffNote = (reason) => STAFF_NOTES[reason] ?? STAFF_NOTES.problem;
 
-export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, linked = null } = {}) {
+// The staff list in the admin area. Options: `adding` (the add form is
+// open), `password` ({ id, value }: a temporary password to show once),
+// `removing` (id of the person being taken off), `note` ({ id, text }).
+export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, password = null, removing = null, note = null } = {}) {
   if (!company.id) return '<p class="owner-quiet">Save the company first, then add its staff here.</p>';
-  const person = (a) => `
+  const person = (a) => {
+    const others = admins.filter((x) => x.id !== a.id);
+    const body = password?.id === a.id ? `
+      <div class="owner-pw">
+        <span class="owner-pw__label">Temporary password</span>
+        <span class="owner-pw__code" data-password>${esc(password.value)}</span>
+        <span class="owner-pw__note">Pass this to them yourself. It is shown once, and they choose their own when they first sign in.</span>
+        <div class="owner-add__acts owner-add__acts--tight">
+          <button class="owner-pill owner-pill--strong" type="button" data-owner-act="copy-password">Copy</button>
+          <button class="owner-pill owner-pill--plain" type="button" data-owner-act="password-done">I have passed it on</button>
+        </div>
+      </div>` : removing === a.id ? `
+      <form class="owner-handover" data-form="remove-staff" data-admin="${esc(a.id)}" novalidate>
+        ${others.length ? `
+        <label class="owner-field">
+          <span class="owner-field__label">Who takes over ${esc(a.name)}’s private views?</span>
+          <select class="owner-input owner-input--card" name="take_over" data-first>
+            ${others.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}
+            <option value="">Nobody, close them</option>
+          </select>
+        </label>` : `<p class="owner-people__detail" tabindex="-1" data-first>${esc(a.name)} is the only staff member, so their open private views will be closed.</p>`}
+        <div class="owner-add__acts owner-add__acts--tight">
+          <button class="owner-pill owner-pill--danger" type="submit">Remove ${esc(a.name)}</button>
+          <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff-cancel">Keep them</button>
+        </div>
+      </form>` : `
+      <div class="owner-add__acts owner-add__acts--tight">
+        <button class="owner-pill owner-pill--light" type="button" data-owner-act="${a.user_id ? 'reset-login' : 'create-login'}" data-admin="${esc(a.id)}">${a.user_id ? 'Reset their password' : 'Create their login'}<span class="visually-hidden"> for ${esc(a.name)}</span></button>
+        <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff" data-admin="${esc(a.id)}">Remove from staff<span class="visually-hidden">: ${esc(a.name)}</span></button>
+      </div>`;
+    return `
     <li>
       <span class="owner-people__name">${esc(a.name)}</span>
       <span class="owner-people__detail">${esc(a.email)}${a.phone ? `, ${esc(a.phone)}` : ''}</span>
       <span class="owner-people__detail">${a.user_id ? 'Can sign in' : 'Cannot sign in yet'}</span>
-      ${linked?.id === a.id ? `<span class="owner-people__note" role="status">${LINK_NOTES[linked.result] ?? LINK_NOTES.problem}</span>` : ''}
-      ${a.user_id ? '' : `<button class="owner-pill owner-pill--light" type="button" data-owner-act="link-login" data-admin="${esc(a.id)}">Link their login<span class="visually-hidden"> for ${esc(a.name)}</span></button>`}
+      ${note?.id === a.id ? `<span class="owner-people__note" role="status">${esc(note.text)}</span>` : ''}
+      ${body}
     </li>`;
-  const waiting = admins.some((a) => !a.user_id);
+  };
   const list = admins.length
-    ? `<ul class="owner-people">${admins.map(person).join('')}</ul>
-       ${waiting ? '<p class="owner-quiet">To let a staff member sign in, create a login for their email address in Supabase with a temporary password, then select “Link their login”. They choose their own password when they first sign in.</p>' : ''}`
+    ? `<ul class="owner-people">${admins.map(person).join('')}</ul>`
     : '<p class="owner-quiet">No staff yet.</p>';
-  if (!adding) return `${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add a staff member</button>`;
+  if (!adding) return `${note && !note.id ? `<p class="owner-people__note owner-people__note--top" role="status">${esc(note.text)}</p>` : ''}${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add a staff member</button>`;
   const input = (name, label, type, auto) => `
     <label class="owner-field">
       <span class="owner-field__label">${label}</span>
@@ -140,7 +174,7 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
       ${input('phone', 'Phone number', 'tel')}
       ${errors.form ? `<p class="owner-error" role="alert">${esc(errors.form)}</p>` : ''}
       <div class="owner-add__acts">
-        <button class="owner-pill owner-pill--strong" type="submit">Add this staff member</button>
+        <button class="owner-pill owner-pill--strong" type="submit">Add and create their login</button>
         <button class="owner-pill owner-pill--plain" type="button" data-owner-act="cancel-admin">Cancel</button>
       </div>
     </form>`;
@@ -186,7 +220,7 @@ export function renderRemove(company, { open = false, summary = null, error = ''
       </form>`;
 }
 
-export function renderCompany(company, admins, { notice = '', errors = {}, title = '' } = {}) {
+export function renderCompany(company, admins, { notice = '', errors = {}, title = '', logoUrl = '' } = {}) {
   const c = company;
   const isNew = !c.id;
   const options = (list, chosen) => list.map(([value, label]) => `<option value="${value}" ${value === chosen ? 'selected' : ''}>${label}</option>`).join('');
@@ -214,11 +248,14 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           <p class="owner-card__about">What viewers see in the room and on the link.</p>
           <div class="owner-grid">
             ${field({ name: 'name', label: 'Company name', value: c.name, error: errors.name })}
-            ${field({ name: 'logo', label: 'Logo', value: c.logo, hint: 'The web address of the logo picture. Shown on the entrance wall.', error: errors.logo, placeholder: 'https://' })}
-            ${field({ name: 'accent_colour', label: 'Accent colour', value: c.accent_colour, hint: 'A colour code such as #c9a35c. Leave empty for brass.', error: errors.accent_colour })}
-            ${field({ name: 'feature_wall_colour', label: 'Main wall colour', value: c.feature_wall_colour, hint: 'A colour code such as #2c3b33. Leave empty for deep green.', error: errors.feature_wall_colour })}
             ${field({ name: 'privacy_notice_url', label: 'Privacy notice link', value: c.privacy_notice_url, error: errors.privacy_notice_url, placeholder: 'https://' })}
+            ${colourControl('wall', c.feature_wall_colour, { cls: ADMIN_CLASSES, attr: F, error: errors.wall })}
+            ${colourControl('accent', c.accent_colour, { cls: ADMIN_CLASSES, attr: F, error: errors.accent })}
           </div>
+          ${isNew
+            ? '<p class="owner-quiet owner-quiet--gap">Save the company first, then add its logo here.</p>'
+            : logoControl(logoUrl, { cls: ADMIN_CLASSES, attr: F, error: errors.logo })}
+          <p class="owner-quiet owner-quiet--gap">The company’s staff can also change the name, logo and colours on their “Your gallery” page.</p>
         </section>
         <section class="owner-card">
           <h2>What viewers can do</h2>
@@ -257,17 +294,17 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
 }
 
 // ---------- Reading and checking what was typed ----------
-const COLOUR = /^#[0-9a-fA-F]{6}$/;
 const LINK = /^https:\/\/[^\s]+\.[^\s]+$/;
 
 export function readCompany(get) {
   const text = (name) => String(get(name) ?? '').trim();
   const source = text('works_source');
+  const wall = readColour('wall', get);
+  const accent = readColour('accent', get);
   const values = {
     name: text('name').slice(0, 200),
-    logo: text('logo') || null,
-    accent_colour: text('accent_colour') || null,
-    feature_wall_colour: text('feature_wall_colour') || null,
+    accent_colour: accent.value,
+    feature_wall_colour: wall.value,
     privacy_notice_url: text('privacy_notice_url') || null,
     state: text('state'),
     works_source: source,
@@ -277,10 +314,9 @@ export function readCompany(get) {
   for (const [name] of SWITCHES) values[name] = text(name) === 'on';
   const errors = {};
   if (!values.name) errors.name = 'Please enter the company name.';
-  if (values.logo && !LINK.test(values.logo)) errors.logo = 'Please enter a full web address starting with https://';
   if (values.privacy_notice_url && !LINK.test(values.privacy_notice_url)) errors.privacy_notice_url = 'Please enter a full web address starting with https://';
-  if (values.accent_colour && !COLOUR.test(values.accent_colour)) errors.accent_colour = 'Please enter a colour code such as #c9a35c.';
-  if (values.feature_wall_colour && !COLOUR.test(values.feature_wall_colour)) errors.feature_wall_colour = 'Please enter a colour code such as #2c3b33.';
+  if (wall.error) errors.wall = wall.error;
+  if (accent.error) errors.accent = accent.error;
   if (!STATES.some(([k]) => k === values.state)) errors.state = 'Please choose a state.';
   if (!SOURCES.some(([k]) => k === values.works_source)) errors.works_source = 'Please choose where the artworks come from.';
   return { values, errors };

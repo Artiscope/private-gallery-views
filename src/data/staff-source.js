@@ -2,6 +2,7 @@
 // staff talk to Supabase directly with the public key; the security rules
 // limit them to their own gallery. Loaded only on staff pages.
 import { createClient } from '@supabase/supabase-js';
+import { logoPath } from '../look.js';
 
 const BUCKET = 'works';
 let client = null;
@@ -61,7 +62,7 @@ export async function getMe() {
   const session = await getSession();
   if (!session) return null;
   const { data } = await db().from('staff')
-    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, feature_wall_colour )')
+    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale )')
     .eq('user_id', session.user.id).maybeSingle();
   if (data) return data;
   // No company in sight: either this login is not an admin, or the company
@@ -130,6 +131,27 @@ export async function saveWork(galleryId, id, fields, images) {
     if (error) throw error;
   }
   return workId;
+}
+
+// ---------- Your gallery: the company's own name, logo and colours ----------
+// A short-lived address for one stored picture (the logo), or '' if none.
+export async function pictureUrl(path) {
+  if (!path || /^https?:/.test(path)) return '';
+  const { data, error } = await db().storage.from(BUCKET).createSignedUrl(path, 3600);
+  return error ? '' : data.signedUrl;
+}
+export async function uploadLogo(galleryId, file) {
+  const path = logoPath(galleryId, file);
+  const { error } = await db().storage.from(BUCKET).upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return path;
+}
+export async function saveMyGallery(values) {
+  const { error } = await db().rpc('update_my_gallery', { p: values });
+  if (error) throw error;
+}
+export async function removePictures(paths) {
+  try { await db().storage.from(BUCKET).remove(paths); } catch (err) { console.warn('old picture not cleared', err); }
 }
 
 // How many private views these works hang in (for the warning before removing).

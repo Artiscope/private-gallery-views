@@ -511,6 +511,57 @@ other galleries later.
 - NOT checked by the builder: a real removal end to end, including
   pictures and logins being cleared from Supabase.
 
+### "Your gallery" page for staff (approved and merged 3 December 2026)
+- Removing artworks and companies was merged to `main` earlier the same
+  day (pull request 9).
+- New staff page /staff/gallery, "Your gallery" in the staff menu: gallery
+  name, logo upload (PNG, JPEG or WebP up to 2 MB, kept in the private
+  store under <company>/_brand/), main wall and accent as drop-downs of
+  named colours plus "Another colour" for a colour code, a small live
+  picture, and the six features shown read only.
+- Colour lists (the builder's suggestions, accepted by default): wall Deep
+  green, Aubergine, Ink blue, Charcoal, Terracotta; accent Brass, Copper,
+  Silver grey, Ivory. An accent must be light enough for the dark button
+  text (4.5 to 1), or the page asks for a lighter one.
+- Viewers: the logo on the welcome page (on a small plaster tile), the
+  accent in place of brass on their pages, the wall colour in the room.
+- Admin area: the same logo upload and colour drop-downs (`src/look.js`
+  is shared by both). A new company must be saved before a logo is added.
+- Database: `update_my_gallery(p)` lets staff change only their own name,
+  logo and two colours; the admin may read, add and clear pictures for any
+  company. Migration 20261203150000_your_gallery.sql; test
+  supabase/tests/your_gallery_test.sql (9 checks).
+- Checked: 9 database checks, 4 server checks and 23 click-through checks
+  with stand-in data, at 1440 and 390 wide. NOT checked by the builder: a
+  real logo upload, and the accent and wall colour in the real 3D room.
+- Left for later: the logo on the entrance wall inside the 3D room.
+
+### Staff logins in one step (approved and merged 3 December 2026, with "Your gallery")
+- Admin area, Staff section: "Add and create their login" adds a person
+  and makes their login; a temporary password (three groups of four, no
+  look-alike letters) shows once beside their name with "Copy" and "I
+  have passed it on". "Reset their password" does the same later.
+  "Create their login" covers people already listed. "Link their login"
+  is gone.
+- "Remove from staff": the admin chooses a colleague in the same company
+  to take over the person's private views, or "Nobody, close them". With
+  a handover the person's entry is deleted; with none, their open views
+  are closed and their entry is kept, marked stopped, because closed
+  views still name who prepared them. Their login is deleted.
+- Why the handover: each staff member sees only the private views they
+  made, so views left with someone who has gone would be seen by nobody
+  and would still show that person's name and number to viewers.
+- `api/admin-staff-login.js` (admin only; create, reset, remove). The
+  password is in its answer only, never logged or stored. An admin's own
+  login, and a login belonging to someone else, are never touched.
+- Database: `staff.stopped_at`; `staff_login_details`, `staff_login_record`
+  and `staff_remove` run only for the server and check the owner list;
+  the companies list counts current staff only. Migration
+  20261203152000_staff_logins.sql; test staff_logins_test.sql (15 checks).
+- Checked: 15 database, 13 server and 16 click-through checks with
+  stand-in data. NOT checked by the builder: a real login created in
+  Supabase and a sign-in with the temporary password.
+
 ## Next
 - Suggested order (owner has seen it, not yet given a go ahead): a "Your
   gallery" page where admins change their own name, logo and colours

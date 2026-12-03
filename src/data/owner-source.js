@@ -2,9 +2,18 @@
 // with an email and password and talks to Supabase with the public key;
 // the security rules let only a login on the owner list through. Loaded
 // only on /owner pages.
-import { db, getSession, signOut } from './staff-source.js';
+import { db, getSession, signOut, pictureUrl, removePictures } from './staff-source.js';
+import { logoPath } from '../look.js';
 
-export { getSession, signOut };
+export { getSession, signOut, pictureUrl, removePictures };
+
+// The admin may place a logo in any company's folder.
+export async function uploadLogo(companyId, file) {
+  const path = logoPath(companyId, file);
+  const { error } = await db().storage.from('works').upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return path;
+}
 
 const COMPANY_FIELDS = 'id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, external_id, state, protected, works_source, works_source_address, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale';
 
@@ -29,7 +38,7 @@ export async function getCompany(id) {
 }
 
 export async function listAdmins(companyId) {
-  const { data, error } = await db().from('staff').select('id, name, email, phone, user_id').eq('gallery_id', companyId).order('name');
+  const { data, error } = await db().from('staff').select('id, name, email, phone, user_id').eq('gallery_id', companyId).is('stopped_at', null).order('name');
   if (error) throw error;
   return data ?? [];
 }
@@ -67,20 +76,27 @@ export async function removeCompany(companyId, name) {
   return { ok: res.ok && body.ok === true, reason: body.reason, tidy: body.tidy };
 }
 
-// Joins an admin to the login the owner has made for their email address.
-// Returns 'linked', 'no-login' (none made yet) or 'in-use'.
-export async function linkLogin(adminId) {
-  const { data, error } = await db().rpc('admin_link_login', { p_staff: adminId });
-  if (error) throw error;
-  return data;
-}
-
-// Each admin signs in by email, so one address can belong to one admin only.
+// Each staff member signs in by email, so one address can belong to one
+// current person only. Gives back the new person's id.
 export async function addAdmin(companyId, { name, email, phone }) {
-  const taken = await db().from('staff').select('id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).limit(1);
+  const taken = await db().from('staff').select('id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).is('stopped_at', null).limit(1);
   if (taken.error) throw taken.error;
   if (taken.data.length) return { problem: 'email-taken' };
-  const { error } = await db().from('staff').insert({ gallery_id: companyId, name, email, phone: phone || null });
+  const { data, error } = await db().from('staff').insert({ gallery_id: companyId, name, email, phone: phone || null }).select('id').single();
   if (error) throw error;
-  return { ok: true };
+  return { ok: true, id: data.id };
+}
+
+// Creating a login, resetting a password, or taking a person off the staff:
+// all done by the server, which checks this is an admin. `action` is
+// 'create', 'reset' or 'remove'. Returns { ok, reason, password, ... }.
+export async function staffLogin(action, staffId, takeOver = null) {
+  const session = await getSession();
+  const res = await fetch('/api/admin-staff-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+    body: JSON.stringify({ action, staff_id: staffId, take_over: takeOver }),
+  });
+  const body = await res.json().catch(() => ({}));
+  return { ...body, ok: res.ok && body.ok === true };
 }

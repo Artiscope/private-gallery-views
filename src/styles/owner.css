@@ -92,9 +92,25 @@
 .owner-people__note { font-size: var(--t14); color: var(--feature-wall); font-weight: 500; margin-top: 0.5rem; }
 .owner-people .owner-pill { align-self: flex-start; margin-top: 0.75rem; }
 .owner-pill--light { background: var(--card); }
+.owner-people__note--top { display: block; margin: 0 0 1rem; }
+.owner-add__acts--tight { margin-top: 0.75rem; }
+.owner-people .owner-add__acts .owner-pill { margin-top: 0; }
+.owner-pw { display: flex; flex-direction: column; margin-top: 0.75rem; padding: 1rem; border-radius: var(--r-control); background: var(--card); }
+.owner-pw__label { font-size: var(--t12); color: var(--ink-quiet); }
+.owner-pw__code { font: 600 var(--t20)/1.3 ui-monospace, Consolas, monospace; letter-spacing: 0.04em; margin: 0.25rem 0 0.5rem; user-select: all; overflow-wrap: anywhere; }
+.owner-pw__note { font-size: var(--t14); color: var(--ink-quiet); }
+.owner-handover { margin-top: 0.75rem; }
+.owner-handover .owner-field { margin-top: 0; }
+.owner-input--card { background: var(--card); }
 .owner-pill--light:hover { background: #fff; }
 .owner-add .owner-field:first-child { margin-top: 0.5rem; }
 .owner-add__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
+
+.owner-grid .look-colour { display: contents; }
+.owner-grid .look-colour .owner-input { width: 100%; }
+.owner .look-logo { margin-top: 0.5rem; }
+.owner .look-logo__box { background: var(--field); }
+.owner-quiet--gap { margin: 1rem 0 0; }
 
 /* Remove this company */
 .owner-remove { margin-top: 1.5rem; max-width: 44rem; }

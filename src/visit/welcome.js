@@ -9,7 +9,9 @@ export function renderWelcome({ gallery, staff, viewing, works }, base) {
 
   return `
   <div class="welcome">
-    <header><span class="gallery-name">${esc(gallery.name)}</span></header>
+    <header>${gallery.logo
+      ? `<span class="gallery-logo"><img src="${esc(gallery.logo)}" alt="${esc(gallery.name)}"></span>`
+      : `<span class="gallery-name">${esc(gallery.name)}</span>`}</header>
 
     <div class="welcome__body">
       <p class="eyebrow">${isShow ? 'Exhibition' : 'A private view'}</p>

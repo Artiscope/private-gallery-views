@@ -46,6 +46,8 @@ if (embedded) {
 }
 
 async function render() {
+  // A company's accent applies only to its own viewers' pages (set further down).
+  document.documentElement.style.removeProperty('--brass');
   // Salesperson pages live under /staff and load separately.
   if (location.pathname === '/staff' || location.pathname.startsWith('/staff/')) {
     hideRoom();
@@ -82,6 +84,8 @@ async function render() {
 
   if (!cache.has(route.token)) cache.set(route.token, route.load());
   const data = await cache.get(route.token);
+  // The company's accent replaces the house brass on this viewer's pages.
+  if (/^#[0-9a-fA-F]{6}$/.test(data?.gallery?.accent_colour || '')) document.documentElement.style.setProperty('--brass', data.gallery.accent_colour);
   if (data.status === 'unavailable') cache.delete(route.token);
 
   const { base } = route;
