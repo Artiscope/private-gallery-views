@@ -1,0 +1,102 @@
+/* Owner page: the same gallery-white back office as the staff pages
+   (see staff.css and CLAUDE.md). Space and tone instead of lines, words
+   instead of icons, the fixed type and spacing scales. */
+.owner { --field: #ebe6dd; }
+.owner h1 { font-size: var(--t40); line-height: 1.05; }
+.owner h2 { font-size: var(--t20); line-height: 1.1; }
+.owner .staff-signin h1 { font-size: var(--t40); }
+.owner .staff-signin form { margin-top: 0.5rem; }
+
+.owner-top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem;
+  padding: 1.5rem var(--gutter); max-width: 80rem;
+}
+.owner-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.owner-brand__name { font-size: var(--t20); font-weight: 600; }
+.owner-brand__area { font-size: var(--t12); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-brass); }
+.owner-nav { display: flex; align-items: center; gap: 0.5rem; }
+
+/* Quiet rounded buttons and links. */
+.owner-pill {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch); padding: 0 1.5rem;
+  border: 0; border-radius: var(--r-pill); background: var(--card-low); color: var(--ink);
+  font: 500 var(--t14)/1.2 var(--sans); text-decoration: none; text-align: center; cursor: pointer;
+  transition: background-color 200ms ease;
+}
+.owner-pill:hover { background: #dcd6cb; }
+.owner-pill--plain { background: transparent; color: var(--ink-quiet); padding: 0 1rem; }
+.owner-pill--plain:hover { background: transparent; color: var(--ink); }
+.owner-pill--strong { background: var(--feature-wall); color: var(--plaster); }
+.owner-pill--strong:hover { background: #4a2a38; }
+.owner-pill:disabled, .owner .button:disabled { opacity: 0.6; cursor: default; }
+
+.owner-main { max-width: 80rem; padding: 2rem var(--gutter) 4rem; }
+.owner-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; margin-bottom: 3rem; }
+.owner-head--company { margin-top: 1rem; }
+.owner-lead { margin-top: 0.75rem; color: var(--ink-quiet); }
+.owner-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.owner-back { display: inline-flex; align-items: center; min-height: var(--touch); font-size: var(--t14); color: var(--ink-quiet); text-underline-offset: 0.3em; }
+.owner-back:hover { color: var(--ink); }
+.owner-foot { margin-top: 2rem; max-width: 35rem; font-size: var(--t14); color: var(--ink-quiet); }
+.owner-quiet { font-size: var(--t14); color: var(--ink-quiet); margin-bottom: 1rem; }
+.owner-error { display: block; color: #9c3b26; font-size: var(--t14); margin-top: 0.5rem; }
+
+.owner-chip { display: inline-block; font-size: var(--t12); font-weight: 500; line-height: 1.5; padding: 0.25rem 0.75rem; border-radius: var(--r-pill); white-space: nowrap; }
+.owner-chip--live { background: #dde6e0; color: #1f3a32; }
+.owner-chip--setup { background: var(--card-low); color: var(--ink-quiet); }
+.owner-chip--paused { background: #eadfe3; color: var(--feature-wall); }
+
+/* Screen 1: one row per company. */
+.owner-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.owner-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.5rem 2rem; border-radius: var(--r-card); background: var(--card); }
+.owner-row__name { flex: 2 1 15rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; min-width: 0; }
+.owner-fact { flex: 1 1 7.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.owner-fact:nth-of-type(4) { flex-basis: 10rem; }
+.owner-fact__label { font-size: var(--t12); color: var(--ink-quiet); }
+.owner-fact__value { font-weight: 500; }
+.owner-row .owner-pill { flex: 0 0 12rem; }
+
+/* Screen 2: one company. */
+.owner-cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.5rem; }
+.owner-col { flex: 2 1 20rem; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
+.owner-col--wide { flex: 3 1 26rem; }
+.owner-card { padding: 2rem; border-radius: var(--r-card); background: var(--card); }
+.owner-card h2 { margin-bottom: 0.5rem; }
+.owner-card__about { font-size: var(--t14); color: var(--ink-quiet); margin-bottom: 1rem; }
+.owner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 0 1.5rem; }
+
+.owner-field { display: block; margin-top: 1.5rem; }
+.owner-grid .owner-field { margin-top: 0.5rem; margin-bottom: 1rem; }
+.owner-field__label { display: block; font-size: var(--t14); font-weight: 500; margin-bottom: 0.5rem; }
+.owner-field__hint { display: block; font-size: var(--t12); color: var(--ink-quiet); margin-top: 0.5rem; }
+.owner-input {
+  box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 1rem;
+  border: 0; border-radius: var(--r-control); background: var(--field); color: var(--ink);
+  font: 400 var(--t16)/1.2 var(--sans);
+}
+.owner .staff-signin .owner-input { background: #fff; }
+.owner-input::placeholder { color: #6f655d; }
+.owner-input:focus-visible { outline: 2px solid var(--feature-wall); outline-offset: 2px; }
+.owner-input[aria-invalid="true"] { outline: 2px solid #b0503a; }
+.owner-input--short { width: 7rem; flex: none; }
+
+.owner-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 0.75rem 0; }
+.owner-switch__text { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; }
+.owner-switch__title { font-weight: 500; }
+.owner-switch__about { font-size: var(--t14); color: var(--ink-quiet); }
+
+.owner-people { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.owner-people li { display: flex; flex-direction: column; padding: 0.75rem 1rem; border-radius: var(--r-control); background: var(--field); }
+.owner-people__name { font-weight: 500; }
+.owner-people__detail { font-size: var(--t14); color: var(--ink-quiet); overflow-wrap: anywhere; }
+.owner-add .owner-field:first-child { margin-top: 0.5rem; }
+.owner-add__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
+
+@media (max-width: 599px) {
+  .owner h1, .owner .staff-signin h1 { font-size: var(--t28); }
+  .owner-head { margin-bottom: 2rem; }
+  .owner-head .button { width: 100%; }
+  .owner-row { padding: 1.5rem; }
+  .owner-row .owner-pill { flex: 1 1 100%; }
+  .owner-card { padding: 1.5rem; }
+}

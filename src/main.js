@@ -54,6 +54,14 @@ async function render() {
     window.scrollTo(0, 0);
     return;
   }
+  // The owner page lives under /owner and loads separately too.
+  if (location.pathname === '/owner' || location.pathname.startsWith('/owner/')) {
+    hideRoom();
+    const { renderOwner } = await import('./owner/index.js');
+    await renderOwner(app, (path) => { history.pushState(null, '', path); render(); });
+    window.scrollTo(0, 0);
+    return;
+  }
   if (location.pathname === '/' || location.pathname === '') {
     history.replaceState(null, '', '/view/demo'); // the demo viewing, until stage 6
   }
