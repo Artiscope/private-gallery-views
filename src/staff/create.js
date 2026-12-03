@@ -24,8 +24,8 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
 
   app.innerHTML = shell(me, 'new', `
     <section class="staff-head"><div>
-      <h1 tabindex="-1">${copy ? 'Create a private view for another collector' : 'Create a private view'}</h1>
-      <p class="staff-lead">${copy ? `Copied from the view for ${esc(copy.collector_name)}. Add the new collector's name, check the works, and create.` : 'Three steps. It takes about a minute.'}</p>
+      <h1 tabindex="-1">${copy ? 'Create a private view for another viewer' : 'Create a private view'}</h1>
+      <p class="staff-lead">${copy ? `Copied from the view for ${esc(copy.collector_name)}. Add the new viewer's name, check the works, and create.` : 'Three steps. It takes about a minute.'}</p>
     </div></section>
     <form class="staff-form create create-layout" novalidate>
       <div class="create-layout__steps">
@@ -33,10 +33,10 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
         <div class="create__step-head"><span class="count">1</span><h2>Who is it for?</h2></div>
         <fieldset class="field"><legend class="visually-hidden">Who is it for?</legend>
           <div class="choices">
-            <label class="choice"><input type="radio" name="kind" value="private" checked><span>One collector, with a private link</span></label>
+            <label class="choice"><input type="radio" name="kind" value="private" checked><span>One viewer, with a private link</span></label>
             <label class="choice"><input type="radio" name="kind" value="show"><span>Everyone, as a public show</span></label>
           </div></fieldset>
-        <label class="field" data-private-only><span class="field__label">Collector's name</span>
+        <label class="field" data-private-only><span class="field__label">Viewer's name</span>
           <input class="field__input" name="collector" autocomplete="off" required>
           <span class="field__error" data-err="collector" hidden></span></label>
         <label class="field"><span class="field__label">Personal note <span class="field__optional">(optional)</span></span>
@@ -82,7 +82,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
 
       <section class="create__step">
         <div class="create__step-head"><span class="count">3</span><h2>Options</h2></div>
-        <fieldset class="field"><legend class="field__label">Show prices to the collector?</legend>
+        <fieldset class="field"><legend class="field__label">Show prices to the viewer?</legend>
           <div class="choices">
             <label class="choice"><input type="radio" name="prices" value="yes" ${copy?.show_prices === false ? '' : 'checked'}><span>Show prices</span></label>
             <label class="choice"><input type="radio" name="prices" value="no" ${copy?.show_prices === false ? 'checked' : ''}><span>Hide prices</span></label>
@@ -147,7 +147,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
     preview.kind.textContent = show ? 'Exhibition' : 'A private view';
     preview.title.innerHTML = show
       ? esc(exhibition || '[Exhibition title]')
-      : `Prepared for <em>${esc(name || "[Collector's name]")}</em>`;
+      : `Prepared for <em>${esc(name || "[Viewer's name]")}</em>`;
     const note = form.elements.note.value.trim();
     preview.note.textContent = note;
     preview.note.hidden = !note;
@@ -245,7 +245,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
       err('slug', slug ? '' : 'Please choose a web address, for example spring-exhibition.'); bad ||= !slug;
     } else {
       err('exhibition', ''); err('slug', '');
-      err('collector', collector ? '' : "Please enter the collector's name."); bad ||= !collector;
+      err('collector', collector ? '' : "Please enter the viewer's name."); bad ||= !collector;
     }
     err('works', state.chosen.length ? '' : 'Please tick at least one work.'); bad ||= !state.chosen.length;
     const endsAt = ends ? new Date(`${ends}T23:59:00`) : null;

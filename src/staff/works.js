@@ -92,7 +92,7 @@ export async function renderWorkForm(app, me, id, navigate) {
         ${field('Price', 'price', v('price'), { hint: 'Shown only in viewings set to show prices' })}
         ${field('Link', 'url', v('url'), { hint: 'A web page with more about this work (optional)', type: 'url' })}
         <label class="field"><span class="field__label">Notes</span>
-          <span class="field__hint">For the gallery only. Collectors never see these.</span>
+          <span class="field__hint">For the gallery only. Viewers never see these.</span>
           <textarea class="field__input field__input--area" name="notes" rows="3">${v('notes')}</textarea></label>
         <p class="field__error" data-err="form" hidden></p>
         <div class="staff-actions">

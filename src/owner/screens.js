@@ -10,9 +10,9 @@ export const SOURCES = [
   ['website', 'Their own website (not available yet)', 'Their own website'],
 ];
 export const SWITCHES = [
-  ['allow_keep', 'Keep a work', 'A heart on each work. Kept works go on the collector’s list.'],
+  ['allow_keep', 'Keep a work', 'A heart on each work. Kept works go on the viewer’s list.'],
   ['allow_room_view', 'View in a room', 'Shows the work above the sofa in the living room.'],
-  ['allow_call_request', 'Request a call', 'The collector leaves a number and the admin is told.'],
+  ['allow_call_request', 'Request a call', 'The viewer leaves a number and the admin is told.'],
   ['allow_whatsapp', 'WhatsApp', 'Opens a chat with the admin.'],
   ['allow_email', 'Email', 'Opens an email to the admin.'],
   ['allow_scale', 'Show scale', 'Shows how large the work is in the room.'],
@@ -171,7 +171,7 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
       <div class="owner-col owner-col--wide">
         <section class="owner-card">
           <h2>Name and look</h2>
-          <p class="owner-card__about">What collectors see in the room and on the link.</p>
+          <p class="owner-card__about">What viewers see in the room and on the link.</p>
           <div class="owner-grid">
             ${field({ name: 'name', label: 'Company name', value: c.name, error: errors.name })}
             ${field({ name: 'logo', label: 'Logo', value: c.logo, hint: 'The web address of the logo picture. Shown on the entrance wall.', error: errors.logo, placeholder: 'https://' })}
@@ -181,7 +181,7 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           </div>
         </section>
         <section class="owner-card">
-          <h2>What collectors can do</h2>
+          <h2>What viewers can do</h2>
           <p class="owner-card__about">Switch a feature on or off for this company only. Other companies are not affected.</p>
           ${switches}
         </section>
@@ -203,7 +203,7 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
         </section>
         <section class="owner-card">
           <h2>Admins</h2>
-          <p class="owner-card__about">Their phone number is the one collectors are given.</p>
+          <p class="owner-card__about">Their phone number is the one viewers are given.</p>
           <div data-admins>${renderAdmins(c, admins)}</div>
         </section>
         <section class="owner-card">
