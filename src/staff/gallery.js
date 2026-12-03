@@ -7,7 +7,7 @@ import { pictureUrl, uploadLogo, saveMyGallery, removePictures, privateEmbedCode
 import { ownWebsiteCard, readPage } from '../look.js';
 
 const FEATURES = [
-  ['allow_keep', 'Keep a work'], ['allow_room_view', 'View in a room'], ['allow_call_request', 'Request a call'],
+  ['allow_keep', 'Keep a work'], ['allow_room_view', 'View in a room'], ['allow_own_room', 'Their own room'], ['allow_call_request', 'Request a call'],
   ['allow_whatsapp', 'WhatsApp'], ['allow_email', 'Email'], ['allow_scale', 'Show scale'],
 ];
 

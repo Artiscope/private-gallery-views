@@ -8,8 +8,8 @@ import { sendEmail } from './_lib/email.js';
 import { openedEmail } from './_lib/email-templates.js';
 import { notifyArtcms } from './_lib/artcms.js';
 
-const TYPES = new Set(['opened', 'stood_at', 'looked_closer', 'kept', 'contact_email', 'contact_whatsapp']);
-const NEEDS_WORK = new Set(['stood_at', 'looked_closer', 'kept']);
+const TYPES = new Set(['opened', 'stood_at', 'looked_closer', 'kept', 'contact_email', 'contact_whatsapp', 'own_room']);
+const NEEDS_WORK = new Set(['stood_at', 'looked_closer', 'kept', 'own_room']);
 const MAX_PER_HOUR = 400;
 
 async function workExternal(db, workId) {
@@ -33,6 +33,7 @@ export default async function handler(req, res) {
     const v = await openViewingByToken(db, token);
     if (!v) return send(res, 404, { ok: false });
     if (type === 'kept' && v.gallery.allow_keep === false) return send(res, 403, { ok: false });
+    if (type === 'own_room' && v.gallery.allow_own_room !== true) return send(res, 403, { ok: false });
     if (workId && !(await workInViewing(db, v.id, workId))) return send(res, 400, { ok: false });
     if ((await countLastHour(db, 'events', v.id)) >= MAX_PER_HOUR) return send(res, 429, { ok: false });
 

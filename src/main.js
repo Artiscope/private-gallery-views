@@ -11,18 +11,20 @@ import { setupPageActions } from './visit/actions.js';
 import { recordOpened } from './data/activity.js';
 import { renderClosed, renderNotFound, renderUnavailable, renderNotHere } from './visit/calm.js';
 import { frameAllowed, directPath, EMBED_PREFIX } from './visit/embed-check.js';
+import { openOwnRoom, closeOwnRoom } from './visit/own-room.js';
+import { featuresOf } from './visit/work-bits.js';
 import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi, attachPreparing } from './visit/room.js';
 
 const app = document.getElementById('app');
 const cache = new Map();
 
-// Addresses: /view/<token>[/list|/room|/shortlist] for private views and
+// Addresses: /view/<token>[/list|/room|/shortlist|/own-room] for private views and
 // /show/<address>[/...] for public shows. A private view shown inside a
 // company's own website uses /embed/view/<token>/... (see embed-check.js).
 function parse(pathname) {
-  const m = pathname.match(/^(\/embed)?\/view\/([A-Za-z0-9_-]+)(?:\/(list|room|shortlist))?\/?$/);
+  const m = pathname.match(/^(\/embed)?\/view\/([A-Za-z0-9_-]+)(?:\/(list|room|shortlist|own-room))?\/?$/);
   if (m) return { token: m[2], page: m[3] ?? 'welcome', base: `${m[1] ?? ''}/view/${m[2]}`, framedPrivate: !!m[1], load: () => loadViewing(m[2]) };
-  const s = pathname.match(/^\/show\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(list|room|shortlist))?\/?$/);
+  const s = pathname.match(/^\/show\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(list|room|shortlist|own-room))?\/?$/);
   if (s) return { token: `show-${s[1]}`, page: s[2] ?? 'welcome', base: `/show/${s[1]}`, load: () => loadShow(s[1]) };
   return null;
 }
@@ -57,6 +59,7 @@ if (embedded) {
 }
 
 async function render() {
+  closeOwnRoom();
   // A company's accent applies only to its own viewers' pages (set further down).
   document.documentElement.style.removeProperty('--brass');
   // Salesperson pages live under /staff and load separately.
@@ -120,6 +123,13 @@ async function render() {
   } else if (route.page === 'shortlist') {
     show(renderShortlist(data, base));
     setupPageActions(data, route.token, { returnLabel: 'Return to the shortlist' });
+  }
+  else if (route.page === 'own-room') {
+    // Only where the company has it switched on; otherwise back to the welcome.
+    if (!featuresOf(data.gallery).ownRoom || !data.works.length) { history.replaceState(null, '', base); return render(); }
+    openOwnRoom(app, data, base);
+    setupPageActions(data, route.token, { returnLabel: 'Return to your room' });
+    first = false;
   }
   else if (route.page === 'room') await enterRoom(data, base);
   else {

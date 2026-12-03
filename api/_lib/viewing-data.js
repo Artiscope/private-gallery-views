@@ -4,7 +4,7 @@ import { BUCKET, SIGNED_URL_SECONDS, viewingStatus } from './supabase-admin.js';
 
 const FIELDS = `id, kind, token, slug, collector_name, exhibition_title, note, show_prices, ends_at, closed_at, created_at,
   gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, enquiry_email, enquiry_whatsapp,
-    state, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_website, website_page_url ),
+    state, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_room, allow_own_website, website_page_url ),
   staff:staff ( id, name, email, phone, whatsapp )`;
 
 // The one website that may show this company's private views in a frame:
@@ -22,11 +22,12 @@ export function embedOrigin(gallery, kind) {
 // Public shows are not changed by the switches yet: they keep what they
 // have always offered (keep, living room, scale, email and WhatsApp).
 export function featuresFor(gallery, kind) {
-  if (kind === 'show') return { keep: true, room: true, call: false, whatsapp: true, email: true, scale: true };
+  if (kind === 'show') return { keep: true, room: true, call: false, whatsapp: true, email: true, scale: true, ownRoom: false };
   return {
     keep: gallery.allow_keep !== false, room: gallery.allow_room_view !== false,
     call: gallery.allow_call_request === true, whatsapp: gallery.allow_whatsapp === true,
     email: gallery.allow_email === true, scale: gallery.allow_scale === true,
+    ownRoom: gallery.allow_own_room === true,
   };
 }
 
