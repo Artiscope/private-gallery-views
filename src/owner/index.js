@@ -117,7 +117,7 @@ function wire(app) {
 
   document.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-owner-act]')?.dataset.ownerAct;
-    if (act === 'sign-out') { await signOut(); navigateFn('/sign-in'); }
+    if (act === 'sign-out') { await signOut(); navigateFn('/sign-in/admin'); }
     if (act === 'reload') location.reload();
     if (act === 'add-admin') showAdmins(app, { adding: true });
     if (act === 'cancel-admin') showAdmins(app, {});

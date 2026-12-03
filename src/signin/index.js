@@ -1,7 +1,7 @@
-// The one sign-in page, at /sign-in (staff) and /sign-in/admin. The choice
-// at the top only sets the words: where someone lands is decided by who
-// they are, so a staff login can never open the admin area whichever side
-// they pick.
+// Two separate sign-in pages: /sign-in for a company's staff and
+// /sign-in/admin for the software's admin. Where someone lands is decided
+// by who they are, so a staff login can never open the admin area even if
+// it is used on the admin page.
 import '../styles/staff.css';
 import { getSession, signInWithPassword } from '../data/staff-source.js';
 import { listCompanies } from '../data/owner-source.js';

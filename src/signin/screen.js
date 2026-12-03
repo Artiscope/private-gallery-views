@@ -1,4 +1,6 @@
-// The sign-in page as a plain text template (no database code here).
+// The two sign-in pages, staff and admin, as one plain text template (no
+// database code here). They are separate pages with no link between them
+// (owner's choice, 3 December 2026).
 import { esc } from '../visit/html.js';
 
 const SIDES = {
@@ -9,14 +11,11 @@ const SIDES = {
 export function renderSignIn({ side = 'staff', message = '', email = '' } = {}) {
   const now = SIDES[side] ?? SIDES.staff;
   document.title = side === 'admin' ? 'Admin sign in' : 'Staff sign in';
-  const choice = Object.entries(SIDES).map(([key, s]) =>
-    `<a class="who__choice" href="${s.href}" data-link ${key === side ? 'aria-current="page"' : ''}>${s.label}</a>`).join('');
   return `
   <div class="staff staff--plain">
     <main class="staff-signin">
       <p class="eyebrow">Private views</p>
-      <h1 tabindex="-1">Sign in</h1>
-      <nav class="who" aria-label="Who is signing in">${choice}</nav>
+      <h1 tabindex="-1">${now.label} sign in</h1>
       <p class="staff-lead">${now.lead}</p>
       <form class="staff-form" data-form="sign-in" novalidate>
         <label class="field">

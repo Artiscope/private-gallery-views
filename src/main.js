@@ -54,7 +54,7 @@ async function render() {
     window.scrollTo(0, 0);
     return;
   }
-  // One sign-in page for everyone: a company's staff and the software's admin.
+  // The sign-in pages: /sign-in for a company's staff, /sign-in/admin for the software's admin.
   if (location.pathname === '/sign-in' || location.pathname.startsWith('/sign-in/')) {
     hideRoom();
     const { renderSignInPage } = await import('./signin/index.js');
