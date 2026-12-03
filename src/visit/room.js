@@ -2,7 +2,7 @@
 // screen, revealing it on entry) and the words-only controls over it.
 import { esc } from './html.js';
 import { getShortlist } from '../data/index.js';
-import { detailsList, keepButton, enquireBlock, featuresOf } from './work-bits.js';
+import { detailsList, keepHeart, zoomButtons, enquireBlock, featuresOf } from './work-bits.js';
 import { setupPageActions, shortlistCountText } from './actions.js';
 import { record, createStandTimer } from '../data/activity.js';
 
@@ -103,14 +103,14 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
     <section class="work-panel" data-show-in="work" aria-label="About this work">
       <div class="work-panel__body" aria-live="polite"></div>
       <nav class="work-panel__nav" aria-label="Tour">
-        <button class="text-link" type="button" data-act="previous">Previous work</button>
-        <button class="text-link" type="button" data-act="next">Next work</button>
+        <button class="text-link" type="button" data-act="previous">Previous</button>
+        <button class="text-link" type="button" data-act="next">Next</button>
       </nav>
     </section>
 
     <section class="closer-bar" data-show-in="closer" aria-label="Looking closer">
       <p class="closer-bar__title" data-closer-title></p>
-      <button class="button" type="button" data-act="step-back">Step back from the work</button>
+      ${zoomButtons({ out: 'step-back' })}
     </section>
 
     <p class="true-size-note" data-show-in="work" aria-hidden="true">Shown at true size, hung at eye level</p>
@@ -130,15 +130,17 @@ function workBody(data, work, index) {
   const kept = getShortlist(data.viewing.token).includes(work.id);
   const features = featuresOf(data.gallery);
   return `
-    <p class="count">${index + 1} of ${data.works.length}</p>
+    <div class="work-panel__top">
+      <p class="count">${index + 1} of ${data.works.length}</p>
+      ${keepHeart(work, kept, features)}
+    </div>
     <h2 class="work-panel__title">${esc(work.title)}</h2>
     <p class="work-panel__byline">${esc(work.artist)}, ${esc(work.year)}</p>
     ${detailsList(work, data.viewing)}
     ${enquireBlock(data.staff, work, data.viewing, features)}
     <div class="work-panel__tools">
-      ${keepButton(work, kept, features)}
-      <button class="text-link" type="button" data-act="closer">Look closer</button>
-      <button class="text-link" type="button" data-act="home" hidden>See it in a living room</button>
+      ${zoomButtons({ closer: 'closer' })}
+      <button class="text-link" type="button" data-act="home" hidden>View in a room</button>
       ${features.scale ? '<button class="text-link" type="button" data-act="scale" aria-pressed="false">Show scale</button>' : ''}
       ${work.url ? `<a class="text-link" href="${esc(work.url)}" target="_blank" rel="noopener">View full details</a>` : ''}
     </div>`;
@@ -241,8 +243,8 @@ export function attachTourUi(root, data) {
       }
       const homeBtn = body.querySelector('[data-act="home"]');
       homeBtn.hidden = !features.room || !viewer.canSeeAtHome(s.index);
-      homeBtn.textContent = s.visiting === s.index ? 'Return it to the gallery' : 'See it in a living room';
-      ui.querySelector('[data-act="next"]').textContent = s.index === s.total - 1 ? 'Return to the first work' : 'Next work';
+      homeBtn.textContent = s.visiting === s.index ? 'Return to the gallery' : 'View in a room';
+      ui.querySelector('[data-act="next"]').textContent = s.index === s.total - 1 ? 'Return to the first work' : 'Next';
       ui.querySelector('[data-act="previous"]').style.visibility = s.index <= 0 ? 'hidden' : '';
     }
 
@@ -250,7 +252,7 @@ export function attachTourUi(root, data) {
     if (view !== lastView && focusedAct) {
       const same = ui.querySelector(`[data-act="${focusedAct}"]:not([hidden])`);
       if (!same || same.closest('[hidden]')) {
-        const fallback = ui.querySelector('section:not([hidden]) .button, section:not([hidden]) [data-act="next"]');
+        const fallback = ui.querySelector('section:not([hidden]) .button, section:not([hidden]) [data-act="step-back"], section:not([hidden]) [data-act="next"]');
         fallback?.focus({ preventScroll: true });
       }
     }

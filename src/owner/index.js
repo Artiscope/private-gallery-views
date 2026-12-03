@@ -3,7 +3,7 @@
 // admins never download any of this.
 import '../styles/staff.css';
 import '../styles/owner.css';
-import { getSession, signIn, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin } from '../data/owner-source.js';
+import { getSession, signIn, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin } from '../data/owner-source.js';
 import {
   renderOwnerSignIn, renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins,
   readCompany, readAdmin, chip, NEW_COMPANY,
@@ -131,6 +131,17 @@ function wire(app) {
     if (act === 'reload') location.reload();
     if (act === 'add-admin') showAdmins(app, { adding: true });
     if (act === 'cancel-admin') showAdmins(app, {});
+    if (act === 'link-login' && current?.company.id) {
+      const button = e.target.closest('[data-admin]');
+      const id = button.dataset.admin;
+      button.disabled = true;
+      let result = 'problem';
+      try {
+        result = await linkLogin(id);
+        if (result === 'linked') current.admins = await listAdmins(current.company.id);
+      } catch (err) { console.warn(err); }
+      showAdmins(app, { linked: { id, result } });
+    }
   });
 
   // Drop-downs that change what is shown beneath or beside them.

@@ -34,7 +34,7 @@ export async function getCompany(id) {
 }
 
 export async function listAdmins(companyId) {
-  const { data, error } = await db().from('staff').select('id, name, email, phone').eq('gallery_id', companyId).order('name');
+  const { data, error } = await db().from('staff').select('id, name, email, phone, user_id').eq('gallery_id', companyId).order('name');
   if (error) throw error;
   return data ?? [];
 }
@@ -50,6 +50,14 @@ export async function saveCompany(id, values) {
   if (error) throw error;
   if (!data) throw new Error('not saved');
   return { id: data.id };
+}
+
+// Joins an admin to the login the owner has made for their email address.
+// Returns 'linked', 'no-login' (none made yet) or 'in-use'.
+export async function linkLogin(adminId) {
+  const { data, error } = await db().rpc('admin_link_login', { p_staff: adminId });
+  if (error) throw error;
+  return data;
 }
 
 // Each admin signs in by email, so one address can belong to one admin only.

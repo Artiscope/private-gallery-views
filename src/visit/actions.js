@@ -32,7 +32,11 @@ export function refreshKeepState(token) {
   const ids = new Set(featuresOf(current?.data.gallery).keep ? getShortlist(token) : []);
   document.querySelectorAll('[data-act="keep"]').forEach((b) => {
     const kept = ids.has(b.dataset.work);
-    b.textContent = keepLabel(kept);
+    if ('heart' in b.dataset) {
+      b.setAttribute('aria-label', keepLabel(kept));
+      b.title = keepLabel(kept);
+      b.classList.toggle('icon-btn--kept', kept);
+    } else b.textContent = keepLabel(kept);
     b.setAttribute('aria-pressed', String(kept));
   });
   document.querySelectorAll('[data-shortlist-link]').forEach((a) => {

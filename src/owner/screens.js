@@ -121,10 +121,27 @@ const field = ({ name, label, value, hint = '', error = '', type = 'text', place
     ${error ? `<span class="owner-error">${esc(error)}</span>` : (hint ? `<span class="owner-field__hint">${hint}</span>` : '')}
   </label>`;
 
-export function renderAdmins(company, admins, { adding = false, errors = {}, values = {} } = {}) {
+const LINK_NOTES = {
+  linked: 'Linked. They can sign in now, and will be asked to choose their own password.',
+  'no-login': 'No login found for that email address yet. Create it in Supabase first, then try again.',
+  'in-use': 'That login already belongs to another admin.',
+  problem: 'This could not be linked just now. Please try again in a moment.',
+};
+
+export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, linked = null } = {}) {
   if (!company.id) return '<p class="owner-quiet">Save the company first, then add its admins here.</p>';
+  const person = (a) => `
+    <li>
+      <span class="owner-people__name">${esc(a.name)}</span>
+      <span class="owner-people__detail">${esc(a.email)}${a.phone ? `, ${esc(a.phone)}` : ''}</span>
+      <span class="owner-people__detail">${a.user_id ? 'Can sign in' : 'Cannot sign in yet'}</span>
+      ${linked?.id === a.id ? `<span class="owner-people__note" role="status">${LINK_NOTES[linked.result] ?? LINK_NOTES.problem}</span>` : ''}
+      ${a.user_id ? '' : `<button class="owner-pill owner-pill--light" type="button" data-owner-act="link-login" data-admin="${esc(a.id)}">Link their login<span class="visually-hidden"> for ${esc(a.name)}</span></button>`}
+    </li>`;
+  const waiting = admins.some((a) => !a.user_id);
   const list = admins.length
-    ? `<ul class="owner-people">${admins.map((a) => `<li><span class="owner-people__name">${esc(a.name)}</span><span class="owner-people__detail">${esc(a.email)}${a.phone ? `, ${esc(a.phone)}` : ''}</span></li>`).join('')}</ul>`
+    ? `<ul class="owner-people">${admins.map(person).join('')}</ul>
+       ${waiting ? '<p class="owner-quiet">To let an admin sign in, create a login for their email address in Supabase with a temporary password, then select “Link their login”. They choose their own password when they first sign in.</p>' : ''}`
     : '<p class="owner-quiet">No admins yet.</p>';
   if (!adding) return `${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add an admin</button>`;
   const input = (name, label, type, auto) => `

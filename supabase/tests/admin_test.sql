@@ -1,4 +1,4 @@
--- Checks the owner page rules (23 checks). Like security_test.sql, it creates
+-- Checks the owner page rules (27 checks). Like security_test.sql, it creates
 -- test people and companies, acts as each of them, and fails on purpose at
 -- the end so that EVERYTHING is undone. The report is in the error message.
 do $test$
@@ -9,7 +9,7 @@ declare
   ux uuid := '00000000-0000-4000-b000-0000000000c2';   -- signed in, not staff
   uo uuid := '00000000-0000-4000-b000-0000000000c3';   -- the owner
   uf uuid := '00000000-0000-4000-b000-0000000000c4';   -- same email as a listed owner, login not linked
-  n int; total int; report text := ''; ok boolean;
+  n int; total int; report text := ''; ok boolean; r text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   values (ua, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm-a@example.test', now(), now(), now()),
@@ -124,6 +124,30 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   select count(*) into n from public.galleries;
   report := report || format(E'\n%s once live again the admin sees their company: %s', case when n = 1 then 'PASS' else 'FAIL' end, n);
+
+  -- Linking an admin's login is the owner's act alone.
+  begin
+    perform public.admin_link_login((select id from public.staff where user_id = ua));
+    report := report || E'\nFAIL admin links a login: allowed';
+  exception when insufficient_privilege then report := report || E'\nPASS admin links a login: refused';
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
+  select public.admin_link_login(id) into r from public.staff where email = 'adm-new@example.test';
+  report := report || format(E'\n%s owner links an admin with no login yet: %s', case when r = 'no-login' then 'PASS' else 'FAIL' end, r);
+  perform set_config('role', 'postgres', true);
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  values ('00000000-0000-4000-b000-0000000000c5', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm-new@example.test', now(), now(), now());
+  perform set_config('role', 'authenticated', true);
+  select public.admin_link_login(id) into r from public.staff where email = 'adm-new@example.test';
+  select count(*) into n from public.staff where email = 'adm-new@example.test' and user_id = '00000000-0000-4000-b000-0000000000c5' and must_change_password;
+  report := report || format(E'\n%s owner links an admin once the login exists, and they must choose a password: %s', case when r = 'linked' and n = 1 then 'PASS' else 'FAIL' end, r);
+  update public.galleries set state = 'setup' where id = gb;
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-b000-0000000000c5', 'role', 'authenticated')::text, true);
+  update public.galleries set allow_whatsapp = true where id = gb;
+  get diagnostics n = row_count;
+  update public.staff set must_change_password = false where user_id = '00000000-0000-4000-b000-0000000000c5';
+  get diagnostics total = row_count;
+  report := report || format(E'\n%s the new admin can clear their own password reminder (%s) but not change their company''s switches (%s)', case when total = 1 and n = 0 then 'PASS' else 'FAIL' end, total, n);
 
   -- With row level security on, removing a row needs a rule that allows it.
   select count(*) into n from pg_catalog.pg_policies

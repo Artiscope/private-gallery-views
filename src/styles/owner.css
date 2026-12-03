@@ -89,6 +89,10 @@
 .owner-people li { display: flex; flex-direction: column; padding: 0.75rem 1rem; border-radius: var(--r-control); background: var(--field); }
 .owner-people__name { font-weight: 500; }
 .owner-people__detail { font-size: var(--t14); color: var(--ink-quiet); overflow-wrap: anywhere; }
+.owner-people__note { font-size: var(--t14); color: var(--feature-wall); font-weight: 500; margin-top: 0.5rem; }
+.owner-people .owner-pill { align-self: flex-start; margin-top: 0.75rem; }
+.owner-pill--light { background: var(--card); }
+.owner-pill--light:hover { background: #fff; }
 .owner-add .owner-field:first-child { margin-top: 0.5rem; }
 .owner-add__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
 

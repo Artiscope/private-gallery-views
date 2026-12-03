@@ -1,8 +1,8 @@
 // Staff pages: /staff/... Loaded only when a salesperson visits, so
 // collectors never download any of this.
 import '../styles/staff.css';
-import { getSession, getMe, requestSignInLink, completeSignIn, signOut } from '../data/staff-source.js';
-import { renderSignIn, renderNotStaff, renderPaused } from './sign-in.js';
+import { getSession, getMe, signInWithPassword, chooseOwnPassword, completeSignIn, signOut } from '../data/staff-source.js';
+import { renderSignIn, renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
 import { renderCreate } from './create.js';
 import { renderViewings } from './viewings.js';
@@ -31,6 +31,7 @@ export async function renderStaff(app, navigate) {
   const me = await getMe();
   if (me?.paused) { app.innerHTML = renderPaused(); focus(app); return; }
   if (!me || me.notStaff) { app.innerHTML = renderNotStaff(); focus(app); return; }
+  if (me.must_change_password) { app.innerHTML = renderChoosePassword(); focus(app); return; }
 
   const notice = pendingNotice;
   pendingNotice = '';
@@ -61,29 +62,41 @@ function wire(app) {
   if (wired) return;
   wired = true;
   document.addEventListener('submit', async (e) => {
-    const form = e.target.closest('[data-form="sign-in"]');
+    const form = e.target.closest('[data-form="sign-in"], [data-form="choose-password"]');
     if (!form) return;
     e.preventDefault();
-    const email = form.elements.email.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      app.innerHTML = renderSignIn({ message: 'Please enter your full email address.' });
-      app.querySelector('input').value = email;
-      app.querySelector('input').focus();
+    const button = form.querySelector('button[type="submit"]');
+
+    if (form.dataset.form === 'sign-in') {
+      const email = form.elements.email.value.trim();
+      const password = form.elements.password.value;
+      const fail = (message) => {
+        app.innerHTML = renderSignIn({ message, email });
+        app.querySelector(email ? 'input[name="password"]' : 'input[name="email"]').focus();
+      };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Please enter your full email address.'); return; }
+      if (!password) { fail('Please enter your password.'); return; }
+      button.disabled = true;
+      if (await signInWithPassword(email, password)) navigateFn('/staff/viewings');
+      else fail('That email address and password did not match. Please try again.');
       return;
     }
-    form.querySelector('button').disabled = true;
-    const result = await requestSignInLink(email);
-    if (!result.ok && result.reason === 'unavailable') {
-      app.innerHTML = renderSignIn({ message: 'This could not be sent just now. Please try again in a moment.' });
-      return;
-    }
-    app.innerHTML = renderSignIn({ sent: true, emailOff: result.emailOff });
-    focus(app);
+
+    const password = form.elements.password.value;
+    const fail = (message) => { app.innerHTML = renderChoosePassword({ message }); app.querySelector('input').focus(); };
+    if (password.length < MIN_PASSWORD) { fail(`Please choose at least ${MIN_PASSWORD} characters.`); return; }
+    if (password !== form.elements.again.value) { fail('The two passwords did not match. Please type them again.'); return; }
+    button.disabled = true;
+    const result = await chooseOwnPassword(password);
+    if (result === true) navigateFn('/staff/viewings', { notice: 'Your new password is saved.' });
+    else fail({
+      same: 'Please choose a password that is different from the temporary one.',
+      weak: 'Please choose a longer or less common password.',
+    }[result] ?? 'This could not be saved just now. Please try again in a moment.');
   });
   document.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-staff-act]')?.dataset.staffAct;
     if (act === 'sign-out') { await signOut(); navigateFn('/staff'); }
-    if (act === 'again') { app.innerHTML = renderSignIn(); app.querySelector('input')?.focus(); }
     if (act === 'reload') location.reload();
     const copy = e.target.closest('[data-copy]');
     if (copy) {

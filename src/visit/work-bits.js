@@ -25,6 +25,29 @@ export function keepButton(work, kept, features = ALL_ON) {
   return `<button class="text-link" type="button" data-act="keep" data-work="${esc(work.id)}" aria-pressed="${kept}">${keepLabel(kept)}</button>`;
 }
 
+// The three icons the owner asked for on the work card (3 December 2026):
+// a heart to keep a work, and minus and plus to zoom. Each button carries
+// its meaning in words for screen readers.
+const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
+export const ICONS = {
+  heart: icon('M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z'),
+  plus: icon('M12 5.5v13M5.5 12h13'),
+  minus: icon('M5.5 12h13'),
+};
+
+// The heart on the work card: red once kept, and a second press removes it.
+export function keepHeart(work, kept, features = ALL_ON) {
+  if (!features.keep) return '';
+  return `<button class="text-link icon-btn ${kept ? 'icon-btn--kept' : ''}" type="button" data-act="keep" data-heart data-work="${esc(work.id)}" aria-pressed="${kept}" aria-label="${keepLabel(kept)}" title="${keepLabel(kept)}">${ICONS.heart}</button>`;
+}
+
+export function zoomButtons({ out = '', closer = '' } = {}) {
+  return `<span class="zoom">
+      <button class="text-link icon-btn" type="button" ${out ? `data-act="${out}"` : 'disabled'} aria-label="Zoom out" title="Zoom out">${ICONS.minus}</button>
+      <button class="text-link icon-btn" type="button" ${closer ? `data-act="${closer}"` : 'disabled'} aria-label="Zoom in" title="Zoom in">${ICONS.plus}</button>
+    </span>`;
+}
+
 export function enquireBlock(staff, work, viewing, features = ALL_ON) {
   const id = `enquire-${esc(work.id)}`;
   const options = contactOptions(staff, work, viewing, features).trim();

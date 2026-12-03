@@ -33,6 +33,20 @@ export async function requestSignInLink(email) {
   }
 }
 
+export async function signInWithPassword(email, password) {
+  const { error } = await db().auth.signInWithPassword({ email, password });
+  return !error;
+}
+
+// A newly linked admin replaces the temporary password with their own.
+// Returns true, or a short reason the page can explain.
+export async function chooseOwnPassword(password) {
+  const { data, error } = await db().auth.updateUser({ password });
+  if (error) return /different|same/i.test(error.message) ? 'same' : (error.status === 422 ? 'weak' : 'unavailable');
+  const { error: flagError } = await db().from('staff').update({ must_change_password: false }).eq('user_id', data.user.id);
+  return flagError ? 'unavailable' : true;
+}
+
 export async function completeSignIn(tokenHash, type) {
   const { error } = await db().auth.verifyOtp({ token_hash: tokenHash, type: type === 'email' ? 'email' : 'magiclink' });
   return !error;
@@ -47,7 +61,7 @@ export async function getMe() {
   const session = await getSession();
   if (!session) return null;
   const { data } = await db().from('staff')
-    .select('id, name, email, phone, whatsapp, gallery:galleries ( id, name, feature_wall_colour )')
+    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, feature_wall_colour )')
     .eq('user_id', session.user.id).maybeSingle();
   if (data) return data;
   // No company in sight: either this login is not an admin, or the company
