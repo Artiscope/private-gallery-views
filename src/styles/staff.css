@@ -265,3 +265,6 @@
   .act-work { flex-wrap: wrap; }
   .act-work__time { flex-basis: 100%; text-align: left; padding-left: 4rem; }
 }
+
+/* The line describing the room chosen sits just under its drop-down. */
+[data-room-about] { display: block; margin-top: 0.5rem; }
