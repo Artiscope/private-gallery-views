@@ -78,7 +78,10 @@ const frame = (body) => `
   </div>`;
 
 // ---------- Screen 1: all companies ----------
-export function renderCompanies(companies, { notice = '' } = {}) {
+export function renderCompanies(all, { notice = '' } = {}) {
+  // Live companies first, then those being set up, then paused; A to Z within each.
+  const rank = (c) => { const i = STATES.findIndex(([key]) => key === c.state); return i < 0 ? STATES.length : i; };
+  const companies = [...all].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), 'en-GB'));
   const n = companies.length;
   const counts = STATES
     .map(([key, word]) => [companies.filter((c) => c.state === key).length, word.toLowerCase()])
