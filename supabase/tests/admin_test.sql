@@ -1,0 +1,117 @@
+-- Checks the owner page rules (18 checks). Like security_test.sql, it creates
+-- test people and companies, acts as each of them, and fails on purpose at
+-- the end so that EVERYTHING is undone. The report is in the error message.
+do $test$
+declare
+  ga uuid := '00000000-0000-4000-a000-0000000000c1';
+  gb uuid := '00000000-0000-4000-a000-0000000000c2';
+  ua uuid := '00000000-0000-4000-b000-0000000000c1';   -- admin in company A
+  ux uuid := '00000000-0000-4000-b000-0000000000c2';   -- signed in, not staff
+  uo uuid := '00000000-0000-4000-b000-0000000000c3';   -- the owner
+  uf uuid := '00000000-0000-4000-b000-0000000000c4';   -- same email as a listed owner, login not linked
+  n int; total int; report text := ''; ok boolean;
+begin
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  values (ua, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm-a@example.test', now(), now(), now()),
+         (ux, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm-x@example.test', now(), now(), now()),
+         (uo, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm-owner@example.test', now(), now(), now()),
+         (uf, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm-unlinked@example.test', now(), now(), now());
+  insert into public.galleries (id, name) values (ga, '[Admin A]'), (gb, '[Admin B]');
+  insert into public.staff (gallery_id, user_id, name, email) values (ga, ua, '[A]', 'adm-a@example.test');
+  insert into public.owners (email, user_id) values ('adm-owner@example.test', uo), ('adm-unlinked@example.test', null);
+  select count(*) into total from public.galleries;
+
+  select state = 'setup' and works_source = 'manual' and allow_keep and allow_room_view
+     and not (allow_call_request or allow_whatsapp or allow_email or allow_scale)
+    into ok from public.galleries where id = ga;
+  report := report || format(E'\n%s a new company starts as being set up, by hand, two switches on', case when ok then 'PASS' else 'FAIL' end);
+  begin
+    update public.galleries set state = 'deleted' where id = ga;
+    report := report || E'\nFAIL an unknown state: allowed';
+  exception when check_violation then report := report || E'\nPASS an unknown state: refused';
+  end;
+
+  -- Not signed in.
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  begin
+    select count(*) into n from public.galleries;
+    report := report || format(E'\n%s visitor reads companies: %s', case when n = 0 then 'PASS' else 'FAIL' end, n);
+  exception when insufficient_privilege then report := report || E'\nPASS visitor reads companies: refused';
+  end;
+  begin
+    perform public.admin_company_list();
+    report := report || E'\nFAIL visitor opens the company list: allowed';
+  exception when insufficient_privilege then report := report || E'\nPASS visitor opens the company list: refused';
+  end;
+
+  -- A admin in company A.
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.galleries;
+  report := report || format(E'\n%s admin reads companies: sees %s (own only)', case when n = 1 then 'PASS' else 'FAIL' end, n);
+  update public.galleries set state = 'live', allow_whatsapp = true, works_source = 'shopify' where id = ga;
+  get diagnostics n = row_count;
+  report := report || format(E'\n%s admin changes own company''s settings: %s rows changed', case when n = 0 then 'PASS' else 'FAIL' end, n);
+  update public.galleries set state = 'paused' where id = gb;
+  get diagnostics n = row_count;
+  report := report || format(E'\n%s admin pauses another company: %s rows changed', case when n = 0 then 'PASS' else 'FAIL' end, n);
+  begin
+    insert into public.galleries (name) values ('[Sneaked in]');
+    report := report || E'\nFAIL admin adds a company: allowed';
+  exception when insufficient_privilege then report := report || E'\nPASS admin adds a company: refused';
+  end;
+  begin
+    insert into public.staff (gallery_id, name, email) values (gb, '[Sneak]', 'sneak@example.test');
+    report := report || E'\nFAIL admin adds an admin: allowed';
+  exception when insufficient_privilege then report := report || E'\nPASS admin adds an admin: refused';
+  end;
+  begin
+    select count(*) into n from public.owners;
+    report := report || format(E'\nFAIL admin reads the owner list: allowed (%s)', n);
+  exception when insufficient_privilege then report := report || E'\nPASS admin reads the owner list: refused';
+  end;
+  begin
+    insert into public.owners (email, user_id) values ('adm-a@example.test', ua);
+    report := report || E'\nFAIL admin adds themselves as an owner: allowed';
+  exception when insufficient_privilege then report := report || E'\nPASS admin adds themselves as an owner: refused';
+  end;
+  begin
+    perform public.admin_company_list();
+    report := report || E'\nFAIL admin opens the company list: allowed';
+  exception when insufficient_privilege then report := report || E'\nPASS admin opens the company list: refused';
+  end;
+
+  -- Signed in, but not staff and not an owner.
+  perform set_config('request.jwt.claims', json_build_object('sub', ux, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.galleries;
+  report := report || format(E'\n%s signed-in stranger reads companies: %s', case when n = 0 then 'PASS' else 'FAIL' end, n);
+
+  -- Email is on the owner list but the login has not been linked.
+  perform set_config('request.jwt.claims', json_build_object('sub', uf, 'role', 'authenticated', 'email', 'adm-unlinked@example.test')::text, true);
+  select count(*) into n from public.galleries;
+  report := report || format(E'\n%s someone with an owner''s email but no linked login reads companies: %s', case when n = 0 then 'PASS' else 'FAIL' end, n);
+
+  -- The owner.
+  perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.galleries;
+  report := report || format(E'\n%s owner reads companies: sees %s of %s', case when n = total then 'PASS' else 'FAIL' end, n, total);
+  update public.galleries set state = 'paused', allow_email = true where id = gb;
+  get diagnostics n = row_count;
+  report := report || format(E'\n%s owner pauses a company and turns a switch on: %s row changed', case when n = 1 then 'PASS' else 'FAIL' end, n);
+  insert into public.galleries (name, works_source, works_source_address) values ('[Admin C]', 'shopify', 'example.test');
+  insert into public.staff (gallery_id, name, email, phone) values (gb, '[New person]', 'adm-new@example.test', '+44 20 0000 0000');
+  select count(*) into n from public.admin_company_list() l
+    where (l.id = ga and l.salespeople = 1 and l.state = 'setup')
+       or (l.id = gb and l.salespeople = 1 and l.state = 'paused')
+       or (l.name = '[Admin C]' and l.works_source = 'shopify' and l.private_views_this_month = 0);
+  report := report || format(E'\n%s owner adds a company and an admin, and the list shows them: %s of 3', case when n = 3 then 'PASS' else 'FAIL' end, n);
+  -- With row level security on, removing a row needs a rule that allows it.
+  select count(*) into n from pg_catalog.pg_policies
+    where schemaname = 'public' and tablename in ('galleries', 'owners') and cmd in ('DELETE', 'ALL');
+  report := report || format(E'\n%s nobody, owner included, can remove a company for good: %s rules allow it', case when n = 0 then 'PASS' else 'FAIL' end, n);
+
+  perform set_config('role', 'postgres', true);
+  raise exception 'ADMIN REPORT (all test data undone):%', report;
+end
+$test$;

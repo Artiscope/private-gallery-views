@@ -8,7 +8,7 @@ export function renderSignIn({ message = '', sent = false, emailOff = false } = 
       <p class="eyebrow">Private views</p>
       <h1 tabindex="-1">Staff sign in</h1>
       ${sent ? `
-        <p class="staff-lead">If that address belongs to a salesperson, a sign-in link is on its way. Open it on this device.</p>
+        <p class="staff-lead">If that address belongs to an admin, a sign-in link is on its way. Open it on this device.</p>
         ${emailOff ? '<p class="staff-note">While the site is being built, sign-in emails are switched off. They are switched on with the email service in stage 7.</p>' : ''}
         <button class="text-link" type="button" data-staff-act="again">Use a different email address</button>
       ` : `

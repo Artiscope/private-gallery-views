@@ -401,7 +401,32 @@ other galleries later.
   features (call request, WhatsApp, email, show scale) kept as per-company
   switches; an admin page to list and set up companies.
 
+### Owner page for companies, step 1: database (approved 3 December 2026)
+- Each company (`galleries`) now has a state (Live, Being set up, Paused),
+  where its artworks come from (by hand, ArtCMS, Shopify store, their own
+  website) with an address field, and six switches: Keep a work, View in
+  a room, Request a call, WhatsApp, Email, Show scale. New companies start
+  as Being set up, by hand, with the first two switches on.
+- Grove Gallery added: Live, ArtCMS, Keep a work and View in a room on.
+  Its ArtCMS ID (`external_id`) is still empty and must be filled in
+  before ArtCMS sends anything, or a second Grove Gallery would be made.
+  The two test galleries are Being set up.
+- Owner list (`owners`) with manish@artiscope.co.uk. A login only counts
+  once it is linked by hand, so signing up with that email is not enough.
+  Not linked yet: the owner creates the login in Supabase first.
+- Only an owner can see all companies, add one, change settings or add
+  people. Nobody can delete a company. The first screen's list comes from
+  `admin_company_list()`, which gives counts only.
+- `supabase/tests/admin_test.sql`: 18 checks, all pass.
+- Nothing takes effect on the site yet (that is step 3).
+
 ## Next
+- Owner page step 2: the two screens on the preview link, as sketched
+  (list with count, open, edit, add a company, add an admin, pause), with
+  email and password sign-in. Before it: owner creates their Supabase
+  login, then it is linked to the owner list.
+- Owner page step 3: paused companies' links and sign-ins stop; the
+  room's card follows the switches; the agreed card changes go in.
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
@@ -462,6 +487,15 @@ other galleries later.
 
 - SaaS for other galleries: wanted, but after the premium version is
   finished and trialled. Owner has more to add first.
+
+- Owner page: sign in with email and password; the owner creates their
+  own login in Supabase (owner's choice, 3 December 2026).
+- Wording (3 December 2026): the people in each company who sign in and
+  create private views are called "Admin", not "Salesperson". The page
+  only the owner opens is the "Owner page" at /owner (suggested default;
+  the owner said names can change later). The ArtCMS link still uses the
+  word "salesperson" in the data it receives; that is not shown to anyone.
+- No permanent delete of a company; pausing is the way to stop one.
 
 ## Open questions for the owner
 - Privacy line wording on the welcome screen. Current text: "This view
