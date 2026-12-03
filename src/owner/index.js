@@ -3,10 +3,10 @@
 // and company staff never download any of this.
 import '../styles/staff.css';
 import '../styles/owner.css';
-import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin, removalSummary, removeCompany, pictureUrl, uploadLogo, removePictures } from '../data/owner-source.js';
+import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, staffLogin, removalSummary, removeCompany, pictureUrl, uploadLogo, removePictures } from '../data/owner-source.js';
 import { checkLogo, wireLook } from '../look.js';
 import {
-  renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins, renderRemove,
+  renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins, renderRemove, staffNote,
   readCompany, readAdmin, chip, NEW_COMPANY,
 } from './screens.js';
 
@@ -61,6 +61,15 @@ function drawCompany(app, options = {}) {
   wireLook(app.querySelector('.owner-main'), app.querySelector('#company-form'));
 }
 
+// Creates a login or resets a password, then shows the temporary password
+// once beside that person. It is kept only on this screen.
+async function giveLogin(app, action, id) {
+  let result = { ok: false };
+  try { result = await staffLogin(action, id); } catch (err) { console.warn(err); }
+  if (result.ok) current.admins = await listAdmins(current.company.id);
+  showAdmins(app, result.ok ? { password: { id, value: result.password } } : { note: { id, text: staffNote(result.reason) } });
+}
+
 function showAdmins(app, options) {
   const box = app.querySelector('[data-admins]');
   if (!box || !current) return;
@@ -84,7 +93,7 @@ function wire(app) {
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('[data-form]');
     const kind = form?.dataset.form;
-    if (!['company', 'admin', 'remove-company'].includes(kind)) return;
+    if (!['company', 'admin', 'remove-company', 'remove-staff'].includes(kind)) return;
     e.preventDefault();
     const data = new FormData(form);
     const submit = e.submitter;
@@ -148,19 +157,33 @@ function wire(app) {
       return;
     }
 
+    if (kind === 'remove-staff' && current?.company.id) {
+      const id = form.dataset.admin;
+      let result = { ok: false };
+      try { result = await staffLogin('remove', id, String(data.get('take_over') ?? '') || null); } catch (err) { console.warn(err); }
+      if (!result.ok) { showAdmins(app, { removing: id, note: { id, text: staffNote(result.reason) } }); return; }
+      current.admins = await listAdmins(current.company.id);
+      const what = result.moved ? `${result.moved} private ${result.moved === 1 ? 'view was' : 'views were'} handed over.`
+        : result.closed ? `${result.closed} private ${result.closed === 1 ? 'view was' : 'views were'} closed.` : '';
+      showAdmins(app, { note: { text: `${result.name} removed from staff. ${what}${result.tidy === false ? ' Their login could not be cleared away just now.' : ''}`.trim() } });
+      return;
+    }
+
     if (kind === 'admin' && current?.company.id) {
       const { values, errors } = readAdmin((name) => data.get(name));
+      let added = null;
       if (!Object.keys(errors).length) {
         try {
-          const result = await addAdmin(current.company.id, values);
-          if (result.problem) errors.email = 'That email address already belongs to a staff member.';
+          added = await addAdmin(current.company.id, values);
+          if (added.problem) errors.email = 'That email address already belongs to a staff member.';
           else current.admins = await listAdmins(current.company.id);
         } catch (err) {
           console.warn(err);
           errors.form = 'This could not be added just now. Please try again in a moment.';
         }
       }
-      showAdmins(app, Object.keys(errors).length ? { adding: true, errors, values } : {});
+      if (Object.keys(errors).length) { showAdmins(app, { adding: true, errors, values }); return; }
+      await giveLogin(app, 'create', added.id);
     }
   });
 
@@ -181,16 +204,22 @@ function wire(app) {
         showRemove(app, { error: 'This could not be checked just now. Please try again in a moment.' });
       }
     }
-    if (act === 'link-login' && current?.company.id) {
+    if (['create-login', 'reset-login'].includes(act) && current?.company.id) {
       const button = e.target.closest('[data-admin]');
-      const id = button.dataset.admin;
       button.disabled = true;
-      let result = 'problem';
+      await giveLogin(app, act === 'create-login' ? 'create' : 'reset', button.dataset.admin);
+    }
+    if (act === 'remove-staff') showAdmins(app, { removing: e.target.closest('[data-admin]').dataset.admin });
+    if (act === 'remove-staff-cancel') showAdmins(app, {});
+    if (act === 'password-done') showAdmins(app, {});
+    if (act === 'copy-password') {
+      const button = e.target.closest('button');
       try {
-        result = await linkLogin(id);
-        if (result === 'linked') current.admins = await listAdmins(current.company.id);
-      } catch (err) { console.warn(err); }
-      showAdmins(app, { linked: { id, result } });
+        await navigator.clipboard.writeText(app.querySelector('[data-password]').textContent);
+        button.textContent = 'Copied';
+      } catch {
+        button.textContent = 'Select and copy it by hand';
+      }
     }
   });
 

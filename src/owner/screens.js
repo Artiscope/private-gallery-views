@@ -105,29 +105,62 @@ const field = ({ name, label, value, hint = '', error = '', type = 'text', place
     ${error ? `<span class="owner-error">${esc(error)}</span>` : (hint ? `<span class="owner-field__hint">${hint}</span>` : '')}
   </label>`;
 
-const LINK_NOTES = {
-  linked: 'Linked. They can sign in now, and will be asked to choose their own password.',
-  'no-login': 'No login found for that email address yet. Create it in Supabase first, then try again.',
-  'in-use': 'That login already belongs to another staff member.',
-  problem: 'This could not be linked just now. Please try again in a moment.',
+const STAFF_NOTES = {
+  belongs_to_admin: 'That email address belongs to an admin of this software, so its login cannot be changed here.',
+  in_use: 'That email address already has a login belonging to someone else.',
+  bad_colleague: 'Please choose a colleague in the same company.',
+  problem: 'This could not be done just now. Please try again in a moment.',
 };
+export const staffNote = (reason) => STAFF_NOTES[reason] ?? STAFF_NOTES.problem;
 
-export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, linked = null } = {}) {
+// The staff list in the admin area. Options: `adding` (the add form is
+// open), `password` ({ id, value }: a temporary password to show once),
+// `removing` (id of the person being taken off), `note` ({ id, text }).
+export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, password = null, removing = null, note = null } = {}) {
   if (!company.id) return '<p class="owner-quiet">Save the company first, then add its staff here.</p>';
-  const person = (a) => `
+  const person = (a) => {
+    const others = admins.filter((x) => x.id !== a.id);
+    const body = password?.id === a.id ? `
+      <div class="owner-pw">
+        <span class="owner-pw__label">Temporary password</span>
+        <span class="owner-pw__code" data-password>${esc(password.value)}</span>
+        <span class="owner-pw__note">Pass this to them yourself. It is shown once, and they choose their own when they first sign in.</span>
+        <div class="owner-add__acts owner-add__acts--tight">
+          <button class="owner-pill owner-pill--strong" type="button" data-owner-act="copy-password">Copy</button>
+          <button class="owner-pill owner-pill--plain" type="button" data-owner-act="password-done">I have passed it on</button>
+        </div>
+      </div>` : removing === a.id ? `
+      <form class="owner-handover" data-form="remove-staff" data-admin="${esc(a.id)}" novalidate>
+        ${others.length ? `
+        <label class="owner-field">
+          <span class="owner-field__label">Who takes over ${esc(a.name)}’s private views?</span>
+          <select class="owner-input owner-input--card" name="take_over" data-first>
+            ${others.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}
+            <option value="">Nobody, close them</option>
+          </select>
+        </label>` : `<p class="owner-people__detail" tabindex="-1" data-first>${esc(a.name)} is the only staff member, so their open private views will be closed.</p>`}
+        <div class="owner-add__acts owner-add__acts--tight">
+          <button class="owner-pill owner-pill--danger" type="submit">Remove ${esc(a.name)}</button>
+          <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff-cancel">Keep them</button>
+        </div>
+      </form>` : `
+      <div class="owner-add__acts owner-add__acts--tight">
+        <button class="owner-pill owner-pill--light" type="button" data-owner-act="${a.user_id ? 'reset-login' : 'create-login'}" data-admin="${esc(a.id)}">${a.user_id ? 'Reset their password' : 'Create their login'}<span class="visually-hidden"> for ${esc(a.name)}</span></button>
+        <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff" data-admin="${esc(a.id)}">Remove from staff<span class="visually-hidden">: ${esc(a.name)}</span></button>
+      </div>`;
+    return `
     <li>
       <span class="owner-people__name">${esc(a.name)}</span>
       <span class="owner-people__detail">${esc(a.email)}${a.phone ? `, ${esc(a.phone)}` : ''}</span>
       <span class="owner-people__detail">${a.user_id ? 'Can sign in' : 'Cannot sign in yet'}</span>
-      ${linked?.id === a.id ? `<span class="owner-people__note" role="status">${LINK_NOTES[linked.result] ?? LINK_NOTES.problem}</span>` : ''}
-      ${a.user_id ? '' : `<button class="owner-pill owner-pill--light" type="button" data-owner-act="link-login" data-admin="${esc(a.id)}">Link their login<span class="visually-hidden"> for ${esc(a.name)}</span></button>`}
+      ${note?.id === a.id ? `<span class="owner-people__note" role="status">${esc(note.text)}</span>` : ''}
+      ${body}
     </li>`;
-  const waiting = admins.some((a) => !a.user_id);
+  };
   const list = admins.length
-    ? `<ul class="owner-people">${admins.map(person).join('')}</ul>
-       ${waiting ? '<p class="owner-quiet">To let a staff member sign in, create a login for their email address in Supabase with a temporary password, then select “Link their login”. They choose their own password when they first sign in.</p>' : ''}`
+    ? `<ul class="owner-people">${admins.map(person).join('')}</ul>`
     : '<p class="owner-quiet">No staff yet.</p>';
-  if (!adding) return `${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add a staff member</button>`;
+  if (!adding) return `${note && !note.id ? `<p class="owner-people__note owner-people__note--top" role="status">${esc(note.text)}</p>` : ''}${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add a staff member</button>`;
   const input = (name, label, type, auto) => `
     <label class="owner-field">
       <span class="owner-field__label">${label}</span>
@@ -141,7 +174,7 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
       ${input('phone', 'Phone number', 'tel')}
       ${errors.form ? `<p class="owner-error" role="alert">${esc(errors.form)}</p>` : ''}
       <div class="owner-add__acts">
-        <button class="owner-pill owner-pill--strong" type="submit">Add this staff member</button>
+        <button class="owner-pill owner-pill--strong" type="submit">Add and create their login</button>
         <button class="owner-pill owner-pill--plain" type="button" data-owner-act="cancel-admin">Cancel</button>
       </div>
     </form>`;
