@@ -48,6 +48,9 @@ export async function loadVisitorRecord(db, where, kind) {
 
   const live = links.filter((l) => l.work && !l.work.archived);
   const paths = live.flatMap((l) => [l.work.image_thumb, l.work.image_large, l.work.image_detail]).filter(Boolean);
+  // The company's logo, when it is a picture in its own folder of the store.
+  const logoPath = typeof v.gallery.logo === 'string' && v.gallery.logo.startsWith(`${v.gallery.id}/_brand/`) ? v.gallery.logo : null;
+  if (logoPath) paths.push(logoPath);
   const signed = new Map();
   if (paths.length) {
     const { data: urls, error: signError } = await db.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
@@ -59,7 +62,7 @@ export async function loadVisitorRecord(db, where, kind) {
   return {
     status,
     gallery: {
-      id: gallery.id, name: gallery.name, logo: gallery.logo, accent_colour: gallery.accent_colour,
+      id: gallery.id, name: gallery.name, logo: (logoPath && signed.get(logoPath)) || null, accent_colour: gallery.accent_colour,
       feature_wall_colour: gallery.feature_wall_colour, privacy_notice_url: gallery.privacy_notice_url,
       features: featuresFor(gallery, kind),
     },

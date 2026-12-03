@@ -88,6 +88,46 @@
 .lib-card__link:hover .lib-card__title { text-decoration: underline; text-decoration-color: var(--ink-brass); text-underline-offset: 0.2em; }
 .lib-card__meta { color: var(--ink-quiet); font-size: var(--t14); }
 
+/* Your gallery: a company's own name, logo and colours (also used in the
+   admin area for the logo and colour controls). */
+.look { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.5rem; }
+.look__col { flex: 3 1 26rem; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
+.look__col--side { flex: 2 1 20rem; }
+.look-card { background: var(--card); border-radius: var(--r-card); padding: 2rem; }
+.look-card h2 { font-size: var(--t20); line-height: 1.1; margin-bottom: 0.5rem; }
+.look-card__about { font-size: var(--t14); color: var(--ink-quiet); margin-bottom: 1rem; }
+.look-card .field { margin-top: 1.5rem; }
+.look-card select.field__input, .look-colour select { width: 100%; }
+.look-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0 1.5rem; align-items: start; }
+.look-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.5rem; }
+.look-logo__box {
+  width: 11rem; height: 6rem; flex: none; border-radius: var(--r-control); background: #fff; padding: 0.75rem;
+  display: flex; align-items: center; justify-content: center; font-size: var(--t14); color: var(--ink-quiet);
+}
+.look-logo__box img, .look-welcome__logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.look-logo__acts { flex: 1 1 14rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.look-logo__choose {
+  display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 1.5rem; border-radius: var(--r-pill);
+  background: var(--card-low); color: var(--ink); font: 600 var(--t14)/1.2 var(--sans); cursor: pointer;
+}
+.look-logo__choose:hover { background: #dcd6cb; }
+.look-logo__choose:focus-within { outline: 2px solid var(--feature-wall); outline-offset: 2px; }
+.look-logo__remove { min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink-quiet); font: 400 var(--t14)/1.2 var(--sans); text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+.look-logo__note { flex: 1 1 100%; font-size: var(--t12); color: var(--ink-quiet); }
+.look-wall { border-radius: var(--r-control); overflow: hidden; }
+.look-wall__main { height: 9rem; transition: background-color 400ms ease; }
+.look-wall__floor { height: 2rem; background: var(--oak); }
+.look-welcome {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+  margin: 1rem 0 0.75rem; padding: 1rem 1.25rem; border-radius: var(--r-control); background: var(--panel);
+}
+.look-welcome__logo { display: inline-flex; align-items: center; height: 3rem; max-width: 9rem; padding: 0.5rem 0.75rem; border-radius: var(--r-control); background: var(--plaster); color: var(--ink); font-weight: 600; font-size: var(--t14); }
+.look-welcome__button { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1.25rem; border-radius: var(--r-pill); color: #1f1a1c; font-weight: 600; font-size: var(--t14); transition: background-color 400ms ease; }
+.look-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.look-list li { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--t14); }
+.look-list span:last-child { color: var(--ink-quiet); }
+@media (max-width: 599px) { .look-card { padding: 1.5rem; } }
+
 /* Selecting works, and the question before removing for good. */
 .staff-tools__links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; }
 .staff-tools__count { font-size: var(--t14); color: var(--ink-quiet); }

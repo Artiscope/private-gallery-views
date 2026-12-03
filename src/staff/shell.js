@@ -7,6 +7,7 @@ export function shell(me, current, body) {
     ['/staff/viewings', 'My viewings', 'viewings'],
     ['/staff/new', 'Create a private view', 'new'],
     ['/staff/works', 'Works library', 'works'],
+    ['/staff/gallery', 'Your gallery', 'gallery'],
   ];
   return `
   <div class="staff">

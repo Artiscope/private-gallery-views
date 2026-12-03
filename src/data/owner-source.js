@@ -2,9 +2,18 @@
 // with an email and password and talks to Supabase with the public key;
 // the security rules let only a login on the owner list through. Loaded
 // only on /owner pages.
-import { db, getSession, signOut } from './staff-source.js';
+import { db, getSession, signOut, pictureUrl, removePictures } from './staff-source.js';
+import { logoPath } from '../look.js';
 
-export { getSession, signOut };
+export { getSession, signOut, pictureUrl, removePictures };
+
+// The admin may place a logo in any company's folder.
+export async function uploadLogo(companyId, file) {
+  const path = logoPath(companyId, file);
+  const { error } = await db().storage.from('works').upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return path;
+}
 
 const COMPANY_FIELDS = 'id, name, logo, accent_colour, feature_wall_colour, privacy_notice_url, external_id, state, protected, works_source, works_source_address, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale';
 

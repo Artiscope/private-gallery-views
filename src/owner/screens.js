@@ -1,6 +1,7 @@
 // The owner page's screens, written as plain text templates. Nothing here
 // talks to the database, so the screens can be checked on their own.
 import { esc } from '../visit/html.js';
+import { colourControl, readColour, logoControl, ADMIN_CLASSES } from '../look.js';
 
 export const STATES = [['live', 'Live'], ['setup', 'Being set up'], ['paused', 'Paused']];
 export const SOURCES = [
@@ -186,7 +187,7 @@ export function renderRemove(company, { open = false, summary = null, error = ''
       </form>`;
 }
 
-export function renderCompany(company, admins, { notice = '', errors = {}, title = '' } = {}) {
+export function renderCompany(company, admins, { notice = '', errors = {}, title = '', logoUrl = '' } = {}) {
   const c = company;
   const isNew = !c.id;
   const options = (list, chosen) => list.map(([value, label]) => `<option value="${value}" ${value === chosen ? 'selected' : ''}>${label}</option>`).join('');
@@ -214,11 +215,14 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           <p class="owner-card__about">What viewers see in the room and on the link.</p>
           <div class="owner-grid">
             ${field({ name: 'name', label: 'Company name', value: c.name, error: errors.name })}
-            ${field({ name: 'logo', label: 'Logo', value: c.logo, hint: 'The web address of the logo picture. Shown on the entrance wall.', error: errors.logo, placeholder: 'https://' })}
-            ${field({ name: 'accent_colour', label: 'Accent colour', value: c.accent_colour, hint: 'A colour code such as #c9a35c. Leave empty for brass.', error: errors.accent_colour })}
-            ${field({ name: 'feature_wall_colour', label: 'Main wall colour', value: c.feature_wall_colour, hint: 'A colour code such as #2c3b33. Leave empty for deep green.', error: errors.feature_wall_colour })}
             ${field({ name: 'privacy_notice_url', label: 'Privacy notice link', value: c.privacy_notice_url, error: errors.privacy_notice_url, placeholder: 'https://' })}
+            ${colourControl('wall', c.feature_wall_colour, { cls: ADMIN_CLASSES, attr: F, error: errors.wall })}
+            ${colourControl('accent', c.accent_colour, { cls: ADMIN_CLASSES, attr: F, error: errors.accent })}
           </div>
+          ${isNew
+            ? '<p class="owner-quiet owner-quiet--gap">Save the company first, then add its logo here.</p>'
+            : logoControl(logoUrl, { cls: ADMIN_CLASSES, attr: F, error: errors.logo })}
+          <p class="owner-quiet owner-quiet--gap">The company’s staff can also change the name, logo and colours on their “Your gallery” page.</p>
         </section>
         <section class="owner-card">
           <h2>What viewers can do</h2>
@@ -257,17 +261,17 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
 }
 
 // ---------- Reading and checking what was typed ----------
-const COLOUR = /^#[0-9a-fA-F]{6}$/;
 const LINK = /^https:\/\/[^\s]+\.[^\s]+$/;
 
 export function readCompany(get) {
   const text = (name) => String(get(name) ?? '').trim();
   const source = text('works_source');
+  const wall = readColour('wall', get);
+  const accent = readColour('accent', get);
   const values = {
     name: text('name').slice(0, 200),
-    logo: text('logo') || null,
-    accent_colour: text('accent_colour') || null,
-    feature_wall_colour: text('feature_wall_colour') || null,
+    accent_colour: accent.value,
+    feature_wall_colour: wall.value,
     privacy_notice_url: text('privacy_notice_url') || null,
     state: text('state'),
     works_source: source,
@@ -277,10 +281,9 @@ export function readCompany(get) {
   for (const [name] of SWITCHES) values[name] = text(name) === 'on';
   const errors = {};
   if (!values.name) errors.name = 'Please enter the company name.';
-  if (values.logo && !LINK.test(values.logo)) errors.logo = 'Please enter a full web address starting with https://';
   if (values.privacy_notice_url && !LINK.test(values.privacy_notice_url)) errors.privacy_notice_url = 'Please enter a full web address starting with https://';
-  if (values.accent_colour && !COLOUR.test(values.accent_colour)) errors.accent_colour = 'Please enter a colour code such as #c9a35c.';
-  if (values.feature_wall_colour && !COLOUR.test(values.feature_wall_colour)) errors.feature_wall_colour = 'Please enter a colour code such as #2c3b33.';
+  if (wall.error) errors.wall = wall.error;
+  if (accent.error) errors.accent = accent.error;
   if (!STATES.some(([k]) => k === values.state)) errors.state = 'Please choose a state.';
   if (!SOURCES.some(([k]) => k === values.works_source)) errors.works_source = 'Please choose where the artworks come from.';
   return { values, errors };

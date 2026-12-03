@@ -3,7 +3,8 @@
 // and company staff never download any of this.
 import '../styles/staff.css';
 import '../styles/owner.css';
-import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin, removalSummary, removeCompany } from '../data/owner-source.js';
+import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, linkLogin, removalSummary, removeCompany, pictureUrl, uploadLogo, removePictures } from '../data/owner-source.js';
+import { checkLogo, wireLook } from '../look.js';
 import {
   renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins, renderRemove,
   readCompany, readAdmin, chip, NEW_COMPANY,
@@ -31,13 +32,14 @@ export async function renderOwner(app, navigate) {
     if (path === '/admin/new') {
       document.title = 'Add a company';
       current = { company: { ...NEW_COMPANY }, admins: [] };
-      app.innerHTML = renderCompany(current.company, [], { notice });
+      drawCompany(app, { notice });
     } else if (company) {
       current = await getCompany(company[1]);
       if (current) current.saved = { ...current.company };
       if (!current) { navigateFn('/admin', { notice: 'That company could not be found.' }); return; }
       document.title = current.company.name;
-      app.innerHTML = renderCompany(current.company, current.admins, { notice });
+      try { current.logoUrl = await pictureUrl(current.company.logo); } catch { current.logoUrl = ''; }
+      drawCompany(app, { notice });
     } else {
       if (path !== '/admin') history.replaceState(null, '', '/admin');
       document.title = 'Companies';
@@ -52,6 +54,12 @@ export async function renderOwner(app, navigate) {
 }
 
 function focus(app) { app.querySelector('h1')?.focus({ preventScroll: true }); }
+
+// Draws the company on screen and keeps its colour and logo controls live.
+function drawCompany(app, options = {}) {
+  app.innerHTML = renderCompany(current.company, current.admins, { logoUrl: current.logoUrl ?? '', ...options });
+  wireLook(app.querySelector('.owner-main'), app.querySelector('#company-form'));
+}
 
 function showAdmins(app, options) {
   const box = app.querySelector('[data-admins]');
@@ -85,10 +93,19 @@ function wire(app) {
     if (kind === 'company' && current) {
       const { values, errors } = readCompany((name) => data.get(name));
       const id = current.company.id;
+      const file = id ? form.elements.logo_file?.files[0] : null;
+      const logoProblem = checkLogo(file);
+      if (logoProblem) errors.logo = logoProblem;
+      const oldLogo = current.saved?.logo ?? null;
       let saved = null;
       if (!Object.keys(errors).length) {
         try {
+          if (id) {
+            values.logo = data.get('logo_removed') ? null : oldLogo;
+            if (file) values.logo = await uploadLogo(id, file);
+          }
           saved = await saveCompany(id, values);
+          if (!saved.problem && oldLogo && oldLogo !== values.logo && !/^https?:/.test(oldLogo)) removePictures([oldLogo]);
           if (saved.problem) errors.external_id = 'That ArtCMS ID already belongs to another company.';
         } catch (err) {
           console.warn(err);
@@ -99,7 +116,7 @@ function wire(app) {
         // Keep what was typed, show what needs attention.
         const title = current.title ?? current.company.name;   // the name as last saved
         current = { ...current, title, company: { ...current.company, ...values, id } };
-        app.innerHTML = renderCompany(current.company, current.admins, { errors, title });
+        drawCompany(app, { errors, title });
         if (errors.form) app.querySelector('.owner-head [role="alert"]').textContent = 'This could not be saved just now. Please try again in a moment.';
         (app.querySelector('[aria-invalid="true"]') ?? app.querySelector('h1')).focus();
         window.scrollTo(0, 0);

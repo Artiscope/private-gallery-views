@@ -39,6 +39,9 @@ a { color: inherit; }
   color: var(--text); text-decoration: none;
 }
 a.gallery-name { display: inline-flex; align-items: center; min-height: var(--touch); }
+/* A company's own logo, on a small plaster tile so any logo reads clearly. */
+.gallery-logo { display: inline-flex; align-items: center; height: 3.5rem; max-width: 12rem; padding: 0.5rem 0.75rem; border-radius: var(--r-control); background: var(--plaster); }
+.gallery-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
 .button {
   display: inline-flex; align-items: center; justify-content: center;

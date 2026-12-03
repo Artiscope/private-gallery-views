@@ -2,6 +2,7 @@
 // collectors never download any of this.
 import '../styles/staff.css';
 import { getSession, getMe, chooseOwnPassword, completeSignIn, signOut } from '../data/staff-source.js';
+import { renderGallery } from './gallery.js';
 import { renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
 import { renderCreate } from './create.js';
@@ -40,6 +41,7 @@ export async function renderStaff(app, navigate) {
     if (p === '/staff/works') await renderLibrary(app, me, { archived: url.searchParams.has('archived'), notice });
     else if (p === '/staff/works/new') await renderWorkForm(app, me, null, navigateFn);
     else if (p.startsWith('/staff/works/')) await renderWorkForm(app, me, p.split('/').pop(), navigateFn);
+    else if (p === '/staff/gallery') await renderGallery(app, me, navigateFn, { notice });
     else if (p === '/staff/new') await renderCreate(app, me, { fromId: url.searchParams.get('from') });
     else if (p.startsWith('/staff/viewings/')) await renderActivity(app, me, p.split('/').pop(), navigateFn);
     else {

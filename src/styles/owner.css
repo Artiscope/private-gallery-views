@@ -96,6 +96,12 @@
 .owner-add .owner-field:first-child { margin-top: 0.5rem; }
 .owner-add__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
 
+.owner-grid .look-colour { display: contents; }
+.owner-grid .look-colour .owner-input { width: 100%; }
+.owner .look-logo { margin-top: 0.5rem; }
+.owner .look-logo__box { background: var(--field); }
+.owner-quiet--gap { margin: 1rem 0 0; }
+
 /* Remove this company */
 .owner-remove { margin-top: 1.5rem; max-width: 44rem; }
 .owner-remove .owner-field { max-width: 24rem; margin-top: 1rem; }
