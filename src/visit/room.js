@@ -10,6 +10,7 @@ let stage = null;
 let viewerPromise = null;
 let viewer = null;
 let cleanup = [];
+let uiBase = '';   // this viewing's address, for links on the work card
 // Loading progress, for the "Hanging the works, 9 of 17" screen.
 let progress = { loaded: 0, total: 0 };
 const progressListeners = new Set();
@@ -73,6 +74,7 @@ const roomsText = (n, rooms) => `${n} ${n === 1 ? 'work' : 'works'} in the galle
 
 export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
   document.title = `${gallery.name}, the gallery`;
+  uiBase = base;
   const count = featuresOf(gallery).keep ? getShortlist(token).length : 0;
   return `
   <div class="room-ui room-ui--entering">
@@ -141,6 +143,7 @@ function workBody(data, work, index) {
     <div class="work-panel__tools">
       ${zoomButtons({ closer: 'closer' })}
       <button class="text-link" type="button" data-act="home" hidden>View in a room</button>
+      ${features.ownRoom ? `<a class="text-link" href="${uiBase}/own-room?work=${encodeURIComponent(work.id)}" data-link>See it in your own room</a>` : ''}
       ${features.scale ? '<button class="text-link" type="button" data-act="scale" aria-pressed="false">Show scale</button>' : ''}
       ${work.url ? `<a class="text-link" href="${esc(work.url)}" target="_blank" rel="noopener">View full details</a>` : ''}
     </div>`;

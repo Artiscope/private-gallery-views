@@ -17,7 +17,7 @@ export const keepLabel = (kept) => (kept ? 'Kept. Remove from shortlist' : 'Keep
 
 // What this company's viewers may do (the switches on the owner page).
 // The demo carries no switches and keeps what it has always offered.
-const ALL_ON = { keep: true, room: true, call: true, whatsapp: true, email: false, scale: true };
+const ALL_ON = { keep: true, room: true, call: true, whatsapp: true, email: false, scale: true, ownRoom: true };
 export const featuresOf = (gallery) => ({ ...ALL_ON, ...(gallery?.features ?? {}) });
 
 export function keepButton(work, kept, features = ALL_ON) {

@@ -13,6 +13,7 @@ export const SOURCES = [
 export const SWITCHES = [
   ['allow_keep', 'Keep a work', 'A heart on each work. Kept works go on the viewer’s list.'],
   ['allow_room_view', 'View in a room', 'Shows the work above the sofa in the living room.'],
+  ['allow_own_room', 'Their own room', 'The viewer puts a work on a photo of their own wall. The photo stays on their device.'],
   ['allow_call_request', 'Request a call', 'The viewer leaves a number and the staff member is told.'],
   ['allow_whatsapp', 'WhatsApp', 'Opens a chat with the staff member.'],
   ['allow_email', 'Email', 'Opens an email to the staff member.'],
@@ -21,7 +22,7 @@ export const SWITCHES = [
 export const NEW_COMPANY = {
   id: null, protected: false, name: '', logo: '', accent_colour: '', feature_wall_colour: '', privacy_notice_url: '',
   external_id: '', state: 'setup', works_source: 'manual', works_source_address: '',
-  allow_keep: true, allow_room_view: true, allow_call_request: false, allow_whatsapp: false, allow_email: false, allow_scale: false,
+  allow_keep: true, allow_room_view: true, allow_call_request: false, allow_whatsapp: false, allow_email: false, allow_scale: false, allow_own_room: false,
   allow_own_website: false, website_page_url: '',
 };
 

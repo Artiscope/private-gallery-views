@@ -22,6 +22,7 @@ export function renderList({ gallery, staff, viewing, works }, base, { no3d = fa
         <div class="work__actions">
           ${enquireBlock(staff, w, viewing, features)}
           ${keepButton(w, kept.has(w.id), features)}
+          ${features.ownRoom ? `<a class="text-link" href="${base}/own-room?work=${encodeURIComponent(w.id)}&from=list" data-link>See it in your own room</a>` : ''}
         </div>
       </div>
     </li>`).join('');

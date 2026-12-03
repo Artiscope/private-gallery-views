@@ -31,13 +31,14 @@ export async function renderActivity(app, me, id, navigate) {
   const closed = Boolean(v.closed_at) || new Date(v.ends_at) <= new Date();
 
   const opens = events.filter((e) => e.type === 'opened');
-  const per = new Map(works.map((w) => [w.id, { seconds: 0, closer: false, kept: false, shortlisted: false }]));
+  const per = new Map(works.map((w) => [w.id, { seconds: 0, closer: false, kept: false, shortlisted: false, ownRoom: false }]));
   for (const e of events) {
     const p = per.get(e.work_id);
     if (!p) continue;
     if (e.type === 'stood_at') p.seconds += e.seconds || 0;
     if (e.type === 'looked_closer') p.closer = true;
     if (e.type === 'kept') p.kept = true;
+    if (e.type === 'own_room') p.ownRoom = true;
     if (e.type === 'shortlist_sent') p.shortlisted = true;
   }
 
@@ -60,7 +61,7 @@ export async function renderActivity(app, me, id, navigate) {
   const ordered = [...works].sort((a, b) => per.get(b.id).seconds - per.get(a.id).seconds || a.position - b.position);
   const workRows = ordered.map((w) => {
     const p = per.get(w.id);
-    const notes = [p.closer && 'Looked closer', p.kept && 'Kept', p.shortlisted && 'On their shortlist'].filter(Boolean);
+    const notes = [p.closer && 'Looked closer', p.kept && 'Kept', p.shortlisted && 'On their shortlist', p.ownRoom && 'Tried in their own room'].filter(Boolean);
     return `
       <li class="act-work ${p.seconds ? '' : 'act-work--unseen'}">
         <span class="pick__wall">${thumbs.get(w.image_thumb) ? `<img src="${esc(thumbs.get(w.image_thumb))}" alt="" loading="lazy">` : ''}</span>
