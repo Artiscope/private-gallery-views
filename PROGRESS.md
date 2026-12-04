@@ -963,6 +963,44 @@ other galleries later.
 - Checked at 1440 and 390: swap kept the camera still; Next work moved on;
   Back to the gallery walked to work 13 with the usual card.
 
+### Entrance foyer, slim frames and calmer walking (approved and merged 4 December 2026)
+- Visitors arrive in a foyer (src/viewer/entrance.js), the same for every
+  company and both room styles, black and silver (owner's choice): black
+  polished plaster walls with flush steel inlays and hidden light lines
+  washing them, a halo-lit steel portal, black lacquer doors standing open
+  with long steel pulls, soft black marble floor, nickel wall lights, a
+  long backlit ceiling panel, silver halo-lit lettering of the company
+  name and exhibition title above the doorway (title.js), and a real red
+  runner that stops at the threshold.
+- Black velvet curtains close the doorway, so nothing of the gallery shows
+  from the foyer. They part slowly as the visitor walks in, and close
+  again when they leave by the "Exit" sign over the doorway inside the
+  gallery (selecting it walks back out to the foyer).
+- "Begin the tour" and "Look around freely" walk slowly along the runner
+  through the doorway (about 1.6m a second, at most 11 seconds).
+- The entrance wall is split either side of the doorway (hang.js
+  `entrance` and `entrance-left`, DOOR_CLEAR); panelling, skirting and
+  room walls are cut round it. The title is no longer inside the room, so
+  panel mouldings can no longer cross it.
+- The arrival panel tells visitors about the exhibition from what we hold:
+  who it is for, the title, "Works by" the artists, the number of works
+  and closing date, and the salesperson's note. No new "About" text field
+  (owner's choice).
+- Frames fit the work exactly: 2cm mitred mouldings, 4cm deep, no mount,
+  picture 6mm back with a faint inner shadow; oak with real grain, satin
+  black, white and burnished gilt. Both room styles.
+- Selecting the floor stops at least 1.7m short of the wall ahead
+  (navigation.js calmStop).
+- In the living room the top button reads "Back to the gallery": a visiting
+  work goes back to its own wall with the visitor; otherwise the visitor
+  walks out and stops inside the gallery looking down the room. Free
+  walking there also offers "Back to the gallery".
+- First-time walking guide in the panel ("Moving round the room", five
+  lines including the Exit sign) with "Got it"; afterwards one quiet line
+  (localStorage `pv-walk-guide-seen`).
+- Checked at 1440 and 390 in both rooms. The two foyer lights could not be
+  measured reliably in the preview; worth a check on a real phone.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

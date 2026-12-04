@@ -10,6 +10,7 @@
 // instanced mesh, so the whole room's joinery costs two draw calls.
 import { InstancedMesh, BoxGeometry, MeshStandardMaterial, Matrix4, Vector3 } from 'three';
 import { ROOM } from './layout.js';
+import { DOOR_CLEAR } from './hang.js';
 
 const PROFILE = 0.045;       // width of a moulding
 const PROUD = 0.016;         // how far it stands from the wall
@@ -23,11 +24,15 @@ const CORNICE = 0.14;
 
 // The main room's walls: where each starts, the way along it, its length.
 function walls() {
-  const { main, opening } = ROOM;
+  const { main, opening, door } = ROOM;
+  const a = door.x0 - DOOR_CLEAR, b = door.x1 + DOOR_CLEAR;
   return [
     { id: 'feature', start: [main.maxX, main.minZ], dir: [-1, 0], length: main.maxX - main.minX },
     { id: 'right', start: [main.maxX, main.maxZ], dir: [0, -1], length: main.maxZ - main.minZ },
-    { id: 'entrance', start: [main.minX, main.maxZ], dir: [1, 0], length: main.maxX - main.minX },
+    // Either side of the front doorway, and only the cornice over it.
+    { id: 'entrance-left', start: [main.minX, main.maxZ], dir: [1, 0], length: a - main.minX },
+    { id: 'entrance', start: [b, main.maxZ], dir: [1, 0], length: main.maxX - b },
+    { id: 'over-door', start: [a, main.maxZ], dir: [1, 0], length: b - a, corniceOnly: true },
     { id: 'left', start: [main.minX, main.minZ], dir: [0, 1], length: opening.minZ - main.minZ },
     { id: 'left-front', start: [main.minX, opening.maxZ], dir: [0, 1], length: main.maxZ - opening.maxZ },
   ];
@@ -81,7 +86,7 @@ export function buildPanelling({ placements, featureColour, wallColour, plasterM
       .filter((w) => w.t > 0 && w.t < wall.length);
     const list = wall.id === 'feature' ? pieces.feature : pieces.plain;
     const add = (t, y, len, h, depth) => list.push({ wall, t, y, len, h, depth });
-    for (const [a, b] of panelSpans(wall.length, works)) {
+    for (const [a, b] of wall.corniceOnly ? [] : panelSpans(wall.length, works)) {
       const w = b - a, y0 = BOTTOM, y1 = H - TOP_GAP;
       add((a + b) / 2, y1 - PROFILE / 2, w, PROFILE, PROUD);                       // top
       add((a + b) / 2, y0 + PROFILE / 2, w, PROFILE, PROUD);                       // bottom
@@ -89,8 +94,10 @@ export function buildPanelling({ placements, featureColour, wallColour, plasterM
       add(b - PROFILE / 2, (y0 + y1) / 2, PROFILE, y1 - y0 - 2 * PROFILE, PROUD);   // right
     }
     // Skirting with a slim top bead, and a stepped cornice.
-    add(wall.length / 2, SKIRTING / 2, wall.length, SKIRTING, 0.02);
-    add(wall.length / 2, SKIRTING + 0.008, wall.length, 0.016, 0.028);
+    if (!wall.corniceOnly) {
+      add(wall.length / 2, SKIRTING / 2, wall.length, SKIRTING, 0.02);
+      add(wall.length / 2, SKIRTING + 0.008, wall.length, 0.016, 0.028);
+    }
     add(wall.length / 2, H - CORNICE / 2, wall.length, CORNICE, 0.05);
     add(wall.length / 2, H - CORNICE - 0.012, wall.length, 0.024, 0.026);
   }

@@ -90,6 +90,16 @@ function wall(group, material, { x, z, width, y0 = 0, y1 = ROOM.height, facing }
   return m;
 }
 
+// The entrance wall either side of the front doorway, and over it.
+export function entranceRuns() {
+  const { main, door } = ROOM;
+  return [
+    { x: (main.minX + door.x0) / 2, z: main.maxZ, width: door.x0 - main.minX },
+    { x: (door.x1 + main.maxX) / 2, z: main.maxZ, width: main.maxX - door.x1 },
+    { x: (door.x0 + door.x1) / 2, z: main.maxZ, width: door.x1 - door.x0, y0: door.height },
+  ];
+}
+
 // `chosenWallColour` is the company's own choice, if it made one: in the
 // modern room only the far wall takes it, and stays white without one.
 export function buildRoom({ colours, featureWallColour, chosenWallColour = null, textures }) {
@@ -142,7 +152,9 @@ export function buildRoom({ colours, featureWallColour, chosenWallColour = null,
   const mw = main.maxX - main.minX;
   const mainLen = main.maxZ - main.minZ;
   wall(group, feature, { x: 0, z: main.minZ, width: mw, facing: '+z' });            // feature wall
-  wall(group, plaster, { x: 0, z: main.maxZ, width: mw, facing: '-z' });            // entrance wall
+  // Entrance wall, in three parts round the front doorway (entrance.js
+  // dresses the doorway and builds the foyer beyond it).
+  for (const r of entranceRuns()) wall(group, plaster, { ...r, facing: '-z' });
   wall(group, plaster, { x: main.maxX, z: (main.minZ + main.maxZ) / 2, width: mainLen, facing: '-x' }); // right
   // Left wall, in three parts around the opening.
   wall(group, plaster, { x: main.minX, z: (main.minZ + opening.minZ) / 2, width: opening.minZ - main.minZ, facing: '+x' });
@@ -234,7 +246,7 @@ function skirting() {
   // [x, z, length, rotationY], each run along the foot of a wall, facing into the room.
   const runs = [
     [0, main.minZ, main.maxX - main.minX, 0],
-    [0, main.maxZ, main.maxX - main.minX, Math.PI],
+    ...entranceRuns().filter((r) => !r.y0).map((r) => [r.x, main.maxZ, r.width, Math.PI]),
     [main.maxX, (main.minZ + main.maxZ) / 2, main.maxZ - main.minZ, -Math.PI / 2],
     [main.minX, (main.minZ + opening.minZ) / 2, opening.minZ - main.minZ, Math.PI / 2],
     [main.minX, (opening.maxZ + main.maxZ) / 2, main.maxZ - opening.maxZ, Math.PI / 2],
@@ -435,7 +447,7 @@ function buildModernRoom({ colours, textures, farWallColour = null }) {
   const mainLen = main.maxZ - main.minZ;
   const runs = [
     { x: 0, z: main.minZ, width: mw, facing: '+z' },
-    { x: 0, z: main.maxZ, width: mw, facing: '-z' },
+    ...entranceRuns().filter((r) => !r.y0).map((r) => ({ ...r, facing: '-z' })),
     { x: main.maxX, z: (main.minZ + main.maxZ) / 2, width: mainLen, facing: '-x' },
     { x: main.minX, z: (main.minZ + opening.minZ) / 2, width: opening.minZ - main.minZ, facing: '+x' },
     { x: main.minX, z: (opening.maxZ + main.maxZ) / 2, width: main.maxZ - opening.maxZ, facing: '+x' },
@@ -443,6 +455,12 @@ function buildModernRoom({ colours, textures, farWallColour = null }) {
   for (const [i, r] of runs.entries()) {
     wall(group, i === 0 ? far : white, { ...r, y1: top });
     wall(group, dark, { ...r, y0: top });
+  }
+  // Over the front doorway: white to the wall line, dark above.
+  {
+    const over = entranceRuns().find((r) => r.y0);
+    wall(group, white, { ...over, y1: top, facing: '-z' });
+    wall(group, dark, { ...over, y0: top, facing: '-z' });
   }
   // Over the opening: white up to the wall line if the opening is lower.
   const ow = opening.maxZ - opening.minZ, oz = (opening.minZ + opening.maxZ) / 2;

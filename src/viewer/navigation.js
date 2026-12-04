@@ -8,12 +8,15 @@ const CLEAR = 0.4;           // and this far from furniture
 
 // Read from ROOM each time: the main room's length is set per viewing.
 function zones() {
-  const { main, side, opening } = ROOM;
+  const { main, side, opening, door, foyer, wallThickness: t } = ROOM;
   return [
     { id: 'main', minX: main.minX + INSET, maxX: main.maxX - INSET, minZ: main.minZ + INSET, maxZ: main.maxZ - INSET },
     { id: 'side', minX: side.minX + INSET, maxX: side.maxX - INSET, minZ: side.minZ + INSET, maxZ: side.maxZ - INSET },
     // Through the opening.
     { id: 'door', minX: side.maxX - INSET, maxX: main.minX + INSET, minZ: opening.minZ + INSET, maxZ: opening.maxZ - INSET },
+    // The foyer, and the doorway from it into the gallery.
+    { id: 'foyer', minX: foyer.minX + INSET, maxX: foyer.maxX - INSET, minZ: t + INSET, maxZ: foyer.maxZ - INSET },
+    { id: 'entry', minX: door.x0 + 0.3, maxX: door.x1 - 0.3, minZ: main.maxZ - INSET - 0.01, maxZ: t + INSET + 0.01 },
   ];
 }
 
@@ -34,7 +37,43 @@ export function obstacles() {
 
 const inBox = (b, x, z) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
 
-export const roomOf = (x) => (x < ROOM.main.minX - 0.1 ? 'side' : 'main');
+export const roomOf = (x, z = ROOM.main.maxZ - 1) => (
+  z > ROOM.main.maxZ + 0.05 ? 'foyer' : x < ROOM.main.minX - 0.1 ? 'side' : 'main');
+
+// The rooms' own floors, wall to wall, with no keeping clear.
+function bareRooms() {
+  const { main, side, opening, door, foyer, wallThickness: t } = ROOM;
+  return [
+    main, side, { minX: foyer.minX, maxX: foyer.maxX, minZ: t, maxZ: foyer.maxZ },
+    { minX: side.maxX, maxX: main.minX, minZ: opening.minZ, maxZ: opening.maxZ },
+    { minX: door.x0, maxX: door.x1, minZ: main.maxZ - 0.01, maxZ: t + 0.01 },
+  ];
+}
+
+// How far the floor runs from (x, z) in direction (dx, dz) before a wall.
+export function wallAhead(x, z, dx, dz, limit = 6) {
+  const rooms = bareRooms();
+  for (let d = 0; d < limit; d += 0.05) {
+    const px = x + dx * d, pz = z + dz * d;
+    if (!rooms.some((r) => inBox(r, px, pz))) return d;
+  }
+  return limit;
+}
+
+// Where to stop when the visitor selects the floor at (x, z), coming from
+// (fx, fz) and looking along yaw: never so close to the wall ahead that it
+// fills the view (owner's request, 4 December 2026). Comes back along the
+// walk until at least `keep` metres of floor lie ahead.
+export function calmStop(fx, fz, x, z, yaw, keep = 1.7) {
+  const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  const len = Math.hypot(x - fx, z - fz);
+  if (len < 0.01) return [x, z];
+  for (let back = 0; back <= len; back += 0.1) {
+    const px = x + ((fx - x) / len) * back, pz = z + ((fz - z) / len) * back;
+    if (wallAhead(px, pz, dx, dz) >= keep && isWalkable(px, pz)) return [px, pz];
+  }
+  return [fx, fz];
+}
 
 export function isWalkable(x, z) {
   return zones().some((r) => inBox(r, x, z)) && !obstacles().some((o) => inBox(o, x, z));
@@ -43,7 +82,7 @@ export function isWalkable(x, z) {
 // Nearest place the visitor can actually stand.
 export function nearestWalkable(x, z) {
   if (isWalkable(x, z)) return [x, z];
-  const rooms = zones().slice(0, 2);
+  const rooms = zones().filter((r) => ['main', 'side', 'foyer'].includes(r.id));
   const clampTo = (r, px, pz) => [Math.min(r.maxX, Math.max(r.minX, px)), Math.min(r.maxZ, Math.max(r.minZ, pz))];
   let best = null;
   for (const r of rooms) {
@@ -93,14 +132,23 @@ function legClear(p, q) {
 // Way-points from a to b (each [x, z]), going round furniture and through
 // the opening when changing rooms.
 export function planPath(a, b) {
-  const { main, side, opening } = ROOM;
+  const { main, side, opening, door, wallThickness: t } = ROOM;
   const doorZ = (opening.minZ + opening.maxZ) / 2;
   const doorMain = [main.minX + 0.9, doorZ];
   const doorSide = [side.maxX - 0.6, doorZ];
+  // Either side of the front doorway, on the line down its middle.
+  const midX = (door.x0 + door.x1) / 2;
+  const inFoyer = [midX, t + 1.0];
+  const inGallery = [midX, main.maxZ - 1.0];
   const points = [a];
-  const ra = roomOf(a[0]);
-  const rb = roomOf(b[0]);
-  if (ra !== rb) points.push(...(ra === 'main' ? [doorMain, doorSide] : [doorSide, doorMain]));
+  const ra = roomOf(a[0], a[1]);
+  const rb = roomOf(b[0], b[1]);
+  if (ra !== rb) {
+    if (ra === 'foyer') points.push(inFoyer, inGallery);
+    if (ra === 'side') points.push(doorSide, doorMain);
+    if (rb === 'side') points.push(doorMain, doorSide);
+    if (rb === 'foyer') points.push(inGallery, inFoyer);
+  }
   points.push(b);
 
   // Where a leg would cross furniture, try passing one corner, then two, and

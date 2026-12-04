@@ -16,7 +16,13 @@ export const ROOM = {
   opening: { minZ: -4.2, maxZ: -1.2, height: 3 },
   wallThickness: 0.2,
   bench: { x: 0, z: -6.7, length: 2.0, depth: 0.6, seatTop: 0.46 },
-  entrance: { x: 0, z: -0.8, eye: 1.68 },
+  // The doorway in the middle of the entrance wall, and the foyer outside
+  // it, where the visitor arrives facing the exhibition title (owner's
+  // request, 4 December 2026). The foyer's floor runs from the outer face
+  // of the entrance wall (z = wallThickness) to foyer.maxZ.
+  door: { x0: -0.95, x1: 0.95, height: 2.6 },
+  foyer: { minX: -3, maxX: 3, maxZ: 7, height: 4.1 },
+  entrance: { x: 0, z: 6.2 },
 };
 
 // The room's style: 'classic' (panelled, oak, downlights) or 'modern'

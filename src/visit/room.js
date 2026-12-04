@@ -1,7 +1,7 @@
 // Looks after the single 3D viewer (building it quietly behind the welcome
 // screen, revealing it on entry) and the words-only controls over it.
 import { esc } from './html.js';
-import { getShortlist, formatSize } from '../data/index.js';
+import { getShortlist, formatSize, formatDate } from '../data/index.js';
 import { detailsList, keepHeart, zoomButtons, enquireBlock, featuresOf } from './work-bits.js';
 import { setupPageActions, shortlistCountText } from './actions.js';
 import { record, createStandTimer } from '../data/activity.js';
@@ -71,9 +71,25 @@ export function hideRoom() {
   cleanup = [];
 }
 
+const GUIDE_KEY = 'pv-walk-guide-seen';
+let guideSeen = false;
+try { guideSeen = localStorage.getItem(GUIDE_KEY) === '1'; } catch { /* storage unavailable */ }
+
 const roomsText = (n, rooms) => `${n} ${n === 1 ? 'work' : 'works'} in the gallery${rooms === 2 ? ' and living room' : ''}`;
 
-export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
+// "Works by ...": the artists in the viewing, in tour order, each once.
+function artistsLine(works) {
+  const names = [...new Set(works.map((w) => w.artist?.trim()).filter(Boolean))];
+  if (!names.length) return '';
+  if (names.length === 1) return `Works by ${names[0]}`;
+  const shown = names.slice(0, 4);
+  const more = names.length - shown.length;
+  return more > 0
+    ? `Works by ${shown.join(', ')} and ${more} more`
+    : `Works by ${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+}
+
+export function renderRoomUi({ gallery, viewing, staff, works = [], viewing: { token } }, base) {
   document.title = `${gallery.name}, the gallery`;
   uiBase = base;
   const count = featuresOf(gallery).keep ? getShortlist(token).length : 0;
@@ -93,13 +109,27 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
       <div data-show-in="entrance">
         ${viewing.kind === 'show' ? '' : `<p class="eyebrow">For ${esc(viewing.collector_name)}</p>`}
         ${viewing.exhibition_title ? `<p class="tour-panel__title">${esc(viewing.exhibition_title)}</p>` : ''}
+        ${artistsLine(works) ? `<p class="tour-panel__about">${esc(artistsLine(works))}</p>` : ''}
         <p class="tour-panel__quiet" data-rooms></p>
+        ${viewing.note ? `<p class="tour-panel__note">${esc(viewing.note)}</p>${staff?.name ? `<p class="tour-panel__sign">${esc(staff.name)}, ${esc(gallery.name)}</p>` : ''}` : ''}
       </div>
-      <p class="tour-panel__hint" data-show-in="free">Drag to look around. Select the floor to walk, or a work to stand in front of it.</p>
+      <div class="walk-guide" data-show-in="free" data-guide>
+        <p class="eyebrow">Moving round the room</p>
+        <ul class="walk-guide__list">
+          <li>Drag to look around.</li>
+          <li>Select the floor to walk there.</li>
+          <li>Select a work to stand in front of it.</li>
+          <li>Select Exit over the doorway to go back to the entrance.</li>
+          <li data-guide-tour>Continue the tour takes you from work to work.</li>
+        </ul>
+      </div>
+      <p class="tour-panel__hint" data-show-in="free" data-guide-short>Drag to look around. Select the floor to walk, or a work to stand in front of it.</p>
       <div class="tour-panel__actions">
         <button class="button" type="button" data-act="begin" data-show-in="entrance">Begin the tour</button>
         <button class="text-link" type="button" data-act="free" data-show-in="entrance">Look around freely</button>
         <button class="button" type="button" data-act="continue" data-show-in="free">Continue the tour</button>
+        <button class="text-link" type="button" data-act="leave-living" data-show-in="free" hidden>Back to the gallery</button>
+        <button class="text-link" type="button" data-act="guide-done" data-show-in="free">Got it</button>
       </div>
     </section>
 
@@ -199,11 +229,15 @@ export function attachTourUi(root, data) {
     if (act === 'begin') viewer.beginTour();
     if (act === 'next') { if (viewer.inLivingRoom()) stepHome(1); else viewer.next(); }
     if (act === 'previous') { if (viewer.inLivingRoom()) stepHome(-1); else viewer.previous(); }
-    if (act === 'gallery') {
-      const { index, visiting } = viewer.state;
-      // A visitor goes back to its own place; the sofa's own work carries on
-      // with the tour from the living room.
-      if (visiting === index) viewer.returnToGallery(); else viewer.next();
+    // Out of the living room: a visiting work goes back to its own place
+    // with the visitor; otherwise the visitor walks back into the gallery.
+    if (act === 'gallery' || act === 'leave-living') viewer.leaveLivingRoom();
+    if (act === 'guide-done') {
+      try { localStorage.setItem(GUIDE_KEY, '1'); } catch { /* shown again next time */ }
+      guideSeen = true;
+      showGuide(viewer.state.mode === 'walking' ? viewer.state.heading : viewer.state.mode);
+      ui.querySelector('[data-act="continue"]').focus({ preventScroll: true });
+      document.dispatchEvent(new Event('panel-resized'));
     }
     const home = e.target.closest('[data-home]');
     if (home) viewer.swapAtHome(Number(home.dataset.home));
@@ -315,6 +349,14 @@ export function attachTourUi(root, data) {
   let shownIndex = -1;
   let lastView = null;
   let lastZoom = 0;
+  // The walking guide shows in full until the visitor says "Got it", then
+  // only as one quiet line (owner's request, 4 December 2026).
+  const showGuide = (view) => {
+    const free = view === 'free';
+    ui.querySelector('[data-guide]').hidden = !free || guideSeen;
+    ui.querySelector('[data-guide-short]').hidden = !free || !guideSeen;
+    ui.querySelector('[data-act="guide-done"]').hidden = !free || guideSeen;
+  };
   const unsubscribe = viewer.on((s) => {
     // "Looked closer" is noted once each time the viewer leans in from the
     // usual place, whether by the button, the scroll wheel or a pinch.
@@ -333,9 +375,14 @@ export function attachTourUi(root, data) {
     ui.querySelectorAll('[data-show-in]').forEach((el) => {
       el.hidden = !el.dataset.showIn.split(' ').includes(view);
     });
+    showGuide(view);
+    ui.querySelector('[data-act="leave-living"]').hidden = view !== 'free' || s.place !== 'side';
+    ui.querySelector('[data-act="step-back"]').textContent = s.mode === 'work' && viewer.inLivingRoom() ? 'Back to the gallery' : 'Step back to the room';
     const rooms = ui.querySelector('[data-rooms]');
-    if (rooms) rooms.textContent = roomsText(s.total, s.roomsUsed);
-    ui.querySelector('[data-act="continue"]').textContent = s.index < 0 ? 'Begin the tour' : 'Continue the tour';
+    if (rooms) rooms.textContent = `${roomsText(s.total, s.roomsUsed)}, ${data.viewing.kind === 'show' ? 'on view' : 'open'} until ${formatDate(data.viewing.ends_at)}`;
+    const tourLabel = s.index < 0 ? 'Begin the tour' : 'Continue the tour';
+    ui.querySelector('[data-act="continue"]').textContent = tourLabel;
+    ui.querySelector('[data-guide-tour]').textContent = `${tourLabel} takes you from work to work.`;
 
     if (s.index >= 0) {
       const w = works[s.index];
