@@ -35,13 +35,9 @@ export function prepareRoom(data) {
         viewer = await createViewer({
           container: stageElement(), gallery: data.gallery, works: data.works, title: data.viewing.exhibition_title,
           roomStyle: data.viewing.room_style,
-          // The welcome lettered on the lobby wall: the viewer's name (not
-          // for a public show), and the salesperson's note signed.
-          welcome: {
-            name: data.viewing.kind === 'show' ? '' : data.viewing.collector_name,
-            note: data.viewing.note || '',
-            sign: data.viewing.note && data.staff?.name ? `${data.staff.name}, ${data.gallery.name}` : '',
-          },
+          // The welcome lettered on the lobby wall: the viewer's name, or
+          // none for a public show.
+          welcome: { name: data.viewing.kind === 'show' ? '' : data.viewing.collector_name },
           onProgress: (p) => { progress = p; progressListeners.forEach((fn) => fn(p)); },
         });
         if (import.meta.env.DEV) window.__viewer = viewer;
@@ -85,19 +81,7 @@ try { guideSeen = localStorage.getItem(GUIDE_KEY) === '1'; } catch { /* storage 
 
 const roomsText = (n, rooms) => `${n} ${n === 1 ? 'work' : 'works'} in the gallery${rooms === 2 ? ' and living room' : ''}`;
 
-// "Works by ...": the artists in the viewing, in tour order, each once.
-function artistsLine(works) {
-  const names = [...new Set(works.map((w) => w.artist?.trim()).filter(Boolean))];
-  if (!names.length) return '';
-  if (names.length === 1) return `Works by ${names[0]}`;
-  const shown = names.slice(0, 4);
-  const more = names.length - shown.length;
-  return more > 0
-    ? `Works by ${shown.join(', ')} and ${more} more`
-    : `Works by ${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
-}
-
-export function renderRoomUi({ gallery, viewing, staff, works = [], viewing: { token } }, base) {
+export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
   document.title = `${gallery.name}, the gallery`;
   uiBase = base;
   const count = featuresOf(gallery).keep ? getShortlist(token).length : 0;
@@ -117,9 +101,6 @@ export function renderRoomUi({ gallery, viewing, staff, works = [], viewing: { t
          screen readers only. No card covers the lobby (owner's request). -->
     <div class="visually-hidden" data-show-in="entrance" aria-live="polite">
       <p>Welcome to ${esc(gallery.name)}${viewing.kind === 'show' ? '' : `, ${esc(viewing.collector_name)}`}.</p>
-      ${viewing.exhibition_title ? `<p>${esc(viewing.exhibition_title)}.</p>` : ''}
-      ${artistsLine(works) ? `<p>${esc(artistsLine(works))}.</p>` : ''}
-      ${viewing.note ? `<p>${esc(viewing.note)}${staff?.name ? ` ${esc(staff.name)}, ${esc(gallery.name)}` : ''}</p>` : ''}
       <p>You will be taken into the gallery in a moment.</p>
     </div>
 
@@ -242,11 +223,11 @@ export function attachTourUi(root, data) {
   cleanup.push(() => standTimer.dispose());
   cleanup.push(attachTips(root));
 
-  // In the lobby the welcome shows for a few moments, then the visitor is
+  // In the lobby the welcome shows for two seconds, then the visitor is
   // walked slowly in through the curtains on their own (owner's request,
   // 4 December 2026). Inside, a card offers the tour or walking freely.
   if (viewer.state.mode === 'left') viewer.returnToLobby();
-  const autoIn = setTimeout(() => { if (viewer.state.mode === 'entrance') viewer.lookFreely(); }, 9000);
+  const autoIn = setTimeout(() => { if (viewer.state.mode === 'entrance') viewer.lookFreely(); }, 2000);
   cleanup.push(() => clearTimeout(autoIn));
 
   const onClick = (e) => {
