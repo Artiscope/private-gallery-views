@@ -929,6 +929,15 @@ other galleries later.
   details"; it then reads "Less" (room.js workBody and onClick, visit.css).
 - Checked at 1440 and 390, with "More" open and closed.
 
+### Calmer My viewings list (approved and merged 4 December 2026)
+- Each viewing shows one dark button for the likeliest next step: "See
+  their visit" when a viewer needs you, "Copy link" when open, "See
+  activity" when closed (public shows: "See activity" is not offered, so
+  "Copy link"). A lighter "More" opens the rest on a row below and then
+  reads "Less" (owner: too many buttons). The name still opens activity
+  (viewings.js acts, staff.css).
+- Checked at 1440 and 390, with "More" open and closed.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

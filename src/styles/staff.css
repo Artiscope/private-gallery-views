@@ -518,3 +518,13 @@ body:has(.night) { background: var(--night-black); }
   .staff-head__acts { width: 100%; }
   .staff-head__acts .button { flex: 1 1 100%; }
 }
+
+/* One move on each viewing, the rest under "More" (owner's request,
+   4 December 2026). "More" is the quieter tone; the extras sit on their
+   own row below, left-aligned with the name. */
+.viewing__more { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.viewing__more .text-link { font-size: var(--t14); }
+.night .viewing .viewing__more-btn { background: var(--night-deep); color: var(--night-black); }
+.night .viewing .viewing__more-btn:hover { background: var(--night-sand); }
+.night .viewing--closed .viewing__more-btn { background: var(--night-cream); }
+.night .viewing--closed .viewing__more-btn:hover { background: var(--night-light); }
