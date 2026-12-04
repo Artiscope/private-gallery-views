@@ -493,3 +493,28 @@ body:has(.night) { background: var(--night-black); }
 .more-details > summary { list-style: none; display: inline-flex; cursor: pointer; }
 .more-details > summary::-webkit-details-marker { display: none; }
 .more-details[open] > summary { margin-bottom: 8px; }
+
+/* Add several works: three steps, then a card for each picture. */
+.staff-head__acts { display: flex; flex-wrap: wrap; gap: 12px; }
+.batch { display: flex; flex-direction: column; gap: 16px; max-width: 56rem; }
+.batch__drop { outline: 2px dashed transparent; outline-offset: -8px; transition: outline-color 200ms ease; }
+.batch__drop--over { outline-color: var(--night-black); }
+.batch__list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 12px; }
+.batch-card { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px 24px; align-items: start; padding: 16px; border-radius: var(--r-control); background: var(--night-light); }
+.batch-card__pic { width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-control); background: var(--night-deep); color: var(--night-brown); font-size: var(--t12); overflow: hidden; }
+.batch-card__pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.batch-card__fields .field:first-child { margin-top: 0; }
+.batch-card__fields .field { margin-top: 12px; }
+.staff .batch-card .field__input { background: #fff; }
+.batch-card__out { align-self: start; }
+.batch-card--problem { outline: 2px solid var(--night-error-cream); }
+.batch-card--saved { opacity: 0.7; }
+@media (max-width: 599px) {
+  .batch-card { grid-template-columns: minmax(0, 1fr); }
+  .batch-card__pic { width: 72px; height: 72px; }
+  .batch-card__out { grid-column: 1 / -1; justify-self: start; }
+  .batch-card .size-row { flex-wrap: nowrap; }
+  .batch-card .size-row__box { flex: 1 1 0; max-width: none; }
+  .staff-head__acts { width: 100%; }
+  .staff-head__acts .button { flex: 1 1 100%; }
+}

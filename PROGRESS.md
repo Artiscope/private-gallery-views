@@ -897,7 +897,18 @@ other galleries later.
 - Code: src/staff/works.js (parseSize tested by hand), staff.css.
 - Checked by adding a real test work with "Save and add another" (then
   removed with its pictures), at 1440 and 390.
-- Next suggested: add many pictures at once (a batch of cards, Save all).
+
+### Add several works at once (approved and merged 4 December 2026)
+- "Add several works" beside "Add a work" in the library
+  (/staff/works/batch, src/staff/works-batch.js). Choose or drag up to 30
+  pictures; give the artist, medium, year, unit and frame once; each
+  picture gets a card with a title (from the file name) and a size (the
+  height follows the picture). "Save all N works" checks every card first
+  and marks any with a problem; while saving it counts "Saving 2 of 3";
+  a failed one stays marked to retry.
+- Checked by saving three throwaway works in inches (stored correctly in
+  centimetres with their pictures), then removing them and their pictures;
+  1440 and 390.
 
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service

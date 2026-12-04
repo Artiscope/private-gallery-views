@@ -26,7 +26,7 @@ export async function renderLibrary(app, me, { archived = false, notice = '' } =
         <p class="staff-lead">${works.length} ${works.length === 1 ? 'work' : 'works'}${archived ? ' archived' : ''}.</p>
         ${notice ? `<p class="staff-notice" role="status">${esc(notice)}</p>` : ''}
       </div>
-      ${archived ? '' : '<a class="button" href="/staff/works/new" data-link>Add a work</a>'}
+      ${archived ? '' : '<div class="staff-head__acts"><a class="button" href="/staff/works/new" data-link>Add a work</a><a class="button button--quiet" href="/staff/works/batch" data-link>Add several works</a></div>'}
     </section>
     <div class="staff-tools">
       <label class="field field--inline"><span class="field__label">Find a work</span>
