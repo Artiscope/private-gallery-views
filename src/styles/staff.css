@@ -285,3 +285,9 @@
   .signin-route { grid-template-columns: 1fr; }
   .signin-route .button { grid-row: auto; grid-column: 1; width: 100%; justify-content: center; margin-top: 8px; }
 }
+
+/* Your account: the name and password cards side by side, then stacked. */
+.account { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.5rem; align-items: start; max-width: 60rem; }
+.account .staff-actions { margin-top: 1.5rem; }
+.owner .account .look-card { background: var(--card); }
+.account > :only-child { max-width: 36rem; }

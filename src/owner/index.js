@@ -5,9 +5,11 @@ import '../styles/staff.css';
 import '../styles/owner.css';
 import { getSession, signOut, listCompanies, getCompany, listAdmins, saveCompany, addAdmin, staffLogin, removalSummary, removeCompany, pictureUrl, uploadLogo, removePictures } from '../data/owner-source.js';
 import { checkLogo, wireLook } from '../look.js';
+import { accountBody } from '../account.js';
+import { wirePassword } from '../account-password.js';
 import {
   renderNotOwner, renderOwnerProblem, renderCompanies, renderCompany, renderAdmins, renderRemove, staffNote,
-  readCompany, readAdmin, chip, NEW_COMPANY,
+  readCompany, readAdmin, chip, NEW_COMPANY, frame,
 } from './screens.js';
 
 let wired = false;
@@ -23,13 +25,16 @@ export async function renderOwner(app, navigate) {
   current = null;
   try {
     const session = await getSession();
-    if (!session) { navigate('/sign-in/admin'); return; }
+    if (!session) { location.replace('/'); return; }
     const list = await listCompanies();
     if (list.notOwner) { document.title = 'Admin area'; app.innerHTML = renderNotOwner(); focus(app); return; }
 
     const path = location.pathname.replace(/\/+$/, '');
     const company = path.match(/^\/admin\/company\/([0-9a-f-]{36})$/);
-    if (path === '/admin/new') {
+    if (path === '/admin/account') {
+      document.title = 'Your account';
+      drawAccount(app, session.user.email, notice);
+    } else if (path === '/admin/new') {
       document.title = 'Add a company';
       current = { company: { ...NEW_COMPANY }, admins: [] };
       drawCompany(app, { notice });
@@ -54,6 +59,18 @@ export async function renderOwner(app, navigate) {
 }
 
 function focus(app) { app.querySelector('h1')?.focus({ preventScroll: true }); }
+
+// "Your account" in the admin area: the admin's own password.
+function drawAccount(app, email, notice = '', errors = {}) {
+  app.innerHTML = frame(accountBody({ email }, { notice, errors }));
+  wirePassword(app.querySelector('[data-form="account-password"]'), {
+    fail: (problems) => {
+      drawAccount(app, email, '', problems);
+      (app.querySelector('[aria-invalid="true"]') ?? app.querySelector('[role="alert"]'))?.focus();
+    },
+    done: () => navigateFn('/admin/account', { notice: 'Your new password is saved.' }),
+  });
+}
 
 // Draws the company on screen and keeps its colour and logo controls live.
 function drawCompany(app, options = {}) {
@@ -93,7 +110,7 @@ function wire(app) {
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('[data-form]');
     const kind = form?.dataset.form;
-    if (!['company', 'admin', 'remove-company', 'remove-staff'].includes(kind)) return;
+    if (!['company', 'admin', 'remove-company', 'remove-staff', 'edit-member'].includes(kind)) return;
     e.preventDefault();
     const data = new FormData(form);
     const submit = e.submitter;
@@ -157,6 +174,22 @@ function wire(app) {
       return;
     }
 
+    if (kind === 'edit-member' && current?.company.id) {
+      const id = form.dataset.admin;
+      const { values, errors } = readAdmin((name) => data.get(name));
+      if (Object.keys(errors).length) { showAdmins(app, { editing: id, errors, values }); return; }
+      let result = { ok: false };
+      try { result = await staffLogin('details', id, null, values); } catch (err) { console.warn(err); }
+      if (!result.ok) {
+        const text = staffNote(result.reason);
+        showAdmins(app, { editing: id, values, errors: result.reason === 'email_taken' ? { email: text } : { form: text } });
+        return;
+      }
+      current.admins = await listAdmins(current.company.id);
+      showAdmins(app, { note: { id, text: 'Details saved.' } });
+      return;
+    }
+
     if (kind === 'remove-staff' && current?.company.id) {
       const id = form.dataset.admin;
       let result = { ok: false };
@@ -189,7 +222,9 @@ function wire(app) {
 
   document.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-owner-act]')?.dataset.ownerAct;
-    if (act === 'sign-out') { await signOut(); navigateFn('/sign-in/admin'); }
+    // Signing out always ends on the home page, with nothing of the admin
+    // area kept in this tab.
+    if (act === 'sign-out') { await signOut(); location.replace('/'); }
     if (act === 'reload') location.reload();
     if (act === 'add-admin') showAdmins(app, { adding: true });
     if (act === 'cancel-admin') showAdmins(app, {});
@@ -211,6 +246,8 @@ function wire(app) {
     }
     if (act === 'remove-staff') showAdmins(app, { removing: e.target.closest('[data-admin]').dataset.admin });
     if (act === 'remove-staff-cancel') showAdmins(app, {});
+    if (act === 'edit-member') showAdmins(app, { editing: e.target.closest('[data-admin]').dataset.admin });
+    if (act === 'edit-member-cancel') showAdmins(app, {});
     if (act === 'password-done') showAdmins(app, {});
     if (act === 'copy-password') {
       const button = e.target.closest('button');

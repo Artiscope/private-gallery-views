@@ -51,12 +51,13 @@ export function renderOwnerProblem() {
       <div class="staff-actions"><button class="button" type="button" data-owner-act="reload">Try again</button></div>`);
 }
 
-const frame = (body) => `
+export const frame = (body) => `
   <div class="staff owner">
     <header class="owner-top">
       <p class="owner-brand"><span class="owner-brand__name">Private views</span> <span class="owner-brand__area">Admin area</span></p>
       <nav class="owner-nav" aria-label="Admin">
         <a class="owner-pill" href="/admin" data-link>Companies</a>
+        <a class="owner-pill" href="/admin/account" data-link>Your account</a>
         <button class="owner-pill owner-pill--plain" type="button" data-owner-act="sign-out">Sign out</button>
       </nav>
     </header>
@@ -111,15 +112,25 @@ const STAFF_NOTES = {
   belongs_to_admin: 'That email address belongs to an admin of this software, so its login cannot be changed here.',
   in_use: 'That email address already has a login belonging to someone else.',
   bad_colleague: 'Please choose a colleague in the same company.',
+  email_taken: 'That email address already belongs to someone else. Nothing was changed.',
+  check_details: 'Please check the name and email address.',
   problem: 'This could not be done just now. Please try again in a moment.',
 };
 export const staffNote = (reason) => STAFF_NOTES[reason] ?? STAFF_NOTES.problem;
 
 // The staff list in the admin area. Options: `adding` (the add form is
 // open), `password` ({ id, value }: a temporary password to show once),
-// `removing` (id of the person being taken off), `note` ({ id, text }).
-export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, password = null, removing = null, note = null } = {}) {
+// `removing` (id of the person being taken off), `editing` (id of the person
+// whose details are open), `note` ({ id, text }).
+export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, password = null, removing = null, editing = null, note = null } = {}) {
   if (!company.id) return '<p class="owner-quiet">Save the company first, then add its members here.</p>';
+  const editField = (name, label, type, a, first, hint = '') => `
+    <label class="owner-field">
+      <span class="owner-field__label">${label}</span>
+      ${hint ? `<span class="owner-field__hint">${hint}</span>` : ''}
+      <input class="owner-input owner-input--card" type="${type}" name="${name}" value="${esc(values[name] ?? a[name] ?? '')}" autocomplete="off" ${errors[name] ? 'aria-invalid="true"' : ''} ${first ? 'data-first' : ''}>
+      ${errors[name] ? `<span class="owner-error">${esc(errors[name])}</span>` : ''}
+    </label>`;
   const person = (a) => {
     const others = admins.filter((x) => x.id !== a.id);
     const body = password?.id === a.id ? `
@@ -131,7 +142,17 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
           <button class="owner-pill owner-pill--strong" type="button" data-owner-act="copy-password">Copy</button>
           <button class="owner-pill owner-pill--plain" type="button" data-owner-act="password-done">I have passed it on</button>
         </div>
-      </div>` : removing === a.id ? `
+      </div>` : editing === a.id ? `
+      <form class="owner-add owner-add--inline" data-form="edit-member" data-admin="${esc(a.id)}" novalidate>
+        ${editField('name', 'Name', 'text', a, true)}
+        ${editField('email', 'Sign-in email', 'email', a, false, a.user_id ? 'They sign in with this from now on. Their password stays the same.' : '')}
+        ${editField('phone', 'Phone number', 'tel', a, false, 'The number viewers are given.')}
+        ${errors.form ? `<p class="owner-error" role="alert">${esc(errors.form)}</p>` : ''}
+        <div class="owner-add__acts owner-add__acts--tight">
+          <button class="owner-pill owner-pill--strong" type="submit">Save details</button>
+          <button class="owner-pill owner-pill--plain" type="button" data-owner-act="edit-member-cancel">Cancel</button>
+        </div>
+      </form>` : removing === a.id ? `
       <form class="owner-handover" data-form="remove-staff" data-admin="${esc(a.id)}" novalidate>
         ${others.length ? `
         <label class="owner-field">
@@ -147,6 +168,7 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
         </div>
       </form>` : `
       <div class="owner-add__acts owner-add__acts--tight">
+        <button class="owner-pill owner-pill--light" type="button" data-owner-act="edit-member" data-admin="${esc(a.id)}">Change details<span class="visually-hidden"> for ${esc(a.name)}</span></button>
         <button class="owner-pill owner-pill--light" type="button" data-owner-act="${a.user_id ? 'reset-login' : 'create-login'}" data-admin="${esc(a.id)}">${a.user_id ? 'Reset their password' : 'Create their login'}<span class="visually-hidden"> for ${esc(a.name)}</span></button>
         <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff" data-admin="${esc(a.id)}">Remove this member<span class="visually-hidden">: ${esc(a.name)}</span></button>
       </div>`;
