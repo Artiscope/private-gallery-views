@@ -131,7 +131,7 @@ function wire(app) {
         window.scrollTo(0, 0);
         return;
       }
-      navigateFn(`/admin/company/${saved.id}`, { notice: id ? 'Saved.' : 'Company added. You can now add its staff.' });
+      navigateFn(`/admin/company/${saved.id}`, { notice: id ? 'Saved.' : 'Company added. You can now add its members.' });
       return;
     }
 
@@ -165,7 +165,7 @@ function wire(app) {
       current.admins = await listAdmins(current.company.id);
       const what = result.moved ? `${result.moved} private ${result.moved === 1 ? 'view was' : 'views were'} handed over.`
         : result.closed ? `${result.closed} private ${result.closed === 1 ? 'view was' : 'views were'} closed.` : '';
-      showAdmins(app, { note: { text: `${result.name} removed from staff. ${what}${result.tidy === false ? ' Their login could not be cleared away just now.' : ''}`.trim() } });
+      showAdmins(app, { note: { text: `${result.name} removed from the members. ${what}${result.tidy === false ? ' Their login could not be cleared away just now.' : ''}`.trim() } });
       return;
     }
 
@@ -175,7 +175,7 @@ function wire(app) {
       if (!Object.keys(errors).length) {
         try {
           added = await addAdmin(current.company.id, values);
-          if (added.problem) errors.email = 'That email address already belongs to a staff member.';
+          if (added.problem) errors.email = 'That email address already belongs to a member.';
           else current.admins = await listAdmins(current.company.id);
         } catch (err) {
           console.warn(err);

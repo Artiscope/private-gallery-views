@@ -5,7 +5,7 @@
 import '../styles/staff.css';
 import { getSession, signInWithPassword } from '../data/staff-source.js';
 import { listCompanies } from '../data/owner-source.js';
-import { renderSignIn } from './screen.js';
+import { renderSignIn, renderChoice } from './screen.js';
 
 let wired = false;
 let navigateFn = null;
@@ -26,6 +26,12 @@ async function home() {
 export async function renderSignInPage(app, navigate) {
   navigateFn = navigate;
   wire(app);
+  // The front address offers the two sign-ins; it never signs anyone in.
+  if (location.pathname === '/' || location.pathname === '') {
+    app.innerHTML = renderChoice();
+    app.querySelector('h1')?.focus({ preventScroll: true });
+    return;
+  }
   if (await getSession()) { navigate(await home()); return; }
   show(app);
 }

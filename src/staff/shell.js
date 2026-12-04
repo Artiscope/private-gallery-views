@@ -13,7 +13,7 @@ export function shell(me, current, body) {
   <div class="staff">
     <header class="staff-top">
       <a class="gallery-name" href="/staff/viewings" data-link>${esc(me.gallery.name)}</a>
-      <nav class="staff-nav" aria-label="Staff">
+      <nav class="staff-nav" aria-label="Member pages">
         ${nav.map(([href, label, key]) => `<a class="staff-nav__link" href="${href}" data-link ${key === current ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
         <button class="staff-nav__link" type="button" data-staff-act="sign-out">Sign out</button>
       </nav>

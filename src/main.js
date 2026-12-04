@@ -70,8 +70,9 @@ async function render() {
     window.scrollTo(0, 0);
     return;
   }
-  // The sign-in pages: /sign-in for a company's staff, /sign-in/admin for the software's admin.
-  if (location.pathname === '/sign-in' || location.pathname.startsWith('/sign-in/')) {
+  // The front address offers the two sign-ins: /sign-in for members (a
+  // company's team), /sign-in/admin for the software's admin.
+  if (location.pathname === '/' || location.pathname === '' || location.pathname === '/sign-in' || location.pathname.startsWith('/sign-in/')) {
     hideRoom();
     const { renderSignInPage } = await import('./signin/index.js');
     await renderSignInPage(app, (path) => { history.pushState(null, '', path); render(); });
@@ -89,9 +90,6 @@ async function render() {
     await renderOwner(app, (path) => { history.pushState(null, '', path); render(); });
     window.scrollTo(0, 0);
     return;
-  }
-  if (location.pathname === '/' || location.pathname === '') {
-    history.replaceState(null, '', '/view/demo'); // the demo viewing, until stage 6
   }
   // An /embed address opened on its own, outside any frame, is simply the view.
   if (!framed && location.pathname.startsWith(`${EMBED_PREFIX}/view/`)) history.replaceState(history.state, '', directPath(location.pathname) + location.search);
