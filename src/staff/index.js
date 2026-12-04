@@ -47,6 +47,7 @@ export async function renderStaff(app, navigate) {
     else if (p === '/staff/gallery') await renderGallery(app, me, navigateFn, { notice });
     else if (p === '/staff/account') renderAccount(app, me, navigateFn, { notice });
     else if (p === '/staff/new') await renderCreate(app, me, { fromId: url.searchParams.get('from') });
+    else if (/^\/staff\/viewings\/[0-9a-f-]{36}\/change$/.test(p)) await renderCreate(app, me, { editId: p.split('/')[3] });
     else if (p.startsWith('/staff/viewings/')) await renderActivity(app, me, p.split('/').pop(), navigateFn);
     else {
       if (p !== '/staff/viewings') history.replaceState(null, '', '/staff/viewings');
