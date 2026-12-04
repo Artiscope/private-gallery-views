@@ -16,6 +16,29 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
   const mine = all.filter((v) => v.staff_id === me.id);
   const since = Date.now() - NEEDS_DAYS * 86400000;
   const needOf = (v) => { const n = needs.get(v.id); return n && new Date(n.at).getTime() > since && v.kind !== 'show' ? n : null; };
+  // One move shown on each viewing, the likeliest next one; the rest wait
+  // under "More" (owner: too many buttons, 4 December 2026).
+  const acts = (v, closed, need) => {
+    const all = [
+      v.kind === 'show' ? '' : `<a class="text-link" href="/staff/viewings/${v.id}" data-link>${need ? 'See their visit' : 'See activity'}</a>`,
+      closed ? '' : `<button class="text-link" type="button" data-copy="${esc(v.kind === 'show' ? showLink(v.slug) : viewingLink(v.token))}">Copy link</button>`,
+      !closed && v.kind !== 'show' && hasOwnPage() ? `<button class="text-link" type="button" data-copy="${esc(directLink(v.token))}">Copy the direct link</button>` : '',
+      v.kind === 'show' && !closed ? `<button class="text-link" type="button" data-copy="${esc(embedCode(v.slug))}">Copy the code for Shopify</button>` : '',
+      closed ? '' : `<a class="text-link" href="/staff/viewings/${v.id}/change" data-link>Change works</a>`,
+      `<a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another viewer</a>`,
+      closed ? '' : `<button class="text-link" type="button" data-close>Close now</button>`,
+    ].filter(Boolean);
+    // Needs you or closed: see what they did. Otherwise: copy the link to send.
+    const first = (need || closed) ? 0 : (v.kind === 'show' ? 0 : 1);
+    const main = all[first];
+    const others = all.filter((_, i) => i !== first);
+    return `
+      <div class="viewing__acts">
+        ${main.replace('class="text-link"', 'class="text-link viewing__main"')}
+        ${others.length ? '<button class="text-link viewing__more-btn" type="button" data-more aria-expanded="false">More</button>' : ''}
+      </div>
+      ${others.length ? `<div class="viewing__more" hidden>${others.join('')}</div>` : ''}`;
+  };
   const row = (v) => {
     const closed = isClosed(v);
     const need = needOf(v);
@@ -32,15 +55,7 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
           closed ? `Closed${v.closed_at ? ` on ${formatDate(v.closed_at)}` : ` on ${formatDate(v.ends_at)}`}` : `Open until ${formatDate(v.ends_at)}`,
         ].join('. ')}</p>
       </div>
-      <div class="viewing__acts">
-        ${v.kind === 'show' ? '' : `<a class="text-link" href="/staff/viewings/${v.id}" data-link>${need ? 'See their visit' : 'See activity'}</a>`}
-        ${closed ? '' : `<button class="text-link" type="button" data-copy="${esc(v.kind === 'show' ? showLink(v.slug) : viewingLink(v.token))}">Copy link</button>`}
-        ${!closed && v.kind !== 'show' && hasOwnPage() ? `<button class="text-link" type="button" data-copy="${esc(directLink(v.token))}">Copy the direct link</button>` : ''}
-        ${v.kind === 'show' && !closed ? `<button class="text-link" type="button" data-copy="${esc(embedCode(v.slug))}">Copy the code for Shopify</button>` : ''}
-        ${closed ? '' : `<a class="text-link" href="/staff/viewings/${v.id}/change" data-link>Change works</a>`}
-        <a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another viewer</a>
-        ${closed ? '' : `<button class="text-link" type="button" data-close>Close now</button>`}
-      </div>
+      ${acts(v, closed, need)}
       <div class="viewing__confirm" hidden>
         <p>Close this private view? The link will stop working and show a polite closed page.</p>
         <div class="staff-actions">
@@ -72,6 +87,13 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
     const item = e.target.closest('.viewing');
     if (!item) return;
     const confirm = item.querySelector('.viewing__confirm');
+    const moreBtn = e.target.closest('[data-more]');
+    if (moreBtn) {
+      const box = item.querySelector('.viewing__more');
+      box.hidden = !box.hidden;
+      moreBtn.setAttribute('aria-expanded', String(!box.hidden));
+      moreBtn.textContent = box.hidden ? 'More' : 'Less';
+    }
     if (e.target.closest('[data-close]')) { confirm.hidden = false; confirm.querySelector('[data-close-yes]').focus(); }
     if (e.target.closest('[data-close-no]')) { confirm.hidden = true; item.querySelector('[data-close]').focus(); }
     if (e.target.closest('[data-close-yes]')) {
