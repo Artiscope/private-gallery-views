@@ -1,8 +1,7 @@
-import { esc, framedImage } from './html.js';
+import { esc } from './html.js';
 import { formatDate } from '../data/index.js';
 
 export function renderWelcome({ gallery, staff, viewing, works }, base) {
-  const lead = works.find((w) => w.isLead) ?? works[0];
   const count = `${works.length} ${works.length === 1 ? 'work' : 'works'}`;
   const isShow = viewing.kind === 'show';
   document.title = isShow ? `${viewing.exhibition_title}, ${gallery.name}` : `A private view for ${viewing.collector_name}`;
@@ -38,10 +37,10 @@ export function renderWelcome({ gallery, staff, viewing, works }, base) {
       </p>
     </footer>
 
-    ${lead ? `
     <div class="welcome__wall" aria-hidden="true">
-      <div class="welcome__lamp"></div>
-      <div class="welcome__lead">${framedImage(lead, lead.images.large, '', { frameWidth: '10px', loading: 'eager' })}</div>
-    </div>` : ''}
+      ${gallery.logo
+        ? `<span class="welcome__logo"><img src="${esc(gallery.logo)}" alt=""></span>`
+        : `<span class="welcome__name">${esc(gallery.name)}</span>`}
+    </div>
   </div>`;
 }

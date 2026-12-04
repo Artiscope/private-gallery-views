@@ -3,6 +3,7 @@ import { esc } from '../visit/html.js';
 import { shell } from './shell.js';
 import { roomControl, readRoom, ROOMS } from '../look.js';
 import { listWorks, thumbUrls, createViewing, getViewingForCopy, viewingLink, showLink, embedCode } from '../data/staff-source.js';
+import { PREVIEW_DRAFT_KEY } from '../data/api-source.js';
 
 // "Spring Exhibition 2027" becomes "spring-exhibition-2027".
 export const toSlug = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -110,7 +111,8 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
         </div>
         <p class="field__error" data-err="form" hidden></p>
         <button class="button" type="submit">Create private view</button>
-        <p class="staff-note">You get the link straight away, ready to paste into an email or WhatsApp.</p>
+        <button class="button button--quiet create__preview" type="button" data-preview-open data-private-only>Preview what they will see</button>
+        <p class="staff-note" data-private-only>Preview as often as you like. Nothing is sent until you choose to send it.</p>
       </aside>
     </form>`);
 
@@ -236,6 +238,26 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
     app.querySelectorAll('.pick').forEach((p) => { p.hidden = q && !p.dataset.search.includes(q); });
   });
 
+  // Preview: the real viewer pages in a new tab, drawn from what is on the
+  // form now. Nothing is created, saved or recorded.
+  app.querySelector('[data-preview-open]').addEventListener('click', () => {
+    if (!state.chosen.length) {
+      err('works', 'Please tick at least one work to preview.');
+      app.querySelector('[data-err="works"]').closest('.create__step')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    err('works', '');
+    const ends = form.elements.ends.value;
+    const draft = {
+      collector_name: form.elements.collector.value.trim(), note: form.elements.note.value.trim(),
+      exhibition_title: form.elements.exhibition.value.trim(), work_ids: state.chosen, lead_id: state.lead,
+      show_prices: form.elements.prices.value === 'yes', ends_at: ends ? new Date(`${ends}T23:59:00`).toISOString() : null,
+      room_style: readRoom(form.elements.room_style.value),
+    };
+    try { localStorage.setItem(PREVIEW_DRAFT_KEY, JSON.stringify(draft)); } catch { /* the preview will say there is nothing to show */ }
+    window.open('/view/preview', '_blank');
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const collector = form.elements.collector.value.trim();
@@ -277,19 +299,40 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
   });
 }
 
+// The message that opens in the member's own email or WhatsApp, wording
+// approved by the owner on 4 December 2026. The member checks it, chooses
+// who it goes to and presses send; the site sends nothing itself.
+export function sendMessage({ collector, galleryName, link, until, from }) {
+  return `Dear ${collector},
+
+I have put together a private view for you at ${galleryName}. You can walk through it here:
+${link}
+
+It is open until ${until}.
+
+${from}`;
+}
+
 function showCreated(app, me, collector, token, endsAt) {
   const link = viewingLink(token);
+  const until = endsAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const message = sendMessage({ collector, galleryName: me.gallery.name, link, until, from: me.name });
+  const mail = `mailto:?subject=${encodeURIComponent('A private view for you')}&body=${encodeURIComponent(message)}`;
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(message)}`;
   app.querySelector('.staff-main').innerHTML = `
     <section class="created">
       <p class="eyebrow">Private view created</p>
       <h1 tabindex="-1">Ready for ${esc(collector)}</h1>
-      <p class="staff-lead">Copy the link and send it by email or WhatsApp. It stays open until ${endsAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
-      <p class="created__link" data-link-text>${esc(link)}</p>
+      <p class="staff-lead">Send it now. It stays open until ${until}.</p>
       <div class="staff-actions">
-        <button class="button" type="button" data-copy="${esc(link)}">Copy link</button>
-        <a class="text-link" href="${esc(link)}" target="_blank" rel="noopener">Open it</a>
+        <a class="button" href="${esc(mail)}">Send by email</a>
+        <a class="button" href="${esc(whatsapp)}" target="_blank" rel="noopener">Send by WhatsApp</a>
+        <button class="text-link" type="button" data-copy="${esc(link)}">Copy link</button>
       </div>
+      <p class="staff-note created__about">Your email or WhatsApp opens with this message ready. Check it, choose who it goes to, and press send.</p>
+      <p class="created__message">${esc(message)}</p>
       <div class="staff-actions staff-actions--quiet">
+        <a class="text-link" href="${esc(link)}" target="_blank" rel="noopener">Preview again</a>
         <a class="text-link" href="/staff/viewings" data-link>Go to my viewings</a>
         <a class="text-link" href="/staff/new" data-link>Create another</a>
       </div>

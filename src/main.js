@@ -14,6 +14,7 @@ import { frameAllowed, directPath, EMBED_PREFIX } from './visit/embed-check.js';
 import { openOwnRoom, closeOwnRoom } from './visit/own-room.js';
 import { featuresOf } from './visit/work-bits.js';
 import { prepareRoom, showRoom, hideRoom, renderRoomUi, renderRoomPreparing, attachTourUi, attachPreparing } from './visit/room.js';
+import { logoColours } from './visit/logo-colours.js';
 
 const app = document.getElementById('app');
 const cache = new Map();
@@ -58,10 +59,27 @@ if (embedded) {
   document.body.append(b);
 }
 
+// A member's preview: a quiet bar across the top of every page of it, so
+// nobody mistakes it for the sent link. Closing it closes the tab the
+// create page opened, or else goes back to the create page.
+function showPreviewBar() {
+  if (document.querySelector('.preview-bar')) return;
+  const bar = document.createElement('div');
+  bar.className = 'preview-bar';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = '<span class="preview-bar__text">Preview. Nothing is sent yet, and nothing is recorded.</span><span class="preview-bar__short">Preview</span><button class="preview-bar__close" type="button">Close preview</button>';
+  bar.querySelector('button').addEventListener('click', () => {
+    window.close();
+    setTimeout(() => { location.href = '/staff/new'; }, 200);
+  });
+  document.body.append(bar);
+  document.documentElement.classList.add('is-preview');
+}
+
 async function render() {
   closeOwnRoom();
-  // A company's accent applies only to its own viewers' pages (set further down).
-  document.documentElement.style.removeProperty('--brass');
+  // A company's colours apply only to its own viewers' pages (set further down).
+  for (const v of ['--brass', '--panel', '--logo-tile']) document.documentElement.style.removeProperty(v);
   // Salesperson pages live under /staff and load separately.
   if (location.pathname === '/staff' || location.pathname.startsWith('/staff/')) {
     hideRoom();
@@ -101,6 +119,15 @@ async function render() {
   // The company's accent replaces the house brass on this viewer's pages.
   if (/^#[0-9a-fA-F]{6}$/.test(data?.gallery?.accent_colour || '')) document.documentElement.style.setProperty('--brass', data.gallery.accent_colour);
   if (data.status === 'unavailable') cache.delete(route.token);
+  // Colours from the company's logo, once they have been worked out (the
+  // house colours show for that moment). Their own accent, if chosen, stays.
+  logoColours(data?.gallery).then((c) => {
+    if (!c || parse(location.pathname)?.token !== route.token) return;
+    const root = document.documentElement.style;
+    if (c.panel) root.setProperty('--panel', c.panel);
+    if (c.accent) root.setProperty('--brass', c.accent);
+    root.setProperty('--logo-tile', c.tile);
+  });
   // A framed private view is shown only on its company's own website.
   if (framed && route.framedPrivate && ['open', 'closed'].includes(data.status)
       && !frameAllowed(data.gallery?.embed_origin, { ancestorOrigins: location.ancestorOrigins, referrer: document.referrer })) {
@@ -110,6 +137,7 @@ async function render() {
   }
 
   const { base } = route;
+  if (route.token === 'preview' && data.status === 'open') showPreviewBar();
   if (route.page !== 'room') hideRoom();
   if (data.status === 'open') recordOpened(route.token);
   if (data.status === 'not-found') show(renderNotFound());

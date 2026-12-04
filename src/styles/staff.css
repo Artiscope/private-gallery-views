@@ -300,3 +300,9 @@
   font: 600 var(--t14)/1.2 var(--sans); color: var(--ink); text-decoration: none; background: var(--card-low); border-radius: var(--r-pill); }
 .signin-back:hover { background: #dcd6cb; }
 .staff-signin .signin-back + .eyebrow { margin-bottom: 1.5rem; }
+
+/* Create: the preview button under "Create private view". */
+.create-layout__aside .create__preview { margin-top: 12px; }
+/* Created: the message the member's email or WhatsApp opens with. */
+.created__about { margin-top: 24px; }
+.created__message { margin-top: 12px; max-width: 38rem; padding: 16px 20px; border-radius: var(--r-control); background: var(--card); color: var(--ink); font-size: var(--t14); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }

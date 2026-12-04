@@ -26,7 +26,10 @@
 .welcome__privacy a { color: var(--text); font-weight: 600; text-decoration: none; }
 .welcome__privacy a:hover { color: var(--brass); }
 
-/* The lead work, hung on the feature wall, wide screens only. */
+/* The gallery's own logo on the page's own dark background, wide screens
+   only (owner's choice, 4 December 2026; it was the lead work on a
+   coloured wall). Without a logo, the
+   gallery's name. The small logo at the top is then left to phones. */
 .welcome__wall { display: none; }
 
 @media (min-width: 960px) {
@@ -40,13 +43,20 @@
   .welcome > footer { grid-column: 1; padding-bottom: clamp(1.5rem, 4vw, 3.25rem); }
   .welcome__wall {
     display: flex; grid-column: 2; grid-row: 1 / span 3;
-    background: var(--feature-wall);
+    background: transparent;
     align-items: center; justify-content: center; flex-direction: column;
     padding: 4rem 3rem;
   }
-  .welcome__lamp { width: 30%; height: 6px; background: var(--brass); border-radius: 1px; margin-bottom: 1.75rem; }
-  .welcome__lead { width: min(86%, 40rem); }
-  .welcome__lead-caption { margin-top: 2rem; color: var(--quiet); font-size: var(--t14); text-align: center; }
+  .welcome > header { visibility: hidden; }
+  /* The tile fits round the logo at the logo's own size (never stretched,
+     so it stays sharp), up to a generous limit. */
+  .welcome__logo {
+    display: flex; align-items: center; justify-content: center;
+    max-width: 80%; padding: 48px 64px;
+    border-radius: var(--r-card); background: var(--logo-tile, var(--plaster));
+  }
+  .welcome__logo img { display: block; max-width: min(100%, 28rem); max-height: 12rem; width: auto; height: auto; object-fit: contain; }
+  .welcome__name { max-width: 80%; color: var(--text); font: 600 var(--t40)/1.1 var(--sans); letter-spacing: -0.01em; text-align: center; }
 }
 
 /* ---------- Shared top bar ---------- */
@@ -761,4 +771,25 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .own-card .text-link { padding: 0 0.75rem; }
   .own-field { margin-top: 0.75rem; }
   .is-embedded .own--stage .own-card { margin-bottom: 0; padding-bottom: 4.5rem; }
+}
+
+/* ================= A member's preview ================= */
+/* A quiet bar at the top centre of every page of a preview (main.js). On
+   phones it shortens to one word and the room's top buttons move down. */
+.preview-bar {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 16px; padding: 4px 4px 4px 24px;
+  border-radius: var(--r-pill); background: var(--plaster); color: var(--ink);
+  font: 500 var(--t14)/1.2 var(--sans); white-space: nowrap;
+}
+.preview-bar__short { display: none; }
+.preview-bar__close {
+  min-height: var(--touch); padding: 0 16px; border: 0; border-radius: var(--r-pill);
+  background: var(--feature-wall); color: var(--plaster); font: 600 var(--t14)/1 var(--sans); cursor: pointer;
+}
+@media (max-width: 760px) {
+  .preview-bar { top: 8px; padding-left: 16px; gap: 12px; }
+  .preview-bar__text { display: none; }
+  .preview-bar__short { display: inline; font-weight: 600; }
+  .is-preview .topbar, .is-preview .welcome > header { margin-top: 56px; }
 }
