@@ -170,11 +170,7 @@ export function attachTourUi(root, data) {
     if (act === 'continue') viewer.continueTour();
     if (act === 'free') viewer.lookFreely();
     if (act === 'step-back') viewer.stepBack();
-    if (act === 'closer') {
-      const i = viewer.state.index;
-      if (i >= 0) record(token, 'looked_closer', { workId: works[i].id });
-      viewer.lookCloser();
-    }
+    if (act === 'closer') viewer.lookCloser();
     if (act === 'scale') viewer.setScale(!viewer.state.scale);
     if (act === 'home') {
       const { index, visiting } = viewer.state;
@@ -218,7 +214,12 @@ export function attachTourUi(root, data) {
 
   let shownIndex = -1;
   let lastView = null;
+  let lastZoom = 0;
   const unsubscribe = viewer.on((s) => {
+    // "Looked closer" is noted once each time the viewer leans in from the
+    // usual place, whether by the button, the scroll wheel or a pinch.
+    if (s.zoom > 0 && lastZoom === 0 && s.index >= 0) record(token, 'looked_closer', { workId: works[s.index].id });
+    lastZoom = s.zoom;
     const view = s.mode === 'walking' ? s.heading : s.mode;
     // Panels step back while walking and return on arrival.
     // The card eases away as you set off and eases back in over the last half

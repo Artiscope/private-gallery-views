@@ -292,9 +292,48 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   });
   look.set(0, 0);
 
+  // Zoom at a work with the scroll wheel or trackpad, and by pinching on a
+  // phone or tablet, one gentle step at a time (owner's request, 4 December
+  // 2026). Scrolling and pinching elsewhere in the room do nothing.
+  const canvas = renderer.domElement;
+  const atAWork = () => ['work', 'closer'].includes(state.mode);
+  let wheelSum = 0, lastZoomAt = 0;
+  const zoomStep = (dir) => {
+    const now = performance.now();
+    if (walk || now - lastZoomAt < 350) return;
+    lastZoomAt = now;
+    zoomTo(state.zoom + dir);
+  };
+  canvas.addEventListener('wheel', (e) => {
+    if (!atAWork()) return;
+    e.preventDefault();
+    wheelSum += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    if (Math.abs(wheelSum) < 60) return;
+    zoomStep(wheelSum < 0 ? 1 : -1);
+    wheelSum = 0;
+  }, { passive: false });
+  const fingersDown = new Map();
+  let pinchFrom = 0;
+  const spread = () => { const [a, b] = [...fingersDown.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    fingersDown.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingersDown.size === 2) pinchFrom = spread();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!fingersDown.has(e.pointerId)) return;
+    fingersDown.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingersDown.size !== 2 || !pinchFrom || !atAWork()) return;
+    const ratio = spread() / pinchFrom;
+    if (ratio > 1.2 || ratio < 0.83) { zoomStep(ratio > 1 ? 1 : -1); pinchFrom = spread(); }
+  });
+  const lift = (e) => { fingersDown.delete(e.pointerId); if (fingersDown.size < 2) pinchFrom = 0; };
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
+
   // `approach`: a point straight out from a work, so the last stretch is
   // walked head-on and the frame is square and still on arrival.
-  function walkTo(x, z, yaw, pitch, onDone, { approach = null } = {}) {
+  function walkTo(x, z, yaw, pitch, onDone, { approach = null, quick = false } = {}) {
     const from = { x: camera.position.x, z: camera.position.z, ...look.get() };
     let route = planPath([from.x, from.z], [x, z]);
     if (approach && isWalkable(approach[0], approach[1]) && Math.hypot(x - from.x, z - from.z) > 2.2
@@ -326,8 +365,10 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     // A person's strolling pace in a gallery (owner's choice, 4 December
     // 2026): about 1.3m a second, a gentle start and an unhurried stop,
     // never more than six seconds, and never rushing a big turn of the head.
-    const duration = Math.min(6, Math.max(1.6, 0.9 + length / 1.3, (turn / (Math.PI / 2)) * 1.2)) * 1000;
-    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false };
+    // A zoom step is a lean in or out, not a walk: quick and smooth.
+    const duration = (quick ? Math.max(0.55, 0.35 + length / 1.8)
+      : Math.min(6, Math.max(1.6, 0.9 + length / 1.3, (turn / (Math.PI / 2)) * 1.2))) * 1000;
+    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false, quick };
     if (state.arriving) setState({ arriving: false });
   }
 
@@ -355,7 +396,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     // A barely-there rise and fall in step, about a centimetre, fading in and
     // out with the pace, so walking never feels like gliding on rails.
     const pace = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
-    camera.position.y = EYE + 0.009 * pace * (Math.abs(Math.sin((Math.PI * walk.length * e) / 0.72)) - 0.5);
+    camera.position.y = walk.quick ? EYE : EYE + 0.009 * pace * (Math.abs(Math.sin((Math.PI * walk.length * e) / 0.72)) - 0.5);
     // The card starts to ease in for the last half second of the walk.
     if (!walk.arriving && walk.duration - (now - walk.start) < 520) { walk.arriving = true; setState({ arriving: true }); }
     if (t >= 1) {
@@ -457,15 +498,20 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     const i = state.index;
     level = Math.max(0, Math.min(ZOOM_STEPS, level));
     if (level === state.zoom) return;
-    if (level === 0) { art.items[i].leaveDetail(); goTo(i); return; }
     const p = placementOf(i);
     const s = standPoint(p, camera, insets);
+    if (level === 0) {
+      art.items[i].leaveDetail();
+      setState({ mode: 'walking', heading: 'work', zoom: 0 });
+      walkTo(s.x, s.z, s.yaw, s.pitch, () => setState({ mode: 'work' }), { quick: true });
+      return;
+    }
     const far = Math.hypot(p.centre[0] - s.x, p.centre[2] - s.z);
     const near = Math.min(nearestDistance(p), far);
     const c = closePoint(p, far * (near / far) ** (level / ZOOM_STEPS));
     if (state.zoom === 0) art.items[i].loadDetail().then(requestRender).catch(() => {});
     setState({ mode: 'walking', heading: 'closer', zoom: level });
-    walkTo(c.x, c.z, c.yaw, c.pitch, () => setState({ mode: 'closer' }));
+    walkTo(c.x, c.z, c.yaw, c.pitch, () => setState({ mode: 'closer' }), { quick: true });
   }
 
   function walkToWork(i) {
