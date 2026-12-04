@@ -204,7 +204,9 @@ export function attachTourUi(root, data) {
     const insets = { top: Math.min(topbar.getBoundingClientRect().bottom / H, 0.25), bottom: 0, left: 0, right: 0 };
     if (visible) {
       const r = visible.getBoundingClientRect();
-      const docksRight = r.left > W * 0.45 && r.height > H * 0.5;
+      // A card standing on the right covers the side of the screen, however
+      // short it is; only a card across the width (phones) covers the bottom.
+      const docksRight = r.left > W * 0.45 && r.width < W * 0.55;
       if (docksRight) insets.right = Math.min((W - r.left) / W, 0.5);
       else insets.bottom = Math.min((H - r.top) / H, 0.55);
     }

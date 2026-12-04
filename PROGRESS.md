@@ -654,6 +654,15 @@ other galleries later.
   `npm test` passes. Not checked: a real phone, the live site.
 - Open questions (below) for the modern room.
 
+### Standing distance on wide, short windows (fixed and merged 4 December 2026)
+- Owner found that clicking a work on a wide but short browser window
+  stood the viewer about 6m back, behind the bench. The work card was
+  under half the screen's height, so it was taken for a phone card
+  along the bottom. A card on the right now always counts as a side
+  card; only a full-width card counts as the bottom. In src/visit/room.js.
+- Checked with a copy of the owner's viewing (four works, 100 x 100 cm):
+  5.9m before, 2.3m after; laptop and phone unchanged.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
