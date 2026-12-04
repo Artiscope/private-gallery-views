@@ -7,6 +7,7 @@ import { logoColours } from '../visit/logo-colours.js';
 import { renderAccount } from './account.js';
 import { renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
+import { renderBatch } from './works-batch.js';
 import { renderCreate } from './create.js';
 import { renderViewings } from './viewings.js';
 import { renderActivity } from './activity.js';
@@ -55,6 +56,7 @@ export async function renderStaff(app, navigate) {
   try {
     if (p === '/staff/works') await renderLibrary(app, me, { archived: url.searchParams.has('archived'), notice });
     else if (p === '/staff/works/new') await renderWorkForm(app, me, null, navigateFn, { notice });
+    else if (p === '/staff/works/batch') await renderBatch(app, me, navigateFn);
     else if (p.startsWith('/staff/works/')) await renderWorkForm(app, me, p.split('/').pop(), navigateFn);
     else if (p === '/staff/gallery') await renderGallery(app, me, navigateFn, { notice });
     else if (p === '/staff/account') renderAccount(app, me, navigateFn, { notice });
