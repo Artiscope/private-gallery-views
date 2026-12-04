@@ -770,6 +770,25 @@ other galleries later.
   member's.
 - Checked in the demo at 1440 and 390 wide.
 
+### Night studio, step 1: admin area and the way in (approved 4 December 2026, on `premium`, not merged)
+- Brief: docs/NIGHT-STUDIO-THEME.md (samples in reference/night-studio).
+  The twelve colours are named in src/styles/tokens.css (--night-*).
+- Admin area (src/styles/owner.css, "Night studio" section): black page,
+  cream main content, charcoal supporting cards, one orange button per
+  screen; Live orange, Being set up sand, Paused black. Every admin
+  screen: companies, one company (members, Change details, password box,
+  remove), add a company, Your account, the two plain screens.
+- The home page and both sign-in pages (class `night`, staff.css): black
+  page, form on a cream card, orange Sign in; Member choice on cream,
+  Admin on charcoal.
+- Error colour settled (owner approved): #9a3f2b on cream (5.6 to 1),
+  #e88a72 on black or charcoal (7.7 to 1).
+- Checked: every text on every themed screen measured, lowest 5.37 to 1;
+  demo welcome, list and room unchanged; 1440 and 390 wide beside the
+  samples. Admin screens drawn from the real templates with made-up data
+  (no admin login here).
+- Next: step 2, the members' pages, sample first.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

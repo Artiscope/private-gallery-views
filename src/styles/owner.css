@@ -1,6 +1,6 @@
-/* Owner page: the same gallery-white back office as the staff pages
-   (see staff.css and CLAUDE.md). Space and tone instead of lines, words
-   instead of icons, the fixed type and spacing scales. */
+/* Admin area: Night studio (docs/NIGHT-STUDIO-THEME.md, owner's choice,
+   4 December 2026), its colours in the section at the end. Space and tone
+   instead of lines, words instead of icons, the fixed type and spacing scales. */
 .owner { --field: #ebe6dd; }
 .owner h1 { font-size: var(--t40); line-height: 1.05; }
 .owner h2 { font-size: var(--t20); line-height: 1.1; }
@@ -127,4 +127,110 @@
   .owner-row { padding: 1.5rem; }
   .owner-row .owner-pill { flex: 1 1 100%; }
   .owner-card { padding: 1.5rem; }
+}
+
+/* ================= Night studio (owner's choice, 4 December 2026) ================= */
+/* docs/NIGHT-STUDIO-THEME.md. Black is the page, cream the main content,
+   charcoal the supporting cards, orange only the one thing to press next
+   and the "Live" marker. Every pairing measured at 4.5 to 1 or more. */
+body:has(.owner) { background: var(--night-black); }
+.staff.owner {
+  --paper: var(--night-black); --ink: var(--night-cream); --ink-quiet: var(--night-grey);
+  --ink-brass: var(--night-orange); --feature-wall: var(--night-orange); --plaster: var(--night-black);
+  --card: var(--night-charcoal); --card-low: var(--night-raised); --field: var(--night-raised);
+  background: var(--night-black); color: var(--night-cream); min-height: 100vh; color-scheme: dark;
+}
+.owner :focus-visible { outline-color: var(--night-orange); }
+.owner .owner-error, .owner .field__error { color: var(--night-error-dark); }
+.owner .owner-input[aria-invalid="true"], .owner .field__input[aria-invalid="true"] { outline: 2px solid var(--night-error-dark); }
+
+/* Top bar and page title, straight on the black. */
+.owner .owner-top, .owner .owner-main { max-width: 90rem; margin: 0 auto; }
+.owner .owner-top { padding-top: 2rem; padding-bottom: 2rem; }
+.owner .owner-brand__name { color: var(--night-cream); }
+.owner .owner-brand__area { color: var(--night-orange); }
+.owner .owner-nav .owner-pill { background: var(--night-raised); color: var(--night-cream); }
+.owner .owner-nav .owner-pill:hover { background: var(--night-button); }
+.owner .owner-nav .owner-pill--plain { background: transparent; color: var(--night-grey); }
+.owner .owner-nav .owner-pill--plain:hover { color: var(--night-cream); }
+.owner .owner-head, .owner .staff-head { margin: 2rem 0 3rem; align-items: flex-end; }
+.owner .owner-head h1, .owner .staff-head h1 { color: var(--night-cream); font-size: var(--t56); line-height: 1; }
+.owner .owner-head .owner-lead, .owner .staff-head .staff-lead { color: var(--night-grey); font-size: var(--t20); margin-top: 1rem; }
+.owner .owner-head--company { margin: 0.5rem 0 2rem; align-items: center; }
+.owner .owner-head--company h1 { font-size: var(--t40); }
+.owner .owner-back { background: var(--night-raised); color: var(--night-cream); }
+.owner .owner-back:hover { background: var(--night-button); }
+.owner .staff-notice { color: var(--night-cream); }
+
+/* The one thing to press next: orange with black words. */
+.owner .button, .owner .owner-pill--strong { background: var(--night-orange); color: var(--night-black); min-height: 48px; padding: 0 2rem; }
+.owner .button:hover, .owner .owner-pill--strong:hover { background: var(--night-orange-up); }
+
+/* Cream: the main content. Words on it are black. */
+.owner .owner-row, .owner .owner-col--wide .owner-card, .owner .account .look-card, .owner.staff--plain .staff-signin {
+  background: var(--night-cream); color: var(--night-black); color-scheme: light;
+  --ink: var(--night-black); --ink-quiet: var(--night-brown); --field: var(--night-light);
+  --card: var(--night-deep); --card-low: var(--night-deep);
+}
+.owner .owner-row :focus-visible, .owner .owner-col--wide :focus-visible, .owner .account :focus-visible, .owner.staff--plain :focus-visible { outline-color: var(--night-black); }
+.owner .owner-row .owner-error, .owner .owner-col--wide .owner-error, .owner .account .field__error, .owner.staff--plain .field__error { color: var(--night-error-cream); }
+.owner .owner-col--wide .owner-input[aria-invalid="true"], .owner .account .field__input[aria-invalid="true"] { outline-color: var(--night-error-cream); }
+.owner .owner-list { gap: 0.5rem; }
+.owner .owner-row { padding: 2rem 3rem; }
+.owner .owner-card { padding: 3rem; }
+.owner .owner-row h2, .owner .owner-col--wide h2, .owner .account h2 { color: var(--night-black); }
+.owner .owner-row .owner-pill, .owner .owner-col--wide .owner-pill, .owner .owner-col--wide .look-logo__choose, .owner .owner-col--wide .look-logo__remove, .owner .owner-col--wide .button--quiet {
+  background: var(--night-black); color: var(--night-cream); font-weight: 600;
+}
+.owner .owner-row .owner-pill:hover, .owner .owner-col--wide .owner-pill:hover { background: var(--night-raised); }
+.owner .owner-col--wide .owner-input, .owner .account .field__input { background: var(--night-light); color: var(--night-black); }
+.owner .owner-col--wide .owner-input::placeholder { color: var(--night-brown); }
+.owner .owner-col--wide .look-logo__box { background: var(--night-deep); color: var(--night-brown); }
+.owner .account .staff-actions .button { min-height: 48px; }
+
+/* Markers. */
+.owner .owner-chip--live { background: var(--night-orange); color: var(--night-black); font-weight: 600; }
+.owner .owner-chip--setup { background: var(--night-sand); color: var(--night-brown); }
+.owner .owner-chip--paused { background: var(--night-black); color: var(--night-cream); }
+.owner .owner-head .owner-chip--setup { background: var(--night-raised); color: var(--night-grey); }
+.owner .owner-head .owner-chip--paused { background: var(--night-raised); color: var(--night-cream); }
+
+/* Charcoal: the supporting cards beside it. */
+.owner .owner-cols, .owner .owner-col { gap: 0.5rem; }
+.owner .owner-col:not(.owner-col--wide) .owner-card { background: var(--night-charcoal); color: var(--night-cream); --field: var(--night-raised); }
+.owner .owner-col:not(.owner-col--wide) .owner-card h2 { color: var(--night-cream); }
+.owner .owner-col:not(.owner-col--wide) .owner-input, .owner .owner-col:not(.owner-col--wide) .owner-input--card { background: var(--night-raised); color: var(--night-cream); }
+.owner .owner-col:not(.owner-col--wide) .owner-input::placeholder { color: var(--night-grey); }
+.owner .owner-col:not(.owner-col--wide) .owner-people li { background: var(--night-raised); color: var(--night-grey); }
+.owner .owner-col:not(.owner-col--wide) .owner-people__name { color: var(--night-cream); }
+.owner .owner-col:not(.owner-col--wide) .owner-people__note { color: var(--night-cream); }
+.owner .owner-col:not(.owner-col--wide) .owner-pill { background: var(--night-button); color: var(--night-cream); }
+.owner .owner-col:not(.owner-col--wide) .owner-pill:hover { background: #3c3835; }
+.owner .owner-col:not(.owner-col--wide) .owner-pill--plain { background: transparent; color: var(--night-grey); }
+.owner .owner-col:not(.owner-col--wide) .owner-pill--plain:hover { color: var(--night-cream); }
+.owner .owner-col:not(.owner-col--wide) .owner-pill--strong { background: var(--night-cream); color: var(--night-black); font-weight: 600; }
+.owner .owner-col:not(.owner-col--wide) [data-admins] > .owner-pill { background: var(--night-cream); color: var(--night-black); font-weight: 600; }
+.owner .owner-pw { background: var(--night-charcoal); }
+.owner .owner-pw__code { color: var(--night-cream); }
+.owner .owner-remove { background: transparent; padding: 2rem 3rem; color: var(--night-grey); }
+.owner .owner-remove h2 { color: var(--night-cream); }
+.owner .owner-remove .owner-input { background: var(--night-raised); color: var(--night-cream); }
+.owner .owner-pill--danger { background: var(--night-error-cream); color: #fff; }
+.owner .owner-pill--danger:hover { background: #853120; }
+.owner .owner-foot { color: var(--night-grey); margin-top: 3rem; }
+
+/* The admin's own plain screens ("This page is for the admin"). */
+.owner.staff--plain .staff-signin { padding: 3rem; border-radius: var(--r-card); }
+.owner.staff--plain .staff-signin .eyebrow { color: var(--night-brown); }
+.owner.staff--plain .staff-signin h1 { color: var(--night-black); }
+
+@media (max-width: 599px) {
+  .owner .owner-top { padding-top: 1rem; padding-bottom: 1rem; }
+  .owner .owner-nav { flex-wrap: wrap; gap: 8px; }
+  .owner .owner-nav .owner-pill { white-space: nowrap; padding: 0 16px; }
+  .owner .owner-head, .owner .staff-head { margin: 1rem 0 2rem; }
+  .owner .owner-head h1, .owner .staff-head h1 { font-size: var(--t40); }
+  .owner .owner-head--company h1 { font-size: var(--t28); }
+  .owner .owner-head .owner-lead, .owner .staff-head .staff-lead { font-size: var(--t16); }
+  .owner .owner-row, .owner .owner-card, .owner .owner-remove, .owner.staff--plain .staff-signin { padding: 1.5rem; }
 }

@@ -23,6 +23,25 @@
   --ink-quiet: #5e544d;
   --ink-brass: #7a5c24;      /* brass dark enough to read on white */
 
+  /* Night studio (owner's choice, 4 December 2026): the admin area and the
+     sign-in pages, and later the members' pages. Black about 60%, cream
+     about 30%, warm orange only for the one thing to press next and the
+     "Live" marker. Viewers' pages and the room never use these. */
+  --night-black: #0d0d0d;      /* page, top bar, words on cream or orange */
+  --night-cream: #f3ead9;      /* main content, words on black */
+  --night-orange: #f58a3c;     /* the one button to press next, "Live" */
+  --night-orange-up: #ff9d55;  /* orange button under the pointer */
+  --night-charcoal: #171615;   /* supporting cards */
+  --night-raised: #232120;     /* fields and list items on black or charcoal */
+  --night-button: #302d2b;     /* quiet buttons on charcoal cards */
+  --night-grey: #a39a8b;       /* quiet words on black or charcoal */
+  --night-brown: #5b5346;      /* quiet words on cream */
+  --night-light: #fffaf1;      /* fields on cream */
+  --night-deep: #e9dfcb;       /* logo box, small tiles on cream */
+  --night-sand: #e3d8c3;       /* "Being set up" marker on cream */
+  --night-error-cream: #9a3f2b;  /* mistakes, on cream (5.6 to 1) */
+  --night-error-dark: #e88a72;   /* mistakes, on black or charcoal (7.7 to 1) */
+
   --serif: 'Archivo', 'Helvetica Neue', Arial, sans-serif;   /* titles: used bold */
   --sans: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
 
