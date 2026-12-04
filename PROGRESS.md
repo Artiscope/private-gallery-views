@@ -804,6 +804,14 @@ other galleries later.
   (step 3 of the brief).
 - Night studio merged to `main` on 4 December 2026 (owner pushes).
 
+### Sign-in pages, owner's corrections (approved and merged 4 December 2026)
+- Home page: Admin now looks the same as Member, cream with an orange
+  button (owner's choice; two orange buttons on this one screen).
+- "Private views" above the sign-in headings is set in the heading's
+  lettering (semibold, sentence case, cream), not small orange capitals.
+- Fixed: the field labels on the sign-in forms had turned cream on the
+  cream card in step 2 and could not be seen. Now black (16.3 to 1).
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
