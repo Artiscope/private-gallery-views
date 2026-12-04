@@ -49,10 +49,20 @@
   --t12: 0.75rem; --t14: 0.875rem; --t16: 1rem; --t20: 1.25rem;
   --t28: 1.75rem; --t40: 2.5rem; --t56: 3.5rem;
 
-  --gutter: clamp(1.5rem, 4vw, 3rem);
+  /* Spacing that steps up once at tablet width, always on the house scale
+     (4, 8, 12, 16, 24, 32, 48, 64, 96), never in between. */
+  --gutter: 24px;      /* page edges: 24, then 48 */
+  --step-s: 24px;      /* 24, then 32 */
+  --step-m: 32px;      /* 32, then 64 */
+  --step-l: 48px;      /* 48, then 96 */
+  --step-xl: 64px;     /* 64, then 96 */
   --touch: 44px;
 
   /* Corners (owner's choice, 2 December 2026): soft curves everywhere.
      Buttons are fully rounded; fields and small tiles 12px; cards 20px. */
   --r-pill: 999px; --r-control: 12px; --r-card: 20px;
+}
+
+@media (min-width: 768px) {
+  :root { --gutter: 48px; --step-s: 32px; --step-m: 64px; --step-l: 96px; --step-xl: 96px; }
 }
