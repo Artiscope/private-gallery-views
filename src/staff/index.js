@@ -1,7 +1,7 @@
 // Staff pages: /staff/... Loaded only when a salesperson visits, so
 // collectors never download any of this.
 import '../styles/staff.css';
-import { getSession, getMe, chooseOwnPassword, completeSignIn, signOut } from '../data/staff-source.js';
+import { getSession, getMe, chooseOwnPassword, completeSignIn, signOut, pictureUrl } from '../data/staff-source.js';
 import { renderGallery } from './gallery.js';
 import { renderAccount } from './account.js';
 import { renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
@@ -11,6 +11,16 @@ import { renderViewings } from './viewings.js';
 import { renderActivity } from './activity.js';
 
 let wired = false;
+
+// The company's logo for the top of every member page. The picture link is
+// kept for the visit (it lasts an hour), so moving between pages is quick.
+const logoLinks = new Map();
+async function logoLink(path) {
+  if (!path) return '';
+  if (path.startsWith('https://')) return path;
+  if (!logoLinks.has(path)) logoLinks.set(path, pictureUrl(path).catch(() => ''));
+  return logoLinks.get(path);
+}
 let navigateFn = null;
 let pendingNotice = '';
 
@@ -33,6 +43,7 @@ export async function renderStaff(app, navigate) {
   const session = await getSession();
   if (!session) { location.replace('/'); return; }
   const me = await getMe();
+  if (me?.gallery) me.logoUrl = await logoLink(me.gallery.logo);
   if (me?.paused) { app.innerHTML = renderPaused(); focus(app); return; }
   if (!me || me.notStaff) { app.innerHTML = renderNotStaff(); focus(app); return; }
   if (me.must_change_password) { app.innerHTML = renderChoosePassword(); focus(app); return; }
