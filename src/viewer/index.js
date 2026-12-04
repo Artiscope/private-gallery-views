@@ -107,7 +107,7 @@ function fitFov(camera, insets) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
-export async function createViewer({ container, gallery, works, title, roomStyle, onProgress }) {
+export async function createViewer({ container, gallery, works, title, roomStyle, welcome = {}, onProgress }) {
   // Classic (panelled, oak) or modern (white walls, dark ceiling, concrete).
   setRoomStyle(roomStyle);
   const modern = ROOM.style === 'modern';
@@ -161,6 +161,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     title,
     artists: works.map((w) => w.artist),
     galleryName: gallery?.name,
+    welcome,
   });
   scene.add(entranceGroup);
   entranceGroup.traverse((o) => { o.userData.entrance = true; });
@@ -277,7 +278,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
 
   // ---- State and events ----
   const listeners = new Set();
-  // mode: entrance | walking | work | closer | free. While walking, `heading`
+  // mode: entrance | inside | walking | work | closer | free | left. While walking, `heading`
   // says what you are walking to (work, closer or free).
   // zoom: how many steps closer than the usual standing place (0 to ZOOM_STEPS).
   const ZOOM_STEPS = 4;
@@ -307,7 +308,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     onHover: (x, y) => hover(x, y),
   });
   // Looking a little up, at the doorway and the lettering above it.
-  look.set(0, 0.05);
+  look.set(0, 0.0);
 
   // Zoom at a work with the scroll wheel or trackpad, and by pinching on a
   // phone or tablet, one gentle step at a time (owner's request, 4 December
@@ -777,7 +778,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
       hideSteps(true);
       const a = arrival();
       camera.position.set(a.x, EYE, a.z);
-      look.set(0, 0.05);
+      look.set(0, 0.0);
       curtains?.close(requestRender, true);
       fade.classList.remove('viewer-fade--on');
       setState({ mode: 'entrance', heading: null, index: -1, zoom: 0, arriving: false });
@@ -810,8 +811,8 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     lookFreely() {
       if (walk) return;
       if (roomOf(camera.position.x, camera.position.z) !== 'foyer') { setState({ mode: 'free' }); return; }
-      setState({ mode: 'walking', heading: 'free' });
-      walkTo((ROOM.door.x0 + ROOM.door.x1) / 2, ROOM.main.maxZ - 1.5, 0, 0, () => setState({ mode: 'free' }));
+      setState({ mode: 'walking', heading: 'inside' });
+      walkTo((ROOM.door.x0 + ROOM.door.x1) / 2, ROOM.main.maxZ - 1.5, 0, 0, () => setState({ mode: 'inside' }));
     },
     continueTour() { goTo(state.index < 0 ? 0 : state.index); },
     async measureFps(seconds = 3) {

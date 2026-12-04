@@ -27,7 +27,7 @@ export const ROOM = {
   door: { x0: 0.15, x1: 1.55, height: 2.6 },
   foyer: { minX: -3, maxX: 3, maxZ: 10.4, height: 4.1, wallTop: 3.3,
     bench: { x: -1.63, z: 2.0, length: 1.7, depth: 0.42, height: 0.42 } },
-  entrance: { x: -0.45, z: 7.5, zNarrow: 9.8 },
+  entrance: { x: -0.45, z: 6.7, zNarrow: 8.1 },
 };
 
 // The room's style: 'classic' (panelled, oak, downlights) or 'modern'

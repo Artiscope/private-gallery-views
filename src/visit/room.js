@@ -34,6 +34,13 @@ export function prepareRoom(data) {
         viewer = await createViewer({
           container: stageElement(), gallery: data.gallery, works: data.works, title: data.viewing.exhibition_title,
           roomStyle: data.viewing.room_style,
+          // The welcome lettered on the lobby wall: the viewer's name (not
+          // for a public show), and the salesperson's note signed.
+          welcome: {
+            name: data.viewing.kind === 'show' ? '' : data.viewing.collector_name,
+            note: data.viewing.note || '',
+            sign: data.viewing.note && data.staff?.name ? `${data.staff.name}, ${data.gallery.name}` : '',
+          },
           onProgress: (p) => { progress = p; progressListeners.forEach((fn) => fn(p)); },
         });
         if (import.meta.env.DEV) window.__viewer = viewer;
@@ -96,22 +103,31 @@ export function renderRoomUi({ gallery, viewing, staff, works = [], viewing: { t
   return `
   <div class="room-ui room-ui--entering">
     <header class="topbar">
-      <span class="room-chip gallery-name" data-show-in="entrance free lost">${esc(gallery.name)}</span>
+      <span class="room-chip gallery-name" data-show-in="entrance inside free lost">${esc(gallery.name)}</span>
       <button class="room-chip text-link" type="button" data-act="step-back" data-show-in="work">Step back to the room</button>
       <div class="topbar__right">
         <a class="room-chip text-link" href="${base}/shortlist" data-link data-shortlist-link ${count ? '' : 'hidden'}>${shortlistCountText(count)}</a>
-        <a class="room-chip text-link" href="${base}" data-link data-show-in="entrance free">Return to the welcome</a>
+        <a class="room-chip text-link" href="${base}" data-link data-show-in="entrance inside free">Return to the welcome</a>
       </div>
     </header>
     <h1 class="visually-hidden" tabindex="-1">The gallery room</h1>
 
-    <section class="tour-panel" data-show-in="entrance free" aria-label="Tour">
-      <div data-show-in="entrance">
+    <!-- In the lobby the welcome is lettered on the wall; here it is for
+         screen readers only. No card covers the lobby (owner's request). -->
+    <div class="visually-hidden" data-show-in="entrance" aria-live="polite">
+      <p>Welcome to ${esc(gallery.name)}${viewing.kind === 'show' ? '' : `, ${esc(viewing.collector_name)}`}.</p>
+      ${viewing.exhibition_title ? `<p>${esc(viewing.exhibition_title)}.</p>` : ''}
+      ${artistsLine(works) ? `<p>${esc(artistsLine(works))}.</p>` : ''}
+      ${viewing.note ? `<p>${esc(viewing.note)}${staff?.name ? ` ${esc(staff.name)}, ${esc(gallery.name)}` : ''}</p>` : ''}
+      <p>You will be taken into the gallery in a moment.</p>
+    </div>
+
+    <section class="tour-panel" data-show-in="inside free" aria-label="Tour">
+      <!-- Just inside the gallery: how to see it. -->
+      <div data-show-in="inside">
         ${viewing.exhibition_title ? `<p class="eyebrow">${esc(viewing.exhibition_title)}</p>` : ''}
-        <p class="tour-panel__title">Welcome to ${esc(gallery.name)}${viewing.kind === 'show' ? '' : `, ${esc(viewing.collector_name)}`}</p>
-        ${artistsLine(works) ? `<p class="tour-panel__about">${esc(artistsLine(works))}</p>` : ''}
+        <p class="tour-panel__title">How would you like to see the works?</p>
         <p class="tour-panel__quiet" data-rooms></p>
-        ${viewing.note ? `<p class="tour-panel__note">${esc(viewing.note)}</p>${staff?.name ? `<p class="tour-panel__sign">${esc(staff.name)}, ${esc(gallery.name)}</p>` : ''}` : ''}
       </div>
       <div class="walk-guide" data-show-in="free" data-guide>
         <p class="eyebrow">Moving round the room</p>
@@ -125,7 +141,8 @@ export function renderRoomUi({ gallery, viewing, staff, works = [], viewing: { t
       </div>
       <p class="tour-panel__hint" data-show-in="free" data-guide-short>Drag to look around. Select the floor to walk, or a work to stand in front of it.</p>
       <div class="tour-panel__actions">
-        <button class="button" type="button" data-act="go-in" data-show-in="entrance">Go in now</button>
+        <button class="button" type="button" data-act="begin" data-show-in="inside">Begin the tour</button>
+        <button class="text-link" type="button" data-act="free" data-show-in="inside">Walk around freely</button>
         <button class="button" type="button" data-act="continue" data-show-in="free">Continue the tour</button>
         <button class="text-link" type="button" data-act="leave-living" data-show-in="free" hidden>Back to the gallery</button>
         <button class="text-link" type="button" data-act="guide-done" data-show-in="free">Got it</button>
@@ -225,7 +242,7 @@ export function attachTourUi(root, data) {
 
   // In the lobby the welcome shows for a few moments, then the visitor is
   // walked slowly in through the curtains on their own (owner's request,
-  // 4 December 2026). "Go in now" goes straight away.
+  // 4 December 2026). Inside, a card offers the tour or walking freely.
   if (viewer.state.mode === 'left') viewer.returnToLobby();
   const autoIn = setTimeout(() => { if (viewer.state.mode === 'entrance') viewer.lookFreely(); }, 9000);
   cleanup.push(() => clearTimeout(autoIn));
@@ -233,7 +250,6 @@ export function attachTourUi(root, data) {
   const onClick = (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'begin') viewer.beginTour();
-    if (act === 'go-in') { clearTimeout(autoIn); viewer.lookFreely(); }
     if (act === 'next') { if (viewer.inLivingRoom()) stepHome(1); else viewer.next(); }
     if (act === 'previous') { if (viewer.inLivingRoom()) stepHome(-1); else viewer.previous(); }
     // Out of the living room: a visiting work goes back to its own place
