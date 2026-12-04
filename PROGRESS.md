@@ -745,6 +745,20 @@ other galleries later.
   a test view made for the send page was deleted. Not seen for real:
   Grove Gallery's logo colours.
 
+### Change works on an open view (approved and merged 4 December 2026)
+- "Change works" on each open view in My viewings
+  (/staff/viewings/<id>/change): the Create page with the current works
+  ticked. Add, remove, reorder, choose the lead, change the note, title,
+  prices, room and closing date; preview first. Same link, same viewer's
+  name. Closed views cannot be changed (the page offers "Duplicate it").
+- After saving: "Let them know by email / WhatsApp" with the owner-approved
+  message (subject "New works in your private view"); the site sends nothing.
+- Database: update_viewing (migration 20261204150000_update_viewing.sql,
+  applied), runs as the member, all or nothing. Test update_viewing_test.sql
+  (6 checks, all pass).
+- Checked end to end with a throwaway view (created, changed, seen as a
+  viewer through the server, then deleted); laptop and phone.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

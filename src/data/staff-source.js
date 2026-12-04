@@ -224,7 +224,7 @@ export async function listViewings() {
 
 export async function getViewingForCopy(id) {
   const { data, error } = await db().from('viewings')
-    .select('id, collector_name, exhibition_title, note, show_prices, room_style, viewing_works ( work_id, position, is_lead )')
+    .select('id, kind, token, slug, collector_name, exhibition_title, note, show_prices, room_style, ends_at, closed_at, viewing_works ( work_id, position, is_lead )')
     .eq('id', id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -242,6 +242,16 @@ export async function createViewing({ kind = 'private', slug = null, collectorNa
   });
   if (error) throw error;
   return data[0];
+}
+
+// "Change works": new works, order and options for an open view. The link
+// and the viewer's name stay. All or nothing (update_viewing in the database).
+export async function updateViewing(id, { note, exhibitionTitle, workIds, leadId, showPrices, endsAt, roomStyle = null }) {
+  const { error } = await db().rpc('update_viewing', {
+    p_id: id,
+    p: { note, exhibition_title: exhibitionTitle, work_ids: workIds, lead_work_id: leadId, show_prices: showPrices, ends_at: endsAt, room_style: roomStyle },
+  });
+  if (error) throw error;
 }
 
 export async function closeViewing(id) {

@@ -37,6 +37,7 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
         ${closed ? '' : `<button class="text-link" type="button" data-copy="${esc(v.kind === 'show' ? showLink(v.slug) : viewingLink(v.token))}">Copy link</button>`}
         ${!closed && v.kind !== 'show' && hasOwnPage() ? `<button class="text-link" type="button" data-copy="${esc(directLink(v.token))}">Copy the direct link</button>` : ''}
         ${v.kind === 'show' && !closed ? `<button class="text-link" type="button" data-copy="${esc(embedCode(v.slug))}">Copy the code for Shopify</button>` : ''}
+        ${closed ? '' : `<a class="text-link" href="/staff/viewings/${v.id}/change" data-link>Change works</a>`}
         <a class="text-link" href="/staff/new?from=${v.id}" data-link>Duplicate for another viewer</a>
         ${closed ? '' : `<button class="text-link" type="button" data-close>Close now</button>`}
       </div>
