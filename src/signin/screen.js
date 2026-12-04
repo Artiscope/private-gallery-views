@@ -14,6 +14,7 @@ export function renderSignIn({ side = 'staff', message = '', email = '' } = {}) 
   return `
   <div class="staff staff--plain">
     <main class="staff-signin">
+      <a class="signin-back" href="/" data-link>Back to the home page</a>
       <p class="eyebrow">Private views</p>
       <h1 tabindex="-1">${now.label} sign in</h1>
       <p class="staff-lead">${now.lead}</p>
