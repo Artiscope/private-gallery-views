@@ -2,6 +2,7 @@
 // screen, revealing it on entry) and the words-only controls over it.
 import { esc } from './html.js';
 import { getShortlist, formatSize, formatDate } from '../data/index.js';
+import { attachTips } from './tips.js';
 import { detailsList, keepHeart, zoomButtons, enquireBlock, featuresOf } from './work-bits.js';
 import { setupPageActions, shortlistCountText } from './actions.js';
 import { record, createStandTimer } from '../data/activity.js';
@@ -239,6 +240,7 @@ export function attachTourUi(root, data) {
   const token = data.viewing.token;
   const standTimer = createStandTimer(token);
   cleanup.push(() => standTimer.dispose());
+  cleanup.push(attachTips(root));
 
   // In the lobby the welcome shows for a few moments, then the visitor is
   // walked slowly in through the curtains on their own (owner's request,

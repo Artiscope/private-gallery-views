@@ -1054,6 +1054,19 @@ other galleries later.
   covers it; lettering enlarged. Fixed the note losing every letter "s".
 - Checked at 1440 and 390.
 
+### Tooltips on every button in the room (approved and merged 4 December 2026)
+- Hovering with a mouse, or moving to a control with the keyboard, shows a
+  small dark label just above it, after a short pause, saying in words
+  what it does (src/visit/tips.js, .room-tip in visit.css). The wording
+  follows the moment: kept or not, in the living room or the gallery,
+  More or Less, Begin or Continue.
+- Also on the "See it in your own room" page. The native title tooltips
+  on the zoom and heart buttons were removed so only one label shows.
+- Touch screens have no hover, so they see none; icon buttons keep their
+  names for screen readers.
+- Not yet: labels for things in the 3D room itself (the Exit sign, the
+  works).
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

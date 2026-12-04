@@ -38,13 +38,13 @@ export const ICONS = {
 // The heart on the work card: red once kept, and a second press removes it.
 export function keepHeart(work, kept, features = ALL_ON) {
   if (!features.keep) return '';
-  return `<button class="text-link icon-btn ${kept ? 'icon-btn--kept' : ''}" type="button" data-act="keep" data-heart data-work="${esc(work.id)}" aria-pressed="${kept}" aria-label="${keepLabel(kept)}" title="${keepLabel(kept)}">${ICONS.heart}</button>`;
+  return `<button class="text-link icon-btn ${kept ? 'icon-btn--kept' : ''}" type="button" data-act="keep" data-heart data-work="${esc(work.id)}" aria-pressed="${kept}" aria-label="${keepLabel(kept)}">${ICONS.heart}</button>`;
 }
 
 export function zoomButtons({ out = '', closer = '' } = {}) {
   return `<span class="zoom">
-      <button class="text-link icon-btn" type="button" ${out ? `data-act="${out}"` : 'disabled'} aria-label="Zoom out" title="Zoom out">${ICONS.minus}</button>
-      <button class="text-link icon-btn" type="button" ${closer ? `data-act="${closer}"` : 'disabled'} aria-label="Zoom in" title="Zoom in">${ICONS.plus}</button>
+      <button class="text-link icon-btn" type="button" ${out ? `data-act="${out}"` : 'disabled'} aria-label="Zoom out">${ICONS.minus}</button>
+      <button class="text-link icon-btn" type="button" ${closer ? `data-act="${closer}"` : 'disabled'} aria-label="Zoom in">${ICONS.plus}</button>
     </span>`;
 }
 
