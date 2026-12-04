@@ -883,6 +883,22 @@ other galleries later.
 - Checked frame by frame at 1440 and 390: no reversals, no fast turns,
   about 6 seconds into the living room.
 
+### Easier "Add a work" (approved and merged 4 December 2026)
+- "Save and add another" keeps the artist, year, medium, frame and price
+  for the next work (this visit only); title, size and picture start
+  empty. Only "Save work" is orange.
+- Up front: picture, title, artist, size, framed and frame colour. Year,
+  medium, price, link and notes under "More details (optional)".
+- Size: width and height with a cm or inches choice; "100 x 80" or
+  "39 x 31 in" fills both; the height follows the picture's shape until
+  typed by hand; inches saved as centimetres.
+- Artist names already in the library are offered as you type; an empty
+  title starts from the picture's file name (camera names skipped).
+- Code: src/staff/works.js (parseSize tested by hand), staff.css.
+- Checked by adding a real test work with "Save and add another" (then
+  removed with its pictures), at 1440 and 390.
+- Next suggested: add many pictures at once (a batch of cards, Save all).
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
