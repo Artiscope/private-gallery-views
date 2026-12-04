@@ -696,8 +696,8 @@ other galleries later.
   refused. Test member_details_test.sql (12 checks, all pass).
 - Checked: member name saved and put back, wrong current password refused,
   a member refused by the server and by the database, sign-out, laptop
-  and phone. NOT checked by the builder: the admin pages with a real admin
-  login, and a real password change. Owner to try both once live.
+  and phone. The admin pages and a real password change were not checked
+  by the builder; the owner tried them live on 4 December 2026: working.
 
 ### Back to the home page from sign-in (approved and merged 4 December 2026)
 - Both sign-in pages have a quiet "Home" button (owner shortened it from
