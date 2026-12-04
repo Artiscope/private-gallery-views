@@ -142,7 +142,8 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   // the room is then built to that size.
   const hang = autoHang(works);
 
-  const textures = { ...(await loadSurfaceTextures(renderer)), ...(modern ? await loadConcrete(renderer) : {}) };
+  // Concrete is used by the modern room and by the foyer in both styles.
+  const textures = { ...(await loadSurfaceTextures(renderer)), ...(await loadConcrete(renderer)) };
   const roomGroup = buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, chosenWallColour: gallery.feature_wall_colour || null, textures });
   const benchGroup = modern ? buildPlinth() : buildBench(colours);
   const livingGroup = buildLivingRoom();
@@ -156,8 +157,9 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   }));
   // The foyer, where the visitor arrives facing the title and the doorway.
   const entranceGroup = buildEntrance({
-    plasterMap: textures.plaster,
+    textures,
     title,
+    artists: works.map((w) => w.artist),
     galleryName: gallery?.name,
   });
   scene.add(entranceGroup);
@@ -263,6 +265,9 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   // Share of the screen covered by controls, set by whoever draws them.
   let insets = { top: 0, bottom: 0, left: 0, right: 0 };
   // The visitor arrives in the foyer, facing the doorway and the title.
+  // On a narrow screen the visitor stands further back, so the wall text
+  // and the portal both fit across the view.
+  const arrival = () => ({ x: ROOM.entrance.x, z: camera.aspect < 0.8 ? ROOM.entrance.zNarrow : ROOM.entrance.z });
   camera.position.set(ROOM.entrance.x, EYE, ROOM.entrance.z);
 
   let dirty = true;
@@ -301,7 +306,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     onHover: (x, y) => hover(x, y),
   });
   // Looking a little up, at the doorway and the lettering above it.
-  look.set(0, 0.11);
+  look.set(0, 0.05);
 
   // Zoom at a work with the scroll wheel or trackpad, and by pinching on a
   // phone or tablet, one gentle step at a time (owner's request, 4 December
@@ -663,8 +668,9 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     hideSteps();
     setState({ mode: 'walking', heading: 'entrance', zoom: 0 });
     // Walk out facing the way you go, then turn round to the doorway.
-    walkTo(ROOM.entrance.x, ROOM.entrance.z + 0.35, Math.PI, 0, () => {
-      walkTo(ROOM.entrance.x, ROOM.entrance.z, 0, 0.11, () => setState({ mode: 'entrance' }), { gentle: true });
+    const a = arrival();
+    walkTo(a.x, a.z + 0.35, Math.PI, 0, () => {
+      walkTo(a.x, a.z, 0, 0.05, () => setState({ mode: 'entrance' }), { gentle: true });
       curtains?.close(requestRender);
     });
   }
@@ -703,6 +709,11 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     fitFov(camera, insets);
+    // Still at the start: stand where this screen shape sees the foyer best.
+    if (state.mode === 'entrance' && !walk) {
+      const a = arrival();
+      camera.position.set(a.x, EYE, a.z);
+    }
     requestRender();
   };
   const ro = new ResizeObserver(resize);
