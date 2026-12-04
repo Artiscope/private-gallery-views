@@ -1,7 +1,7 @@
 // Looks after the single 3D viewer (building it quietly behind the welcome
 // screen, revealing it on entry) and the words-only controls over it.
 import { esc } from './html.js';
-import { getShortlist } from '../data/index.js';
+import { getShortlist, formatSize } from '../data/index.js';
 import { detailsList, keepHeart, zoomButtons, enquireBlock, featuresOf } from './work-bits.js';
 import { setupPageActions, shortlistCountText } from './actions.js';
 import { record, createStandTimer } from '../data/activity.js';
@@ -132,22 +132,30 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
 function workBody(data, work, index) {
   const kept = getShortlist(data.viewing.token).includes(work.id);
   const features = featuresOf(data.gallery);
+  // A calm card (owner's request, 4 December 2026): the work in three short
+  // lines, one way to get in touch, "View in a room", and the rest folded
+  // under "More". The three icons sit together at the top.
+  const facts = [formatSize(work), work.framed ? 'framed' : 'unframed', work.medium].filter(Boolean).join(', ');
+  const extras = [
+    features.ownRoom ? `<a class="text-link" href="${uiBase}/own-room?work=${encodeURIComponent(work.id)}" data-link>See it in your own room</a>` : '',
+    features.scale ? '<button class="text-link" type="button" data-act="scale" aria-pressed="false">Show scale</button>' : '',
+    work.url ? `<a class="text-link" href="${esc(work.url)}" target="_blank" rel="noopener">View full details</a>` : '',
+  ].filter(Boolean).join('');
   return `
     <div class="work-panel__top">
       <p class="count">${index + 1} of ${data.works.length}</p>
-      ${keepHeart(work, kept, features)}
+      <span class="work-panel__icons">${zoomButtons({ closer: 'closer' })}${keepHeart(work, kept, features)}</span>
     </div>
     <h2 class="work-panel__title">${esc(work.title)}</h2>
-    <p class="work-panel__byline">${esc(work.artist)}, ${esc(work.year)}</p>
-    ${detailsList(work, data.viewing)}
+    <p class="work-panel__byline">${esc(work.artist)}${work.year ? `, ${esc(work.year)}` : ''}</p>
+    <p class="work-panel__facts">${esc(facts.charAt(0).toUpperCase() + facts.slice(1))}</p>
+    ${data.viewing.show_prices && work.price ? `<p class="work-panel__price">${esc(work.price)}</p>` : ''}
     ${enquireBlock(data.staff, work, data.viewing, features)}
     <div class="work-panel__tools">
-      ${zoomButtons({ closer: 'closer' })}
       <button class="text-link" type="button" data-act="home" hidden>View in a room</button>
-      ${features.ownRoom ? `<a class="text-link" href="${uiBase}/own-room?work=${encodeURIComponent(work.id)}" data-link>See it in your own room</a>` : ''}
-      ${features.scale ? '<button class="text-link" type="button" data-act="scale" aria-pressed="false">Show scale</button>' : ''}
-      ${work.url ? `<a class="text-link" href="${esc(work.url)}" target="_blank" rel="noopener">View full details</a>` : ''}
-    </div>`;
+      ${extras ? '<button class="text-link" type="button" data-act="more" aria-expanded="false">More</button>' : ''}
+    </div>
+    ${extras ? `<div class="work-panel__tools work-panel__more" hidden>${extras}</div>` : ''}`;
 }
 
 // Connects the controls to the viewer and keeps the words up to date.
@@ -172,6 +180,15 @@ export function attachTourUi(root, data) {
     if (act === 'step-back') viewer.stepBack();
     if (act === 'closer') viewer.lookCloser();
     if (act === 'scale') viewer.setScale(!viewer.state.scale);
+    if (act === 'more') {
+      const btn = e.target.closest('[data-act="more"]');
+      const more = ui.querySelector('.work-panel__more');
+      const open = more.hidden;
+      more.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Less' : 'More';
+      document.dispatchEvent(new Event('panel-resized'));
+    }
     if (act === 'home') {
       const { index, visiting } = viewer.state;
       if (visiting === index) viewer.returnToGallery(); else viewer.seeAtHome(index);
