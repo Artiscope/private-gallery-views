@@ -388,29 +388,21 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     const t = Math.min(1, (now - walk.start) / walk.duration);
     const e = walkEase(t);
     walk.curve.at(e, camera.position);
-    const remaining = walk.length * (1 - e);
-    if (walk.length > 1.5 && !walk.quick) {
-      // As a person walks: look the way you are going, then, over the last
-      // couple of metres, turn to the work, settled before you stop.
-      const ahead = walk.curve.at(Math.min(1, e + 0.4 / walk.length), new Vector3());
-      const dx = ahead.x - camera.position.x, dz = ahead.z - camera.position.z;
-      const travelYaw = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(-dx, -dz) : walk.yaw;
-      const lookUp = turnEase(Math.min(1, (performance.now() - walk.start) / 700));   // ease off the start view
-      const toWork = turnEase((2.6 - remaining) / 2.0);                                 // 0 until 2.6m out, 1 by 0.6m
-      const travelling = walk.from.yaw + angleDiff(walk.from.yaw, travelYaw) * lookUp;
-      // The head never turns faster than a person's calm turn (about 100
-      // degrees a second), so no bend in the route can snap the view.
-      const want = travelling + angleDiff(travelling, walk.yaw) * toWork;
-      const dt = Math.min(0.1, (now - (walk.lastT ?? now)) / 1000) || 1 / 60;
-      const have = walk.lastYaw ?? walk.from.yaw;
-      const maxTurn = 1.75 * dt;
-      const yawNow = have + Math.max(-maxTurn, Math.min(maxTurn, angleDiff(have, want)));
-      walk.lastYaw = yawNow; walk.lastT = now;
-      look.set(yawNow, walk.from.pitch * (1 - lookUp) + walk.pitch * toWork);
-    } else {
-      const turnT = turnEase(t / 0.75);
-      look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
-    }
+    // One smooth turn, always the short way and in one direction only, from
+    // the view you leave to the view you arrive at, settled a little before
+    // you stop (owner's choice, 4 December 2026): no glance along the route
+    // and back, which felt like a head spin. Never faster than a calm turn
+    // of the head (about 100 degrees a second), so no bend in the route can
+    // snap the view.
+    const share = walk.quick ? 0.75 : 0.85;
+    const turnT = turnEase(Math.min(1, t / share));
+    const want = walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT;
+    const dt = Math.min(0.1, (now - (walk.lastT ?? now)) / 1000) || 1 / 60;
+    const have = walk.lastYaw ?? walk.from.yaw;
+    const maxTurn = 1.75 * dt;
+    const yawNow = have + Math.max(-maxTurn, Math.min(maxTurn, angleDiff(have, want)));
+    walk.lastYaw = yawNow; walk.lastT = now;
+    look.set(yawNow, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
     // A barely-there rise and fall in step, about a centimetre, fading in and
     // out with the pace, so walking never feels like gliding on rails.
     const pace = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
