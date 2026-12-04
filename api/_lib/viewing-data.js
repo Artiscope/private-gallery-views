@@ -62,6 +62,17 @@ export async function loadVisitorRecord(db, where, kind) {
   if (linkError) throw linkError;
 
   const live = links.filter((l) => l.work && !l.work.archived);
+  return shapeRecord(db, v, live, kind, status, contact(v));
+}
+
+// FIELDS for a company and a member, for building a preview (preview.js).
+export const GALLERY_FIELDS = FIELDS.match(/gallery:galleries \(([^)]*)\)/)[1].trim();
+export const STAFF_FIELDS = 'id, name, email, phone, whatsapp';
+
+// What a visitor's page is given for one open view. `v` is the view with
+// its gallery; `live` its works in order ({ position, is_lead, work }).
+// Shared by real links and by a member's preview, so the two never differ.
+export async function shapeRecord(db, v, live, kind, status, staff) {
   const paths = live.flatMap((l) => [l.work.image_thumb, l.work.image_large, l.work.image_detail]).filter(Boolean);
   // The company's logo, when it is a picture in its own folder of the store.
   const logoPath = typeof v.gallery.logo === 'string' && v.gallery.logo.startsWith(`${v.gallery.id}/_brand/`) ? v.gallery.logo : null;
@@ -83,7 +94,7 @@ export async function loadVisitorRecord(db, where, kind) {
       features: featuresFor(gallery, kind),
       embed_origin: embedOrigin(gallery, kind),
     },
-    staff: contact(v),
+    staff,
     viewing: {
       id: v.id, kind, slug: v.slug, collector_name: v.collector_name, exhibition_title: v.exhibition_title,
       note: v.note, show_prices: v.show_prices, ends_at: v.ends_at, closed_at: v.closed_at,

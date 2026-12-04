@@ -725,6 +725,26 @@ other galleries later.
   the room style you choose. You choose the main wall and the accent."
 - Checked at 1440 and 390 wide in the modern demo (deep green far wall).
 
+### Preview and send; logo on the welcome page; logo colours (approved and merged 4 December 2026)
+- Create a private view: "Preview what they will see" opens the real
+  welcome page, room and list in a new tab from what is on the form, at
+  /view/preview. Nothing is created, saved or recorded; a bar at the top
+  says so, with "Close preview". The server (api/preview.js) builds it with
+  the same code as real links (shapeRecord in api/_lib/viewing-data.js),
+  only for a signed-in member and only with their own company's works.
+- After creating: "Send by email" and "Send by WhatsApp" open the member's
+  own app with the owner-approved message (subject "A private view for
+  you"); "Copy link" and "Preview again" stay. The site sends nothing.
+- Welcome page: the company logo replaces the lead artwork, on the page's
+  own dark background (owner's choice); without a logo, the gallery name.
+- Viewer pages take colours from the logo (src/visit/logo-colours.js): a
+  deep shade of its main colour as the background, its colour as the
+  accent unless the company chose its own (house brass counts as not
+  chosen), and a tile behind the logo only when it needs one.
+- Checked with the test company (Zen Xander) and the demo at 1440 and 390;
+  a test view made for the send page was deleted. Not seen for real:
+  Grove Gallery's logo colours.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

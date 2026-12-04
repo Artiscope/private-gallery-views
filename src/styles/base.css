@@ -1,6 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
+  transition: background-color 400ms ease;
   margin: 0;
   background: var(--panel);
   color: var(--text);
@@ -40,7 +41,7 @@ a { color: inherit; }
 }
 a.gallery-name { display: inline-flex; align-items: center; min-height: var(--touch); }
 /* A company's own logo, on a small plaster tile so any logo reads clearly. */
-.gallery-logo { display: inline-flex; align-items: center; height: 3.5rem; max-width: 12rem; padding: 0.5rem 0.75rem; border-radius: var(--r-control); background: var(--plaster); }
+.gallery-logo { display: inline-flex; align-items: center; height: 3.5rem; max-width: 12rem; padding: 0.5rem 0.75rem; border-radius: var(--r-control); background: var(--logo-tile, var(--plaster)); }
 .gallery-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
 .button {
@@ -51,7 +52,7 @@ a.gallery-name { display: inline-flex; align-items: center; min-height: var(--to
   border: 0; border-radius: var(--r-control); cursor: pointer; text-decoration: none;
   transition: background-color 200ms ease;
 }
-.button:hover { background: #d4b06c; }
+.button:hover { background: color-mix(in srgb, var(--brass) 88%, white); }
 
 /* The quieter actions: soft, flat, fully rounded buttons in a light tone,
    never underlined words (owner's choice, 4 December 2026). On the dark
