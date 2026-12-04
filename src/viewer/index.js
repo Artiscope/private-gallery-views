@@ -333,7 +333,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
 
   // `approach`: a point straight out from a work, so the last stretch is
   // walked head-on and the frame is square and still on arrival.
-  function walkTo(x, z, yaw, pitch, onDone, { approach = null, quick = false, gentle = false } = {}) {
+  function walkTo(x, z, yaw, pitch, onDone, { approach = null, quick = false, gentle = false, spin = 0 } = {}) {
     const from = { x: camera.position.x, z: camera.position.z, ...look.get() };
     let route = planPath([from.x, from.z], [x, z]);
     if (approach && isWalkable(approach[0], approach[1]) && Math.hypot(x - from.x, z - from.z) > 2.2
@@ -357,7 +357,13 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     }
     if (pts.length < 2) pts.push([x, z]);
     const length = pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
-    const turn = Math.abs(angleDiff(from.yaw, yaw));
+    // A big turn (more than about 150 degrees) goes the way the tour goes:
+    // clockwise on "Next work", the other way on "Previous work" (owner's
+    // request, 4 December 2026). Half turns, as from the right-hand wall to
+    // the living room, could otherwise swing either way.
+    let delta = angleDiff(from.yaw, yaw);
+    if (spin && Math.abs(delta) > 2.6 && Math.sign(delta) !== spin) delta += spin * 2 * Math.PI;
+    const turn = Math.abs(delta);
     if (reducedMotion() || length < 0.05) {
       // Short fade instead of movement.
       fade.classList.add('viewer-fade--on');
@@ -379,7 +385,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     const duration = (quick ? Math.max(0.55, 0.35 + length / 1.8)
       : gentle ? Math.max(1.8, 1.4 + length / 1.2, (turn / (Math.PI / 2)) * 1.4)
       : Math.min(6, Math.max(1.6, 0.9 + length / 1.3, (turn / (Math.PI / 2)) * 1.2))) * 1000;
-    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false, quick: quick || gentle };
+    walk = { curve, from, yaw, delta, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false, quick: quick || gentle };
     if (state.arriving) setState({ arriving: false });
   }
 
@@ -396,7 +402,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     // snap the view.
     const share = walk.quick ? 0.75 : 0.85;
     const turnT = turnEase(Math.min(1, t / share));
-    const want = walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT;
+    const want = walk.from.yaw + walk.delta * turnT;
     const dt = Math.min(0.1, (now - (walk.lastT ?? now)) / 1000) || 1 / 60;
     const have = walk.lastYaw ?? walk.from.yaw;
     const maxTurn = 1.75 * dt;
@@ -503,11 +509,12 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     walkToWork(i);
   }
 
-  function goTo(index) {
+  // `spin`: -1 going forward round the room (clockwise), 1 going back.
+  function goTo(index, spin = 0) {
     const i = ((index % works.length) + works.length) % works.length;
     // Moving on to another work takes a visiting work back to its place.
     if (visiting >= 0 && visiting !== i) hangBack();
-    walkToWork(i);
+    walkToWork(i, spin);
   }
 
   // Zoom step `level`: 0 is the usual standing place, ZOOM_STEPS the closest.
@@ -534,7 +541,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     walkTo(c.x, c.z, c.yaw, c.pitch, () => setState({ mode: 'closer' }), { quick: true });
   }
 
-  function walkToWork(i) {
+  function walkToWork(i, spin = 0) {
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
     hideSteps();
@@ -561,7 +568,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
       return;
     }
     const approach = [p.centre[0] + p.normal[0] * (dist + 1.2), p.centre[2] + p.normal[2] * (dist + 1.2)];
-    walkTo(s.x, s.z, s.yaw, s.pitch, arrive, { approach });
+    walkTo(s.x, s.z, s.yaw, s.pitch, arrive, { approach, spin });
   }
 
   // ---- Picking things with the pointer ----
@@ -651,9 +658,9 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     get state() { return { ...state }; },
     show() { visible = true; requestRender(); },
     hide() { visible = false; },
-    beginTour() { goTo(0); },
-    next() { goTo(state.index < 0 ? 0 : state.index + 1); },
-    previous() { goTo(state.index <= 0 ? works.length - 1 : state.index - 1); },
+    beginTour() { goTo(0, -1); },
+    next() { goTo(state.index < 0 ? 0 : state.index + 1, -1); },
+    previous() { goTo(state.index <= 0 ? works.length - 1 : state.index - 1, 1); },
     goTo,
     // The living room: can this work be seen above the sofa, is it the
     // sofa's own work, and moving a work there and back.
