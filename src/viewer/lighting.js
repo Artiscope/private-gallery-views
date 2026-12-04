@@ -18,6 +18,7 @@ export function downlightSpots() {
 }
 
 export function addLights(scene) {
+  if (ROOM.style === 'modern') { addModernLights(scene); return; }
   // Soft fill so the walls between the pools of light never go grey.
   scene.add(new HemisphereLight('#fff8f0', '#6b5038', 2.1));
 
@@ -43,6 +44,27 @@ export function addLights(scene) {
   benchLight.target.position.set(ROOM.bench.x, 0, ROOM.bench.z);
   scene.add(benchLight, benchLight.target);
 
+  addLivingLights(scene);
+}
+
+// The modern room is dim: the art is the brightest thing in it. Each work's
+// spotlight on the track is drawn with the work (artworks.js); here there
+// is only a low fill from the pale walls and floor, and a soft wash down
+// the middle of the floor from the light bouncing off the lit walls.
+function addModernLights(scene) {
+  scene.add(new HemisphereLight('#f6f3ee', '#4d4944', 0.6));
+  const { main } = ROOM;
+  const len = main.maxZ - main.minZ;
+  // Only over the far part of the room, so the floor is lighter towards
+  // the far wall and darker by the visitor, as in the photograph.
+  const n = Math.max(2, Math.round(len / 5));
+  for (let i = 0; i < n; i++) {
+    const z = main.minZ + 1.4 + ((len * 0.4) * i) / Math.max(1, n - 1);
+    const l = new SpotLight('#fbf3e8', 30, 0, 1.1, 1, 2);
+    l.position.set(0, ROOM.wallTop, z);
+    l.target.position.set(0, 0, z);
+    scene.add(l, l.target);
+  }
   addLivingLights(scene);
 }
 

@@ -45,8 +45,16 @@ function featureWall() {
 // or more works always has one at home above the sofa.
 const WALL_USE_COST = { left: 0, right: 0, entrance: 3, 'side-end': -1.5 };
 
-export const outerWidth = (w) => w.width_cm / 100 + (w.framed ? 2 * FRAME_WIDTH : 0);
-export const outerHeight = (w) => w.height_cm / 100 + (w.framed ? 2 * FRAME_WIDTH : 0);
+// The modern room frames works in slim black mouldings with a wide white
+// mount, so a framed work takes more wall there. Set before hanging.
+let modernFrames = false;
+export const MODERN_FRAME = 0.022;                     // moulding, each side
+export function setFrameStyle(style) { modernFrames = style === 'modern'; }
+export const mountWidth = (w) => (modernFrames && w.framed
+  ? Math.min(0.12, 0.03 + (0.13 * Math.min(w.width_cm, w.height_cm)) / 100) : 0);
+const border = (w) => (w.framed ? 2 * ((modernFrames ? MODERN_FRAME : FRAME_WIDTH) + mountWidth(w)) : 0);
+export const outerWidth = (w) => w.width_cm / 100 + border(w);
+export const outerHeight = (w) => w.height_cm / 100 + border(w);
 
 // Spacing and cost for a group of works sharing one wall.
 function groupFit(works, wall) {

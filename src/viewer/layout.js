@@ -19,6 +19,19 @@ export const ROOM = {
   entrance: { x: 0, z: -0.8, eye: 1.68 },
 };
 
+// The room's style: 'classic' (panelled, oak, downlights) or 'modern'
+// (smooth white walls 3m high under a dark beamed ceiling with track
+// lights, poured concrete floor, a black plinth). Set before building.
+// In the modern room the white walls stop at wallTop; above them is dark.
+export function setRoomStyle(style) {
+  ROOM.style = style === 'modern' ? 'modern' : 'classic';
+  ROOM.wallTop = ROOM.style === 'modern' ? 3.0 : undefined;
+  if (ROOM.style === 'modern') {
+    // A black plinth stands where the bench would, a little to the right.
+    Object.assign(ROOM.bench, { x: 1.1, length: 0.8, depth: 1.35, seatTop: 0.84 });
+  }
+}
+
 // Sets the main room's length; the bench keeps its place about three fifths
 // of the way down the room.
 export function setMainLength(length) {

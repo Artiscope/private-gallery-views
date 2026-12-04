@@ -8,8 +8,19 @@ import { ROOM } from './layout.js';
 const W = 6;            // metres across the lettering's canvas
 const H = 1;            // and its height
 
-export function buildTitleWall({ title, galleryName }) {
+export function buildTitleWall({ title, galleryName, placements = [] }) {
   if (!title?.trim()) return null;
+  // The modern room's walls stop at 3m, so the lettering is set smaller and
+  // just under the wall line; it is left off if a tall work on the entrance
+  // wall would reach it.
+  const modern = ROOM.style === 'modern';
+  const scale = modern ? 0.62 : 1;
+  const top = modern ? ROOM.wallTop - 0.1 : null;
+  if (modern) {
+    const lowest = top - 0.56 * scale;           // foot of the lettering
+    const clash = placements.some((p) => p.wall === 'entrance' && p.centre[1] + p.height / 2 > lowest - 0.06);
+    if (clash) return null;
+  }
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = Math.round((2048 * H) / W);
@@ -48,7 +59,8 @@ export function buildTitleWall({ title, galleryName }) {
   }
   const mesh = new Mesh(new PlaneGeometry(W, H), new MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.6, metalness: 0 }));
   // On the entrance wall, facing down the room, above the tallest works.
-  mesh.position.set((ROOM.main.minX + ROOM.main.maxX) / 2, ROOM.height - 0.42 - H / 2, ROOM.main.maxZ - 0.004);
+  mesh.scale.setScalar(scale);
+  mesh.position.set((ROOM.main.minX + ROOM.main.maxX) / 2, modern ? top - (H * scale) / 2 : ROOM.height - 0.42 - H / 2, ROOM.main.maxZ - 0.004);
   mesh.rotation.y = Math.PI;
   mesh.renderOrder = 2;
   return mesh;

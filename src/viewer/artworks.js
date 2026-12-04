@@ -9,7 +9,8 @@ import {
   MeshStandardMaterial, CanvasTexture, TextureLoader, SRGBColorSpace, AdditiveBlending, Color,
   CircleGeometry, RingGeometry,
 } from 'three';
-import { FRAME_WIDTH } from './hang.js';
+import { FRAME_WIDTH, MODERN_FRAME, mountWidth, CENTRE_HEIGHT } from './hang.js';
+import { TRACK_OUT, TRACK_Y } from './room.js';
 import { ROOM } from './layout.js';
 import { scallopTexture, haloTexture } from './textures.js';
 
@@ -35,8 +36,8 @@ function wallEnds(id) {
 
 // A scallop plane for one work, trimmed to its wall. Measured along the
 // work's own left-to-right direction, from its centre.
-function scallopGeometry(p) {
-  const half = SCALLOP_WIDTH / 2;
+function scallopGeometry(p, scallopWidth = SCALLOP_WIDTH, height = ROOM.height) {
+  const half = scallopWidth / 2;
   let from = -half, to = half;
   const ends = wallEnds(p.wall);
   if (ends) {
@@ -47,10 +48,10 @@ function scallopGeometry(p) {
     to = Math.min(to, Math.max(...along));
   }
   const width = Math.max(0.01, to - from);
-  const geo = new PlaneGeometry(width, ROOM.height);
+  const geo = new PlaneGeometry(width, height);
   geo.translate((from + to) / 2, 0, 0);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setX(i, (pos.getX(i) + half) / SCALLOP_WIDTH);
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (pos.getX(i) + half) / scallopWidth);
   return geo;
 }
 
@@ -205,6 +206,30 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     return frameMats.get(hex);
   };
 
+  // The modern room: one spotlight per work on the black track, aimed just
+  // above the work, throwing a soft warm oval that fades to grey between
+  // works. Works are framed in slim black mouldings round a wide white
+  // mount (unframed canvases stay canvases).
+  const modern = ROOM.style === 'modern';
+  const MODERN_SCALLOP_W = 2.9;
+  const modernScallopMat = new MeshBasicMaterial({
+    map: modern ? scallopTexture({ height: ROOM.wallTop, width: MODERN_SCALLOP_W, out: TRACK_OUT, aimY: CENTRE_HEIGHT + 0.3, beam: 40 }) : null,
+    color: new Color('#ffe9cf'), transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false,
+  });
+  const headMat = new MeshStandardMaterial({ color: '#111010', roughness: 0.5, metalness: 0.25 });
+  const lensMat = new MeshBasicMaterial({ color: new Color('#fff4e2'), toneMapped: false });
+  const lensHalo = new MeshBasicMaterial({
+    map: haloTexture(), color: new Color('#ffe8c8'), transparent: true, opacity: 0.5,
+    blending: AdditiveBlending, depthWrite: false,
+  });
+  const headGeo = new CylinderGeometry(0.042, 0.048, 0.15, 20);
+  const lensGeo = new CircleGeometry(0.03, 20);
+  const lensHaloGeo = new PlaneGeometry(0.22, 0.22);
+  const blackFrame = new MeshStandardMaterial({ color: '#141211', roughness: 0.6, metalness: 0.05 });
+  // The mount reads as white paper under the spotlight, like the picture.
+  const mountMat = new MeshBasicMaterial({ color: new Color('#ebe7df'), toneMapped: false });
+  const mountEdgeMat = new MeshBasicMaterial({ color: new Color('#d8d3c9'), toneMapped: false });
+
   const loadTexture = async (url) => {
     const t = await loader.loadAsync(url);
     t.colorSpace = SRGBColorSpace;
@@ -227,7 +252,31 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     // and the strip over the sofa, so it has no gallery wall-washer.
     const home = p.room === 'side';
     const galleryLights = [];   // hidden while the work visits the living room
-    if (!home) {
+    if (modern && !home) {
+      const scallop = new Mesh(scallopGeometry(p, MODERN_SCALLOP_W, ROOM.wallTop), modernScallopMat);
+      scallop.position.set(0, ROOM.wallTop / 2 - p.centre[1], 0.004);
+      scallop.renderOrder = 3;
+      piece.add(scallop);
+      galleryLights.push(scallop);
+      // The spotlight's head on the track, tilted towards the work.
+      const head = new Group();
+      head.add(new Mesh(headGeo, headMat));
+      const lens = new Mesh(lensGeo, lensMat);
+      lens.position.y = -0.076;
+      lens.rotation.x = Math.PI / 2;
+      head.add(lens);
+      const halo = new Mesh(lensHaloGeo, lensHalo);
+      halo.position.y = -0.08;
+      halo.rotation.x = Math.PI / 2;
+      halo.renderOrder = 5;
+      halo.userData.fine = true;
+      head.add(halo);
+      head.position.set(0, TRACK_Y - 0.08 - p.centre[1], TRACK_OUT);
+      head.rotation.x = -Math.atan2(TRACK_OUT, TRACK_Y - (CENTRE_HEIGHT + 0.3));
+      piece.add(head);
+      galleryLights.push(head);
+    }
+    if (!modern && !home) {
       const scallop = new Mesh(scallopGeometry(p), p.wall === 'feature' ? featureScallopMat : scallopMat);
       scallop.position.set(0, ROOM.height / 2 - p.centre[1], 0.004);
       scallop.renderOrder = 3;
@@ -237,7 +286,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
 
     // Its can in the ceiling, with a faint halo.
     const ceilingY = ROOM.height - p.centre[1] - 0.002;
-    for (const [geo, mat, dy] of home ? [] : [[canGeo, canMat, 0], [canTrimGeo, canTrim, 0], [canHaloGeo, canHalo, -0.002]]) {
+    for (const [geo, mat, dy] of (home || modern) ? [] : [[canGeo, canMat, 0], [canTrimGeo, canTrim, 0], [canHaloGeo, canHalo, -0.002]]) {
       const m = new Mesh(geo, mat);
       m.rotation.x = Math.PI / 2;
       m.position.set(0, ceilingY + dy, WASHER_OUT);
@@ -246,22 +295,47 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
       galleryLights.push(m);
     }
 
-    // A gentler glow kept close round the frame.
-    const pool = new Mesh(new PlaneGeometry(W + 0.9, H + 1.0), poolMat);
-    pool.position.set(0, H * 0.1, 0.0045);
-    pool.renderOrder = 3;
-    piece.add(pool);
+    // A gentler glow kept close round the frame (classic room only).
+    if (!modern || home) {
+      const pool = new Mesh(new PlaneGeometry(W + 0.9, H + 1.0), poolMat);
+      pool.position.set(0, H * 0.1, 0.0045);
+      pool.renderOrder = 3;
+      piece.add(pool);
+    }
 
-    // Soft shadow under and to the side of the frame.
-    const shadow = new Mesh(new PlaneGeometry((W + 0.1) * 1.6, (H + 0.1) * 1.6), shadowMat);
-    shadow.position.set(0.02, -0.06, 0.002);
+    // Soft shadow under and to the side of the frame. In the modern room the
+    // spotlight is higher and further out, so the shadow falls lower.
+    const shadow = new Mesh(new PlaneGeometry((W + 0.1) * (modern ? 1.4 : 1.6), (H + 0.1) * (modern ? 1.45 : 1.6)), shadowMat);
+    shadow.position.set(modern ? 0.03 : 0.02, modern ? -0.085 : -0.06, 0.002);
     shadow.renderOrder = 2;
     piece.add(shadow);
 
     // Frame, or the canvas edge if unframed.
     const depth = work.framed ? FRAME_DEPTH : CANVAS_DEPTH;
     const solidParts = [];
-    if (work.framed) {
+    if (work.framed && modern) {
+      // Slim black mouldings round a wide white mount, the picture set in
+      // the mount's window.
+      const fw = MODERN_FRAME;
+      const fd = 0.035;
+      for (const [bw, bh, x, y] of [
+        [W, fw, 0, H / 2 - fw / 2], [W, fw, 0, -H / 2 + fw / 2],
+        [fw, H - 2 * fw, -W / 2 + fw / 2, 0], [fw, H - 2 * fw, W / 2 - fw / 2, 0],
+      ]) {
+        const bar = new Mesh(new BoxGeometry(bw, bh, fd), blackFrame);
+        bar.position.set(x, y, fd / 2 + 0.003);
+        piece.add(bar);
+        solidParts.push(bar);
+      }
+      const card = new Mesh(new PlaneGeometry(W - 2 * fw, H - 2 * fw), mountMat);
+      card.position.z = fd - 0.006;
+      piece.add(card);
+      solidParts.push(card);
+      // The bevelled cut edge of the mount round the picture.
+      const edge = new Mesh(new PlaneGeometry(w + 0.008, h + 0.008), mountEdgeMat);
+      edge.position.z = fd - 0.0055;
+      piece.add(edge);
+    } else if (work.framed) {
       // Four mouldings round a recessed picture, with a backing behind it.
       const mat = frameMat(work.frame_colour || '#16110f');
       const fw = FRAME_WIDTH;
@@ -288,7 +362,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     // Until (or if never) the image arrives, a quiet neutral panel shows.
     const pictureMat = new MeshBasicMaterial({ color: '#cfc8bc', toneMapped: false });
     const picture = new Mesh(new PlaneGeometry(w, h), pictureMat);
-    picture.position.z = work.framed ? depth + 0.003 - FRAME_RECESS : depth + 0.0035;
+    picture.position.z = work.framed && modern ? 0.035 - 0.005 : work.framed ? depth + 0.003 - FRAME_RECESS : depth + 0.0035;
 
     // The wall label, to the right of the work, level with its foot.
     const label = new Mesh(labelGeo, new MeshStandardMaterial({ map: labelTexture(work), roughness: 0.85 }));
@@ -296,8 +370,10 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     piece.add(label);
     piece.add(picture);
 
-    // Slim brass picture light above the frame.
+    // Slim brass picture light above the frame (not in the modern gallery,
+    // where the track spotlights light the works).
     const top = H / 2;
+    const brassLight = !modern || home;
     const barLength = Math.min(0.9, Math.max(0.32, W * 0.5));
     const arm = new Mesh(new CylinderGeometry(0.008, 0.008, 0.17, 10), brass);
     arm.rotation.x = Math.PI / 2;
@@ -307,19 +383,19 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     bar.position.set(0, top + 0.13, 0.17);
     const glow = new Mesh(new BoxGeometry(barLength * 0.92, 0.004, 0.012), lampGlow);
     glow.position.set(0, top + 0.113, 0.17);
-    piece.add(arm, bar, glow);
+    if (brassLight) piece.add(arm, bar, glow);
     const bloom = new Mesh(new PlaneGeometry(barLength * 1.6, 0.28), barHalo);
     bloom.position.set(0, top + 0.112, 0.18);
     bloom.renderOrder = 5;
     bloom.userData.fine = true;
-    piece.add(bloom);
+    if (brassLight) piece.add(bloom);
 
     // Light fanning down from the lamp to the top of the frame.
     const cone = new Mesh(new PlaneGeometry(barLength * 1.5, 0.42), coneMat);
     cone.position.set(0, top + 0.12 - 0.21, 0.005);
     cone.renderOrder = 4;
     cone.userData.fine = true;
-    piece.add(cone);
+    if (brassLight) piece.add(cone);
 
 
     for (const m of [picture, ...solidParts]) m.userData.workIndex = index;

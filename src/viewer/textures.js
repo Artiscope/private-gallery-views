@@ -154,3 +154,20 @@ export function footstepsTexture() {
   t.anisotropy = 4;
   return t;
 }
+
+// The modern room's poured concrete (scripts/make-concrete.mjs): colour and
+// roughness, one tile CONCRETE_TILE metres square, slab joints at its edges.
+export const CONCRETE_TILE = 3.4;
+export async function loadConcrete(renderer) {
+  const loader = new TextureLoader();
+  const [map, rough] = await Promise.all([
+    loader.loadAsync('/textures/concrete-colour.jpg'),
+    loader.loadAsync('/textures/concrete-rough.jpg'),
+  ]);
+  map.colorSpace = SRGBColorSpace;
+  for (const t of [map, rough]) {
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  return { concrete: map, concreteRough: rough };
+}
