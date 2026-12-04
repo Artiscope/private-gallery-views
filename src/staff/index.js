@@ -3,6 +3,7 @@
 import '../styles/staff.css';
 import { getSession, getMe, chooseOwnPassword, completeSignIn, signOut, pictureUrl } from '../data/staff-source.js';
 import { renderGallery } from './gallery.js';
+import { logoColours } from '../visit/logo-colours.js';
 import { renderAccount } from './account.js';
 import { renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
@@ -72,6 +73,19 @@ export async function renderStaff(app, navigate) {
       <div class="staff-actions"><button class="button" type="button" data-staff-act="reload">Try again</button></div></main></div>`;
   }
   focus(app);
+  backLogo(app, me);
+}
+
+// The logo's backing, read from the logo itself: light lettering sits
+// straight on the black, dark lettering on cream, and a logo with its own
+// box keeps that box's colour (owner's request, 4 December 2026).
+async function backLogo(app, me) {
+  const tile = app.querySelector('.staff-logo');
+  if (!tile || !me.logoUrl) return;
+  const c = await logoColours({ id: me.gallery.id, logo: me.logoUrl, accent_colour: me.gallery.accent_colour });
+  if (!c?.tile) return;
+  tile.style.background = c.tile === 'var(--plaster)' ? 'var(--night-cream)' : c.tile;
+  tile.classList.toggle('staff-logo--bare', c.tile === 'transparent');
 }
 
 function focus(app) { app.querySelector('h1')?.focus({ preventScroll: true }); }
