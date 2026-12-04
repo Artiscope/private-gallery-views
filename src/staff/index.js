@@ -3,6 +3,7 @@
 import '../styles/staff.css';
 import { getSession, getMe, chooseOwnPassword, completeSignIn, signOut } from '../data/staff-source.js';
 import { renderGallery } from './gallery.js';
+import { renderAccount } from './account.js';
 import { renderNotStaff, renderPaused, renderChoosePassword, MIN_PASSWORD } from './sign-in.js';
 import { renderLibrary, renderWorkForm } from './works.js';
 import { renderCreate } from './create.js';
@@ -27,8 +28,10 @@ export async function renderStaff(app, navigate) {
     if (!ok) { navigate('/sign-in'); return; }
   }
 
+  // Signed out (or signed out a moment ago and pressing Back): the home
+  // page, which offers both sign-ins.
   const session = await getSession();
-  if (!session) { navigate('/sign-in'); return; }
+  if (!session) { location.replace('/'); return; }
   const me = await getMe();
   if (me?.paused) { app.innerHTML = renderPaused(); focus(app); return; }
   if (!me || me.notStaff) { app.innerHTML = renderNotStaff(); focus(app); return; }
@@ -42,6 +45,7 @@ export async function renderStaff(app, navigate) {
     else if (p === '/staff/works/new') await renderWorkForm(app, me, null, navigateFn);
     else if (p.startsWith('/staff/works/')) await renderWorkForm(app, me, p.split('/').pop(), navigateFn);
     else if (p === '/staff/gallery') await renderGallery(app, me, navigateFn, { notice });
+    else if (p === '/staff/account') renderAccount(app, me, navigateFn, { notice });
     else if (p === '/staff/new') await renderCreate(app, me, { fromId: url.searchParams.get('from') });
     else if (p.startsWith('/staff/viewings/')) await renderActivity(app, me, p.split('/').pop(), navigateFn);
     else {
@@ -83,7 +87,9 @@ function wire(app) {
   });
   document.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-staff-act]')?.dataset.staffAct;
-    if (act === 'sign-out') { await signOut(); navigateFn('/sign-in'); }
+    // Signing out always ends on the home page, with nothing of the
+    // member's pages kept in this tab.
+    if (act === 'sign-out') { await signOut(); location.replace('/'); }
     if (act === 'reload') location.reload();
     const copy = e.target.closest('[data-copy]');
     if (copy) {

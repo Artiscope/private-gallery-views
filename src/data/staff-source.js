@@ -57,6 +57,29 @@ export async function signOut() {
   await db().auth.signOut();
 }
 
+// "Your account": a member's own name. The database lets a member change
+// nothing else about themselves.
+export async function saveMyName(name) {
+  const session = await getSession();
+  const { error } = await db().from('staff').update({ name }).eq('user_id', session?.user.id ?? '');
+  if (error) throw error;
+}
+
+// "Your account": a new password, for members and the admin alike. The
+// current password is checked first, so a computer left signed in cannot
+// be used to change it. Returns true, or 'wrong', 'same', 'weak' or
+// 'unavailable'.
+export async function changeMyPassword(current, password) {
+  const session = await getSession();
+  const email = session?.user.email;
+  if (!email) return 'unavailable';
+  const check = await db().auth.signInWithPassword({ email, password: current });
+  if (check.error) return check.error.status === 400 ? 'wrong' : 'unavailable';
+  const { error } = await db().auth.updateUser({ password });
+  if (!error) return true;
+  return /different|same/i.test(error.message) ? 'same' : (error.status === 422 ? 'weak' : 'unavailable');
+}
+
 // The signed-in salesperson and their gallery, or null if not staff.
 export async function getMe() {
   const session = await getSession();

@@ -680,6 +680,25 @@ other galleries later.
   open for a test member. Admin pages checked by drawing them with
   made-up data, not with a real admin login.
 
+### Sign-out, member details and "Your account" (approved and merged 4 December 2026)
+- Signing out, from member pages or the admin area, always lands on the
+  home page. Anyone signed out who opens a member or admin page is sent
+  there too.
+- Admin: "Change details" on each member (name, sign-in email, phone). A
+  changed email moves their login; the password stays. An email already
+  used by another member, another login or the admin is refused. Done by
+  the server (api/admin-staff-login.js, action "details").
+- Members: "Your account" (/staff/account) to change their own name and
+  password. Admin: "Your account" (/admin/account), password only (the
+  admin's name is shown nowhere). The current password is asked first.
+- Database: migration 20261204120000_member_details.sql (applied). A member
+  may change only their own name; email, phone, company and login are
+  refused. Test member_details_test.sql (12 checks, all pass).
+- Checked: member name saved and put back, wrong current password refused,
+  a member refused by the server and by the database, sign-out, laptop
+  and phone. NOT checked by the builder: the admin pages with a real admin
+  login, and a real password change. Owner to try both once live.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

@@ -6,6 +6,9 @@
 //     their own password the next time they sign in.
 //   action "remove": takes the person off the staff. Their private views go
 //     to the colleague named in take_over, or are closed if none is named.
+//   action "details" { name, email, phone }: changes a member's name, phone
+//     and sign-in email. A login moves to the new email and keeps its
+//     password.
 import { randomInt } from 'node:crypto';
 import { send, readJson } from './_lib/http.js';
 import { admin } from './_lib/supabase-admin.js';
@@ -26,7 +29,7 @@ export default async function handler(req, res) {
   try { body = await readJson(req, 2000); } catch (err) { return send(res, err.status || 400, { ok: false }); }
   const { action, staff_id: staffId } = body;
   const takeOver = body.take_over || null;
-  if (!['create', 'reset', 'remove'].includes(action) || !UUID.test(staffId || '') || (takeOver && !UUID.test(takeOver))) {
+  if (!['create', 'reset', 'remove', 'details'].includes(action) || !UUID.test(staffId || '') || (takeOver && !UUID.test(takeOver))) {
     return send(res, 400, { ok: false, reason: 'check_details' });
   }
 
@@ -37,9 +40,28 @@ export default async function handler(req, res) {
     const actor = who.user.id;
     const refused = (error) => {
       if (error.code === '42501') return send(res, 403, { ok: false, reason: 'admins_only' });
-      if (['not_found', 'bad_colleague'].includes(error.message)) return send(res, 400, { ok: false, reason: error.message });
+      if (['not_found', 'bad_colleague', 'email_taken', 'belongs_to_admin', 'check_details'].includes(error.message)) return send(res, 400, { ok: false, reason: error.message });
       throw error;
     };
+
+    if (action === 'details') {
+      const name = String(body.name ?? '').trim().slice(0, 200);
+      const email = String(body.email ?? '').trim().toLowerCase();
+      const phone = String(body.phone ?? '').trim().slice(0, 40);
+      if (!name || email.length > 320) return send(res, 400, { ok: false, reason: 'check_details' });
+      const { data: check, error: checkError } = await db.rpc('staff_details_check', { p_staff: staffId, p_email: email, p_actor: actor });
+      if (checkError) return refused(checkError);
+      if (check.email_changes && check.user_id) {
+        const { error: moveError } = await db.auth.admin.updateUserById(check.user_id, { email, email_confirm: true });
+        if (moveError) {
+          if (/already|exists|registered/i.test(moveError.message)) return send(res, 400, { ok: false, reason: 'email_taken' });
+          throw moveError;
+        }
+      }
+      const { error: saveError } = await db.rpc('staff_details_save', { p_staff: staffId, p_name: name, p_email: email, p_phone: phone, p_actor: actor });
+      if (saveError) return refused(saveError);
+      return send(res, 200, { ok: true });
+    }
 
     if (action === 'remove') {
       const { data, error } = await db.rpc('staff_remove', { p_staff: staffId, p_take_over: takeOver, p_actor: actor });

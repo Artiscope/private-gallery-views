@@ -89,13 +89,14 @@ export async function addAdmin(companyId, { name, email, phone }) {
 
 // Creating a login, resetting a password, or taking a person off the staff:
 // all done by the server, which checks this is an admin. `action` is
-// 'create', 'reset' or 'remove'. Returns { ok, reason, password, ... }.
-export async function staffLogin(action, staffId, takeOver = null) {
+// 'create', 'reset', 'remove' or 'details' (with { name, email, phone }).
+// Returns { ok, reason, password, ... }.
+export async function staffLogin(action, staffId, takeOver = null, details = null) {
   const session = await getSession();
   const res = await fetch('/api/admin-staff-login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
-    body: JSON.stringify({ action, staff_id: staffId, take_over: takeOver }),
+    body: JSON.stringify({ action, staff_id: staffId, take_over: takeOver, ...(details ?? {}) }),
   });
   const body = await res.json().catch(() => ({}));
   return { ...body, ok: res.ok && body.ok === true };
