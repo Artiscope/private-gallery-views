@@ -158,8 +158,6 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   // The foyer, where the visitor arrives facing the title and the doorway.
   const entranceGroup = buildEntrance({
     textures,
-    title,
-    artists: works.map((w) => w.artist),
     galleryName: gallery?.name,
     welcome,
   });

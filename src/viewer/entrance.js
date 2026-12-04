@@ -44,7 +44,7 @@ const box = (w, h, d, mat, x, y, z) => {
 
 const TRACK_OUT = 1.1;          // the track's distance from the portal wall
 
-export function buildEntrance({ textures, title, galleryName, artists = [], welcome = {} }) {
+export function buildEntrance({ textures, galleryName, welcome = {} }) {
   const group = new Group();
   const { door, foyer, main } = ROOM;
   const t = ROOM.wallThickness;
@@ -132,10 +132,10 @@ export function buildEntrance({ textures, title, galleryName, artists = [], welc
 
   // The wall text: left-aligned, to the left of the portal.
   const portalSide = 0.3, portalTop = 0.45, portalDepth = 0.55;
-  const text = buildTitleWall({ title, galleryName, artists, welcome });
+  const text = buildTitleWall({ galleryName, welcome });
   const textRight = door.x0 - portalSide - 0.5;
   if (text) {
-    text.position.set(textRight - text.userData.width / 2, 2.85 - text.userData.height / 2, front + 0.004);
+    text.position.set(textRight - text.userData.width / 2, 2.45 - text.userData.height / 2, front + 0.004);
     group.add(text);
   }
   const textCentre = text ? textRight - text.userData.width / 2 : -1.6;

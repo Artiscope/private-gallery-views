@@ -1067,6 +1067,14 @@ other galleries later.
 - Not yet: labels for things in the 3D room itself (the Exit sign, the
   works).
 
+### Shorter welcome in the lobby (approved and merged 4 December 2026)
+- The lobby wall shows only the company name and "Welcome, [viewer]"
+  ("Welcome" for a public show); the title, artists and note are no
+  longer lettered there (title.js). The note stays on the welcome page;
+  the title and number of works are on the card inside.
+- The walk in starts 2 seconds after the lobby appears (was 9).
+- Checked at 1440 and 390. The walk itself takes about 6 seconds.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
