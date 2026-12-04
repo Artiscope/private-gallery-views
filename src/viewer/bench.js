@@ -1,6 +1,6 @@
-// A low bench in green velvet on slim brass feet, with a soft shadow. The
-// cushion has soft upholstered edges and a piped seam round its top and
-// foot, the detail that makes it read as a made piece of furniture.
+// A low bench in deep brown leather, button-tufted, on slim brass feet,
+// with a soft shadow (owner's choice A, 4 December 2026). The cushion has
+// soft upholstered edges and a piped seam round its top and foot.
 import {
   Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, CylinderGeometry, PlaneGeometry, MeshBasicMaterial,
   TubeGeometry, CatmullRomCurve3, Vector3,
@@ -14,20 +14,18 @@ export function buildBench(colours) {
   const g = new Group();
   const cushionH = 0.26;
 
+  // Waxed leather: a soft sheen, with a faint clear coat catching the light.
   const velvet = new MeshPhysicalMaterial({
-    color: colours.velvet, roughness: 0.82, metalness: 0,
-    sheen: 1, sheenRoughness: 0.45, sheenColor: '#6f9c8d',
+    color: '#4a2b1f', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.45,
   });
-  velvet.userData.reflective = 0.3;
+  velvet.userData.reflective = 0.5;
   const radius = 0.06;
   const cushion = new Mesh(new RoundedBoxGeometry(length, cushionH, depth, 6, radius), velvet);
   cushion.position.y = seatTop - cushionH / 2;
   g.add(cushion);
 
   // Piping along the two seams, following the rounded edge of the cushion.
-  const piping = new MeshPhysicalMaterial({
-    color: '#1f3a33', roughness: 0.7, metalness: 0, sheen: 1, sheenRoughness: 0.5, sheenColor: '#5d8a7c',
-  });
+  const piping = new MeshPhysicalMaterial({ color: '#2e1a12', roughness: 0.45, metalness: 0, clearcoat: 0.3 });
   const inset = radius * 0.29;
   for (const y of [seatTop - inset, seatTop - cushionH + inset]) {
     const pts = roundedRect(length / 2 - inset, depth / 2 - inset, radius * 0.75, 10)
@@ -35,6 +33,21 @@ export function buildBench(colours) {
     const tube = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts, true), 240, 0.0045, 6, true), piping);
     tube.userData.fine = true;
     g.add(tube);
+  }
+
+  // Buttons sunk into the top in a diamond pattern.
+  const buttonMat = new MeshStandardMaterial({ color: '#24140d', roughness: 0.4, metalness: 0 });
+  const buttonGeo = new CylinderGeometry(0.014, 0.014, 0.01, 12);
+  for (let row = 0; row < 3; row++) {
+    const bz = (row - 1) * (depth / 3.4);
+    const cols = row === 1 ? 7 : 6;
+    for (let k = 0; k < cols; k++) {
+      const bx = (k - (cols - 1) / 2) * (length / 7.6);
+      const btn = new Mesh(buttonGeo, buttonMat);
+      btn.position.set(bx, seatTop - 0.002, bz);
+      btn.userData.fine = true;
+      g.add(btn);
+    }
   }
 
   const brass = new MeshStandardMaterial({ color: colours.brass, metalness: 1, roughness: 0.32 });

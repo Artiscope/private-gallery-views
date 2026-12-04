@@ -1,12 +1,11 @@
 // The architecture: floor, walls, ceiling, the opening to the side room,
-// the shadow gap glow and the ceiling downlights.
+// and in the classic room the laylight ceiling.
 import {
-  Group, Mesh, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial,
-  CircleGeometry, RingGeometry, BoxGeometry, AdditiveBlending, Color, DoubleSide, Vector2, Vector3, ShaderChunk,
+  Group, Mesh, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, RepeatWrapping,
+  BoxGeometry, AdditiveBlending, Color, Vector2, Vector3, ShaderChunk,
 } from 'three';
 import { ROOM, LIVING } from './layout.js';
-import { downlightSpots } from './lighting.js';
-import { FLOOR_TILE, CONCRETE_TILE, topGlowTexture, edgeFadeTexture, sideFadeTexture, haloTexture } from './textures.js';
+import { FLOOR_TILE, CONCRETE_TILE, topGlowTexture, edgeFadeTexture, sideFadeTexture } from './textures.js';
 
 // The oak floor: colour, roughness and normal maps (scripts/make-floor.py),
 // so every plank has its own grain, sheen and bevelled seams.
@@ -111,17 +110,36 @@ export function buildRoom({ colours, featureWallColour, chosenWallColour = null,
   const plaster = new MeshStandardMaterial({
     color: colours.plaster, map: textures.plaster, roughness: 0.92, metalness: 0,
   });
+  // The gallery's own walls: a warm off-white, under daylight from the
+  // laylight (owner's choice A, 4 December 2026).
+  const galleryWalls = new MeshStandardMaterial({
+    color: CLASSIC_WALL, map: textures.plaster, roughness: 0.92, metalness: 0,
+  });
   const feature = new MeshStandardMaterial({
     color: featureWallColour, map: textures.plaster, roughness: 0.9, metalness: 0,
   });
-  // Warm charcoal, drawn flat rather than lit, so the lamps below never
-  // leave bright patches on it. The downlights' halos are added on top.
-  const ceiling = new MeshBasicMaterial({ color: '#2b2622', toneMapped: false });
   const oak = oakFloor(textures);
   oak.userData.reflective = 0.9;
 
-  // Floor: one sheet under both rooms, herringbone at true plank size.
-  const fx0 = side.minX, fx1 = main.maxX, fz0 = main.minZ, fz1 = main.maxZ;
+  // The gallery floor: pale oak in wide boards running down the room.
+  const boards = boxFloor(new MeshStandardMaterial({
+    map: boardTexture(), color: '#dccdb8', roughness: 0.48, metalness: 0,
+  }), 'board-floor-box');
+  boards.userData.reflective = 0.9;
+  {
+    const g = new PlaneGeometry(main.maxX - main.minX, main.maxZ - main.minZ);
+    const u = g.attributes.uv, p = g.attributes.position;
+    for (let i = 0; i < u.count; i++) {
+      u.setXY(i, (p.getX(i) + (main.minX + main.maxX) / 2) / BOARD_TILE, (-p.getY(i) + (main.minZ + main.maxZ) / 2) / BOARD_TILE);
+    }
+    const f = new Mesh(g, boards);
+    f.rotation.x = -Math.PI / 2;
+    f.position.set((main.minX + main.maxX) / 2, 0, (main.minZ + main.maxZ) / 2);
+    f.name = 'floor';
+    group.add(f);
+  }
+  // The living room and the opening keep their herringbone.
+  const fx0 = side.minX, fx1 = main.minX, fz0 = side.minZ, fz1 = side.maxZ;
   const floorGeo = new PlaneGeometry(fx1 - fx0, fz1 - fz0);
   const uv = floorGeo.attributes.uv;
   const pos = floorGeo.attributes.position;
@@ -133,14 +151,11 @@ export function buildRoom({ colours, featureWallColour, chosenWallColour = null,
   const floor = new Mesh(floorGeo, oak);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set((fx0 + fx1) / 2, 0, (fz0 + fz1) / 2);
-  floor.name = 'floor';
+  floor.userData.floor = true;
   group.add(floor);
 
-  // Ceilings.
-  const ceilMain = new Mesh(new PlaneGeometry(main.maxX - main.minX, main.maxZ - main.minZ), ceiling);
-  ceilMain.rotation.x = Math.PI / 2;
-  ceilMain.position.set(0, H, (main.minZ + main.maxZ) / 2);
-  group.add(ceilMain);
+  // Ceilings: the gallery's is pale, with the laylight down the middle.
+  group.add(laylightCeiling());
   // The living room has a pale, lit ceiling, as a home does.
   const homeCeiling = new MeshStandardMaterial({ color: '#efebe4', roughness: 0.95, metalness: 0 });
   const ceilSide = new Mesh(new PlaneGeometry(side.maxX - side.minX + ROOM.wallThickness, side.maxZ - side.minZ), homeCeiling);
@@ -154,12 +169,12 @@ export function buildRoom({ colours, featureWallColour, chosenWallColour = null,
   wall(group, feature, { x: 0, z: main.minZ, width: mw, facing: '+z' });            // feature wall
   // Entrance wall, in three parts round the front doorway (entrance.js
   // dresses the doorway and builds the foyer beyond it).
-  for (const r of entranceRuns()) wall(group, plaster, { ...r, facing: '-z' });
-  wall(group, plaster, { x: main.maxX, z: (main.minZ + main.maxZ) / 2, width: mainLen, facing: '-x' }); // right
+  for (const r of entranceRuns()) wall(group, galleryWalls, { ...r, facing: '-z' });
+  wall(group, galleryWalls, { x: main.maxX, z: (main.minZ + main.maxZ) / 2, width: mainLen, facing: '-x' }); // right
   // Left wall, in three parts around the opening.
-  wall(group, plaster, { x: main.minX, z: (main.minZ + opening.minZ) / 2, width: opening.minZ - main.minZ, facing: '+x' });
-  wall(group, plaster, { x: main.minX, z: (opening.maxZ + main.maxZ) / 2, width: main.maxZ - opening.maxZ, facing: '+x' });
-  wall(group, plaster, { x: main.minX, z: (opening.minZ + opening.maxZ) / 2, width: opening.maxZ - opening.minZ, y0: opening.height, facing: '+x' });
+  wall(group, galleryWalls, { x: main.minX, z: (main.minZ + opening.minZ) / 2, width: opening.minZ - main.minZ, facing: '+x' });
+  wall(group, galleryWalls, { x: main.minX, z: (opening.maxZ + main.maxZ) / 2, width: main.maxZ - opening.maxZ, facing: '+x' });
+  wall(group, galleryWalls, { x: main.minX, z: (opening.minZ + opening.maxZ) / 2, width: opening.maxZ - opening.minZ, y0: opening.height, facing: '+x' });
 
   // Thickness of the opening (the reveals), so it reads as a real wall.
   // A touch deeper in tone than the walls, as the inside of a thick
@@ -190,47 +205,145 @@ export function buildRoom({ colours, featureWallColour, chosenWallColour = null,
   wall(group, plaster, { x: side.maxX, z: (opening.maxZ + side.maxZ) / 2, width: side.maxZ - opening.maxZ, facing: '-x' });
   wall(group, plaster, { x: side.maxX, z: (opening.minZ + opening.maxZ) / 2, width: opening.maxZ - opening.minZ, y0: opening.height, facing: '-x' });
 
-  group.add(shadowGap(colours));
+  // The laylight replaces the dark ceiling's downlights and shadow gap.
   group.add(skirting());
   group.add(cornerShade());
-  group.add(downlights());
   return group;
 }
 
-// The shadow gap: a slim dark recess where wall meets ceiling, with soft
-// shading gathering under it, as light does in the top of a real room.
-function shadowGap() {
-  const g = new Group();
-  const { main, side } = ROOM;
-  const H = ROOM.height;
-  const lineMat = new MeshBasicMaterial({ color: new Color('#1c1714') });
-  const glowMat = new MeshBasicMaterial({
-    map: topGlowTexture(), color: new Color('#000000'), transparent: true, opacity: 0.3,
-    depthWrite: false, side: DoubleSide,
-  });
-  const runs = [
-    // [x, z, length, rotationY] for walls of both rooms, inset 1cm from the wall.
-    [0, main.minZ + 0.01, main.maxX - main.minX, 0],
-    [0, main.maxZ - 0.01, main.maxX - main.minX, Math.PI],
-    [main.maxX - 0.01, (main.minZ + main.maxZ) / 2, main.maxZ - main.minZ, -Math.PI / 2],
-    [main.minX + 0.01, (main.minZ + main.maxZ) / 2, main.maxZ - main.minZ, Math.PI / 2],
-    [side.minX + 0.01, (side.minZ + side.maxZ) / 2, side.maxX - side.minX, Math.PI / 2],
-    [(side.minX + side.maxX) / 2, side.minZ + 0.01, side.maxX - side.minX, 0],
-    [(side.minX + side.maxX) / 2, side.maxZ - 0.01, side.maxX - side.minX, Math.PI],
-  ];
-  for (const [x, z, len, ry] of runs) {
-    const line = new Mesh(new PlaneGeometry(len, 0.03), lineMat);
-    line.position.set(x, H - 0.015, z);
-    line.rotation.y = ry;
-    g.add(line);
-    const glow = new Mesh(new PlaneGeometry(len, 0.9), glowMat);
-    glow.position.set(x, H - 0.03 - 0.45, z);
-    glow.rotation.y = ry;
-    glow.renderOrder = 2;
-    g.add(glow);
+export const CLASSIC_WALL = '#ece6db';
+export const CLASSIC_CEILING = '#ddd6ca';
+const BOARD_TILE = 4;       // metres of floor in one board texture
+
+// Pale oak boards, 20cm wide, in staggered lengths running down the room,
+// each its own shade, with a soft grain and fine dark joints.
+function boardTexture() {
+  const S = 2048;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  let seed = 31;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const px = S / BOARD_TILE;
+  const bw = 0.2 * px;
+  g.fillStyle = '#6f5840';
+  g.fillRect(0, 0, S, S);
+  for (let x = 0; x < S; x += bw) {
+    let y = -rnd() * 2 * px;
+    while (y < S) {
+      const len = (1.2 + rnd() * 1.4) * px;
+      const v = Math.round((rnd() - 0.5) * 18);
+      g.fillStyle = `rgb(${186 + v},${154 + v},${114 + v})`;
+      g.fillRect(x + 1, y + 1, bw - 2, len - 2);
+      // Grain: long soft lines along the board.
+      for (let k = 0; k < 14; k++) {
+        g.strokeStyle = `rgba(${rnd() < 0.5 ? '140,110,75' : '235,215,185'},${0.08 + rnd() * 0.12})`;
+        g.lineWidth = 0.6 + rnd() * 1.6;
+        const gx = x + 3 + rnd() * (bw - 6);
+        g.beginPath();
+        g.moveTo(gx, y + 2);
+        g.bezierCurveTo(gx + (rnd() - 0.5) * 6, y + len * 0.33, gx + (rnd() - 0.5) * 6, y + len * 0.66, gx + (rnd() - 0.5) * 4, y + len - 2);
+        g.stroke();
+      }
+      y += len;
+    }
   }
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+// The gallery ceiling: pale plaster, with a long laylight down the middle
+// of the room, frosted glass in slim glazing bars set in a deep well, as
+// in the great London galleries (owner's choice A, 4 December 2026).
+export const LAYLIGHT = { halfWidth: 1.6, margin: 1.3, depth: 0.5 };
+function laylightCeiling() {
+  const g = new Group();
+  const { main, height: H } = ROOM;
+  const { halfWidth: hw, margin, depth } = LAYLIGHT;
+  const z0 = main.minZ + margin, z1 = main.maxZ - margin;
+  const plasterCeil = new MeshBasicMaterial({ color: CLASSIC_CEILING });
+  const flat = (w, d, x, z, y, mat) => {
+    const m = new Mesh(new PlaneGeometry(w, d), mat);
+    m.rotation.x = Math.PI / 2;
+    m.position.set(x, y, z);
+    g.add(m);
+  };
+  const mw = main.maxX - main.minX;
+  // The ceiling round the opening.
+  flat(mw, z0 - main.minZ, 0, (main.minZ + z0) / 2, H, plasterCeil);
+  flat(mw, main.maxZ - z1, 0, (z1 + main.maxZ) / 2, H, plasterCeil);
+  flat(-hw - main.minX, z1 - z0, (main.minX - hw) / 2, (z0 + z1) / 2, H, plasterCeil);
+  flat(main.maxX - hw, z1 - z0, (main.maxX + hw) / 2, (z0 + z1) / 2, H, plasterCeil);
+  // The well: its sides lighter towards the glass, lit by it.
+  const wellMat = new MeshBasicMaterial({ map: wellTexture(), color: '#ffffff' });
+  const side = (w, x, z, ry) => {
+    const m = new Mesh(new PlaneGeometry(w, depth), wellMat);
+    m.position.set(x, H + depth / 2, z);
+    m.rotation.y = ry;
+    g.add(m);
+  };
+  side(z1 - z0, -hw, (z0 + z1) / 2, Math.PI / 2);
+  side(z1 - z0, hw, (z0 + z1) / 2, -Math.PI / 2);
+  side(2 * hw, 0, z0, 0);
+  side(2 * hw, 0, z1, Math.PI);
+  // The frosted glass, glowing softly, in its grid of glazing bars.
+  const glass = new Mesh(new PlaneGeometry(2 * hw, z1 - z0), new MeshBasicMaterial({ map: laylightTexture(2 * hw, z1 - z0), toneMapped: false }));
+  glass.rotation.x = Math.PI / 2;
+  glass.position.set(0, H + depth, (z0 + z1) / 2);
+  g.add(glass);
   return g;
 }
+
+function wellTexture() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#f6f1e7');
+  gr.addColorStop(1, '#cfc7b9');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 4, 128);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+function laylightTexture(w, d) {
+  const per = 160;                     // pixels per metre
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * per);
+  c.height = Math.min(4096, Math.round(d * per));
+  const g = c.getContext('2d');
+  // Brighter down the middle, as daylight through frosted glass.
+  const gr = g.createLinearGradient(0, 0, c.width, 0);
+  gr.addColorStop(0, '#efe9dd');
+  gr.addColorStop(0.5, '#fbf8f1');
+  gr.addColorStop(1, '#efe9dd');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, c.width, c.height);
+  // Glazing: fine bars round small panes about 40cm square, gathered by
+  // heavier bars into bays about 1.6m long, as in a Victorian laylight.
+  const sy = c.height / Math.round(d * per);          // canvas may be capped
+  const bars = (step, thick, colour) => {
+    g.fillStyle = colour;
+    const cols = Math.max(1, Math.round(w / step));
+    for (let i = 1; i < cols; i++) g.fillRect(Math.round((c.width * i) / cols - thick / 2), 0, thick, c.height);
+    for (let y = step * per * sy; y < c.height - 1; y += step * per * sy) g.fillRect(0, Math.round(y - thick / 2), c.width, thick);
+  };
+  bars(0.4, 2, '#e1dace');
+  bars(1.6, 6, '#c4bcad');
+  g.fillStyle = '#c4bcad';
+  g.fillRect(0, 0, c.width, 6); g.fillRect(0, c.height - 6, c.width, 6);
+  g.fillRect(0, 0, 6, c.height); g.fillRect(c.width - 6, 0, 6, c.height);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 
 // Where wall meets floor: a slim recessed shadow gap instead of a skirting
 // board, with soft contact shading up the wall and across the floor. This is
@@ -289,38 +402,6 @@ function skirting() {
   return g;
 }
 
-// Small round lights set into the ceiling, as in the reference, each with
-// a dark bronze trim and a soft halo on the ceiling around it.
-function downlights() {
-  const g = new Group();
-  const mat = new MeshBasicMaterial({ color: new Color('#f1d9a6') });
-  const trim = new MeshBasicMaterial({ color: new Color('#3a2c1f') });
-  const halo = new MeshBasicMaterial({
-    map: haloTexture(), color: new Color('#a8875a'), transparent: true, opacity: 0.35,
-    blending: AdditiveBlending, depthWrite: false,
-  });
-  const trimGeo = new RingGeometry(0.075, 0.098, 40);
-  const haloGeo = new PlaneGeometry(0.9, 0.9);
-  const geo = new CircleGeometry(0.075, 32);
-  // The room's downlights; each work's wall-washer adds its own can.
-  const spots = downlightSpots();
-  for (const [x, z] of spots) {
-    const d = new Mesh(geo, mat);
-    d.rotation.x = Math.PI / 2;
-    d.position.set(x, ROOM.height - 0.002, z);
-    const ring = new Mesh(trimGeo, trim);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(x, ROOM.height - 0.002, z);
-    const glow = new Mesh(haloGeo, halo);
-    glow.rotation.x = Math.PI / 2;
-    glow.position.set(x, ROOM.height - 0.004, z);
-    glow.renderOrder = 2;
-    glow.userData.fine = true;
-    g.add(d, ring, glow);
-  }
-  g.userData.spots = spots;
-  return g;
-}
 
 // Soft shading in the vertical corners, on both walls of each corner, so
 // the corners recede the way they do in a real room.
