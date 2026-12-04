@@ -796,3 +796,11 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .preview-bar__short { display: inline; font-weight: 600; }
   .is-preview .topbar, .is-preview .welcome > header { margin-top: 64px; }
 }
+
+/* The calmer work card (owner's request, 4 December 2026): the three
+   icons together at the top, the facts in one line, extras under "More". */
+.work-panel__icons { display: inline-flex; align-items: center; gap: 8px; }
+.work-panel__icons .zoom { gap: 8px; }
+.work-panel__facts { margin-top: 12px; font-size: var(--t14); line-height: 1.5; color: #4a413b; }
+.work-panel__price { margin-top: 4px; font-size: var(--t16); font-weight: 600; color: #1f1a1c; }
+.work-panel__more { margin-top: 8px; }

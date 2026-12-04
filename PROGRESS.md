@@ -919,6 +919,16 @@ other galleries later.
 - Measured through the whole demo tour at 1440 and 390: no change of
   turning direction on any step.
 
+### Calmer work card (approved and merged 4 December 2026)
+- The card beside a work in the room shows less at once (owner: too many
+  on the screen). Top row: "1 of 17" with zoom out, zoom in and the heart
+  together. Then title, artist and year, one line of details (size,
+  framed, medium), the price if shown, "Speak to [name]", and two quiet
+  buttons: "View in a room" and "More".
+- "More" opens "See it in your own room", "Show scale" and "View full
+  details"; it then reads "Less" (room.js workBody and onClick, visit.css).
+- Checked at 1440 and 390, with "More" open and closed.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
