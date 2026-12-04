@@ -854,6 +854,17 @@ other galleries later.
   cream, a logo with its own box keeps that colour.
 - Checked at 1440 and 390 with the test company, and with Grove's logo.
 
+### Scroll and pinch to zoom (approved and merged 4 December 2026)
+- At a work: scroll up to lean in a step, down to step back (mouse wheel
+  or trackpad, one step per flick); on phones and tablets spread two
+  fingers to lean in, pinch to step back. The minus and plus buttons stay.
+  Scrolling or pinching elsewhere in the room does nothing (index.js).
+- Zoom steps are quick (under 1.5 seconds), not a walk; walking keeps its
+  slower pace. "Looked closer" is recorded once per lean-in, by any method
+  (visit/room.js).
+- Checked at 1440 (scroll) and 390 (simulated pinch). A real phone is
+  still to try.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
