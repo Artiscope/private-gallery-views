@@ -1001,6 +1001,29 @@ other galleries later.
 - Checked at 1440 and 390 in both rooms. The two foyer lights could not be
   measured reliably in the preview; worth a check on a real phone.
 
+### Entrance redesigned as a white lobby with a black portal (approved and merged 4 December 2026)
+- The owner found the black and silver foyer "ugly" and low on premium
+  feel, and chose option B of three samples drawn in the modern room's
+  manner. It replaces the black and silver foyer described above (no red
+  runner, doors, marble, steel or glowing lines any more).
+- Foyer (entrance.js): warm white walls to 3.3m with their own soft base
+  light, a dark beamed ceiling with a black track and two spotlights, a
+  poured concrete floor, a tall deep black portal set off-centre (the
+  doorway moved to x 0.15 to 1.55, layout.js `door`), and a low black
+  bench on a recessed base (an obstacle for free walking).
+- The exhibition is wall text to the left of the portal (title.js): the
+  company name in spaced capitals, the title large over one or two lines,
+  and "Works by" the artists, left-aligned, black on white, in the
+  spotlight's oval of light.
+- The black velvet curtains now hang deep inside the portal; they still
+  part on the walk in and close on Exit. Inside the gallery the doorway
+  has a slim black frame and the black "Exit" plate.
+- Concrete textures now load for both room styles (the foyer uses them).
+- On narrow screens the visitor arrives further back (`entrance.zNarrow`)
+  so the wall text and portal fit above the panel.
+- Checked at 1440 and 390: arrival, walk in through the portal, the view
+  back from inside.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

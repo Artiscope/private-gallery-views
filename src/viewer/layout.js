@@ -20,9 +20,14 @@ export const ROOM = {
   // it, where the visitor arrives facing the exhibition title (owner's
   // request, 4 December 2026). The foyer's floor runs from the outer face
   // of the entrance wall (z = wallThickness) to foyer.maxZ.
-  door: { x0: -0.95, x1: 0.95, height: 2.6 },
-  foyer: { minX: -3, maxX: 3, maxZ: 7, height: 4.1 },
-  entrance: { x: 0, z: 6.2 },
+  // The doorway is a tall black portal set off-centre, with the title as
+  // wall text to its left (owner's choice B, 4 December 2026). The foyer is
+  // a white lobby in the modern room's manner: white walls to wallTop, a
+  // dark beamed ceiling above, a low black bench before the title.
+  door: { x0: 0.15, x1: 1.55, height: 2.6 },
+  foyer: { minX: -3, maxX: 3, maxZ: 10.4, height: 4.1, wallTop: 3.3,
+    bench: { x: -1.63, z: 2.0, length: 1.7, depth: 0.42, height: 0.42 } },
+  entrance: { x: -0.45, z: 7.5, zNarrow: 9.8 },
 };
 
 // The room's style: 'classic' (panelled, oak, downlights) or 'modern'

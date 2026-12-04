@@ -25,7 +25,9 @@ export function obstacles() {
   const { bench } = ROOM;
   const grow = (minX, maxX, minZ, maxZ) => ({ minX: minX - CLEAR, maxX: maxX + CLEAR, minZ: minZ - CLEAR, maxZ: maxZ + CLEAR });
   const { sofa, table, lamp, vase, pouf } = LIVING;
+  const fb = ROOM.foyer.bench;
   return [
+    grow(fb.x - fb.length / 2, fb.x + fb.length / 2, fb.z - fb.depth / 2, fb.z + fb.depth / 2),
     grow(bench.x - bench.length / 2, bench.x + bench.length / 2, bench.z - bench.depth / 2, bench.z + bench.depth / 2),
     grow(sofa.x0, sofa.x1, sofa.z0, sofa.z1),
     grow(table.x - table.w / 2, table.x + table.w / 2, table.z - table.l / 2, table.z + table.l / 2),
