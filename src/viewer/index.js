@@ -338,7 +338,15 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     let route = planPath([from.x, from.z], [x, z]);
     if (approach && isWalkable(approach[0], approach[1]) && Math.hypot(x - from.x, z - from.z) > 2.2
         && Math.hypot(approach[0] - from.x, approach[1] - from.z) > 0.8) {
-      route = [...planPath([from.x, from.z], approach), [x, z]];
+      // Use the head-on point only if the route carries on through it towards
+      // the work. If it would mean walking past and doubling back (as at a
+      // doorway), go straight to the work instead: a kink there swings the view.
+      const lead = planPath([from.x, from.z], approach);
+      const before = lead[lead.length - 2] ?? [from.x, from.z];
+      const ax = approach[0] - before[0], az = approach[1] - before[1];
+      const bx = x - approach[0], bz = z - approach[1];
+      const onward = (ax * bx + az * bz) / ((Math.hypot(ax, az) * Math.hypot(bx, bz)) || 1);
+      if (onward > 0.5) route = [...lead, [x, z]];
     }
     // Drop way-points that sit on top of each other.
     const pts = [];
@@ -390,8 +398,15 @@ export async function createViewer({ container, gallery, works, title, roomStyle
       const lookUp = turnEase(Math.min(1, (performance.now() - walk.start) / 700));   // ease off the start view
       const toWork = turnEase((2.6 - remaining) / 2.0);                                 // 0 until 2.6m out, 1 by 0.6m
       const travelling = walk.from.yaw + angleDiff(walk.from.yaw, travelYaw) * lookUp;
-      look.set(travelling + angleDiff(travelling, walk.yaw) * toWork,
-        walk.from.pitch * (1 - lookUp) + walk.pitch * toWork);
+      // The head never turns faster than a person's calm turn (about 100
+      // degrees a second), so no bend in the route can snap the view.
+      const want = travelling + angleDiff(travelling, walk.yaw) * toWork;
+      const dt = Math.min(0.1, (now - (walk.lastT ?? now)) / 1000) || 1 / 60;
+      const have = walk.lastYaw ?? walk.from.yaw;
+      const maxTurn = 1.75 * dt;
+      const yawNow = have + Math.max(-maxTurn, Math.min(maxTurn, angleDiff(have, want)));
+      walk.lastYaw = yawNow; walk.lastT = now;
+      look.set(yawNow, walk.from.pitch * (1 - lookUp) + walk.pitch * toWork);
     } else {
       const turnT = turnEase(t / 0.75);
       look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
@@ -402,6 +417,16 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     camera.position.y = walk.quick ? EYE : EYE + 0.009 * pace * (Math.abs(Math.sin((Math.PI * walk.length * e) / 0.72)) - 0.5);
     // The card starts to ease in for the last half second of the walk.
     if (!walk.arriving && walk.duration - (now - walk.start) < 520) { walk.arriving = true; setState({ arriving: true }); }
+    if (t >= 1 && walk.lastYaw !== undefined && Math.abs(angleDiff(walk.lastYaw, walk.yaw)) > 0.003) {
+      // The turn was held to a calm pace on the way: finish it gently before
+      // the walk counts as done, rather than snapping at the end.
+      const left = angleDiff(walk.lastYaw, walk.yaw);
+      const dt = Math.min(0.1, (now - walk.lastT) / 1000) || 1 / 60;
+      walk.lastYaw += Math.sign(left) * Math.min(Math.abs(left), 1.75 * dt);
+      walk.lastT = now;
+      look.set(walk.lastYaw, walk.pitch);
+      return;
+    }
     if (t >= 1) {
       camera.position.y = EYE;
       const done = walk.onDone;

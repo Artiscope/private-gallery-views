@@ -874,6 +874,15 @@ other galleries later.
 - Checked: from 1.3m at an angle to about 4m, the view never more than a
   degree off the work.
 
+### Smooth walk into the living room (approved and merged 4 December 2026)
+- Fixed the shake on "View in a room": the head-on finishing point sat
+  behind the doorway, so the route doubled back and the view swung. The
+  head-on point is now used only when the route carries on through it.
+- On every walk the head turns no faster than about 100 degrees a second,
+  and a turn still finishing on arrival completes gently (index.js).
+- Checked frame by frame at 1440 and 390: no reversals, no fast turns,
+  about 6 seconds into the living room.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
