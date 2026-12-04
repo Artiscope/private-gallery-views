@@ -3,10 +3,12 @@
 // company's name in small spaced capitals, the title large beneath it
 // (over two lines if long), then "Works by" and the artists. Left-aligned,
 // as a gallery letters its walls. With no title, the company's name alone.
+// Beneath, the welcome (owner's request, 4 December 2026): "Welcome,
+// [viewer]", then the salesperson's note and their name.
 import { Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture, SRGBColorSpace } from 'three';
 
 const W = 2.2;          // metres across the lettering's canvas
-const H = 1.3;          // and its height
+const H = 2.3;          // and its height
 
 // "Works by ...": each artist once, up to four, then "and N more".
 function artistsLine(artists) {
@@ -20,7 +22,7 @@ function artistsLine(artists) {
     : `Works by ${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
 }
 
-export function buildTitleWall({ title, galleryName, artists = [] }) {
+export function buildTitleWall({ title, galleryName, artists = [], welcome = {} }) {
   const name = galleryName?.trim() || '';
   const heading = title?.trim() || '';
   if (!name && !heading) return null;
@@ -68,7 +70,28 @@ export function buildTitleWall({ title, galleryName, artists = [] }) {
       y += name ? 0.1 * px : 0;
       for (const l of lines) { y += size * 1.05 * px; line(l, size, 600, '#141414'); }
     }
-    if (byline) { y += 0.14 * px; line(byline, 0.068, 500, '#4a4744'); }
+    if (byline) { y += 0.14 * px; line(byline, 0.08, 500, '#4a4744'); }
+    const who = welcome.name?.trim();
+    const note = welcome.note?.trim();
+    if (who || note) y += 0.12 * px;
+    if (who) { y += 0.15 * px; line(`Welcome, ${who}`, 0.15, 600, '#141414'); }
+    if (note) {
+      // The note in a comfortable measure, at most five lines.
+      const size = 0.095;
+      g.font = `400 ${Math.round(size * px)}px Archivo, sans-serif`;
+      const words = note.split(/\s+/);
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const next = cur ? `${cur} ${w}` : w;
+        if (g.measureText(next).width > canvas.width && cur) { lines.push(cur); cur = w; } else cur = next;
+      }
+      if (cur) lines.push(cur);
+      if (lines.length > 5) { lines.length = 5; lines[4] = `${lines[4].replace(/\s+\S*$/, '')}…`; }
+      y += 0.04 * px;
+      for (const l of lines) { y += size * 1.5 * px; line(l, size, 400, '#2a2826'); }
+      if (welcome.sign) { y += 0.11 * px; line(welcome.sign, 0.07, 500, '#5a5652'); }
+    }
     t.needsUpdate = true;
   };
   draw();

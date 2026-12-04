@@ -1039,6 +1039,21 @@ other galleries later.
   and the tour from the beginning (viewer.returnToLobby).
 - Checked at 1440 and 390, including leave and enter again.
 
+### Welcome on the lobby wall, choice card inside (approved and merged 4 December 2026)
+- No card in the lobby (owner's request). The wall text (title.js) now
+  carries the welcome under the title and artists: "Welcome, [viewer]"
+  (left out for a public show), the salesperson's note (up to five lines)
+  and their name with the gallery's. Passed in as `welcome` through
+  createViewer and buildEntrance. Screen readers get the same words from a
+  visually hidden block in the lobby.
+- The visitor is still walked in on their own after about 9 seconds; the
+  walk now ends in a new mode 'inside', where a card asks "How would you
+  like to see the works?" with "Begin the tour" and "Walk around freely"
+  (which brings up the walking guide).
+- Lobby framed closer and level (entrance z 6.7, phones 8.1) now nothing
+  covers it; lettering enlarged. Fixed the note losing every letter "s".
+- Checked at 1440 and 390.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
