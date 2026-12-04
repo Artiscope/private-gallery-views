@@ -19,8 +19,9 @@ export function downlightSpots() {
 
 export function addLights(scene) {
   if (ROOM.style === 'modern') { addModernLights(scene); return; }
-  // Soft fill so the walls between the pools of light never go grey.
-  scene.add(new HemisphereLight('#fff8f0', '#6b5038', 2.1));
+  // Daylight from the laylight overhead: a soft, even fill from above, a
+  // little warmer where it bounces off the oak.
+  scene.add(new HemisphereLight('#fbf8f2', '#8a7258', 2.2));
 
   // The room lights point down, so they pool on the floor and leave the
   // walls to the wall-washers above each work (see artworks.js). This is

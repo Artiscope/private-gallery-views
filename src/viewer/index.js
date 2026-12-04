@@ -18,7 +18,7 @@ import {
 import { colours } from '../theme.js';
 import { ROOM, setRoomStyle } from './layout.js';
 import { loadSurfaceTextures, loadConcrete, footstepsTexture } from './textures.js';
-import { buildRoom } from './room.js';
+import { buildRoom, CLASSIC_WALL } from './room.js';
 import { buildBench } from './bench.js';
 import { buildPlinth } from './plinth.js';
 import { buildLivingRoom } from './living.js';
@@ -152,7 +152,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   if (!modern) scene.add(...buildPanelling({
     placements: hang.placements,
     featureColour: gallery.feature_wall_colour || colours.featureWall,
-    wallColour: colours.plaster,
+    wallColour: CLASSIC_WALL,
     plasterMap: textures.plaster,
   }));
   // The foyer, where the visitor arrives facing the title and the doorway.

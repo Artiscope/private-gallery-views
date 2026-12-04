@@ -1075,6 +1075,22 @@ other galleries later.
 - The walk in starts 2 seconds after the lobby appears (was 9).
 - Checked at 1440 and 390. The walk itself takes about 6 seconds.
 
+### Classic room as a laylight hall (approved and merged 4 December 2026)
+- Owner found the classic room basic beside the modern one and chose
+  option A of three samples.
+- Ceiling (room.js laylightCeiling): pale plaster with a long frosted
+  glass laylight in a 50cm well down the middle (LAYLIGHT), fine glazing
+  bars gathered into bays. The dark ceiling, its round downlights and the
+  shadow gap are gone; the per-work ceiling cans stay.
+- Walls a warm off-white (CLASSIC_WALL #ece6db) for the gallery, deep
+  stepped cornice, honed dark stone skirting (panelling.js `stone`).
+  Feature wall still the company's colour.
+- Gallery floor: pale oak in wide boards running down the room (canvas
+  texture, BOARD_TILE 4m); the living room keeps its herringbone.
+- Bench: deep brown leather, button-tufted, on brass feet (bench.js).
+- Daylight fill: hemisphere #fbf8f2 / #8a7258 at 2.2.
+- Possible refinements: the laylight grid on phones, and a richer floor.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
