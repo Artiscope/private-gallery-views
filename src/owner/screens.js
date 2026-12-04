@@ -14,9 +14,9 @@ export const SWITCHES = [
   ['allow_keep', 'Keep a work', 'A heart on each work. Kept works go on the viewer’s list.'],
   ['allow_room_view', 'View in a room', 'Shows the work above the sofa in the living room.'],
   ['allow_own_room', 'Their own room', 'The viewer puts a work on a photo of their own wall. The photo stays on their device.'],
-  ['allow_call_request', 'Request a call', 'The viewer leaves a number and the staff member is told.'],
-  ['allow_whatsapp', 'WhatsApp', 'Opens a chat with the staff member.'],
-  ['allow_email', 'Email', 'Opens an email to the staff member.'],
+  ['allow_call_request', 'Request a call', 'The viewer leaves a number and the member is told.'],
+  ['allow_whatsapp', 'WhatsApp', 'Opens a chat with the member.'],
+  ['allow_email', 'Email', 'Opens an email to the member.'],
   ['allow_scale', 'Show scale', 'Shows how large the work is in the room.'],
 ];
 export const NEW_COMPANY = {
@@ -80,7 +80,7 @@ export function renderCompanies(all, { notice = '' } = {}) {
       <li class="owner-row">
         <div class="owner-row__name"><h2>${esc(c.name)}</h2>${chip(c.state)}</div>
         ${fact('Artworks from', sourceWord(c.works_source))}
-        ${fact('Staff', Number(c.salespeople) || 'None yet')}
+        ${fact('Members', Number(c.salespeople) || 'None yet')}
         ${fact('Private views this month', views || (c.state === 'paused' ? 'None while paused' : 'None yet'))}
         <a class="owner-pill" href="/admin/company/${esc(c.id)}" data-link>${c.state === 'setup' ? `Finish setting up<span class="visually-hidden"> ${esc(c.name)}</span>` : `Open ${esc(c.name)}`}</a>
       </li>`;
@@ -95,7 +95,7 @@ export function renderCompanies(all, { notice = '' } = {}) {
       <a class="button" href="/admin/new" data-link>Add a company</a>
     </section>
     <ul class="owner-list">${rows}</ul>
-    <p class="owner-foot">Only you can see this page. Each company sees its own staff, works and private views, and nothing from any other company.</p>`);
+    <p class="owner-foot">Only you can see this page. Each company sees its own members, works and private views, and nothing from any other company.</p>`);
 }
 
 // ---------- Screen 2: one company ----------
@@ -119,7 +119,7 @@ export const staffNote = (reason) => STAFF_NOTES[reason] ?? STAFF_NOTES.problem;
 // open), `password` ({ id, value }: a temporary password to show once),
 // `removing` (id of the person being taken off), `note` ({ id, text }).
 export function renderAdmins(company, admins, { adding = false, errors = {}, values = {}, password = null, removing = null, note = null } = {}) {
-  if (!company.id) return '<p class="owner-quiet">Save the company first, then add its staff here.</p>';
+  if (!company.id) return '<p class="owner-quiet">Save the company first, then add its members here.</p>';
   const person = (a) => {
     const others = admins.filter((x) => x.id !== a.id);
     const body = password?.id === a.id ? `
@@ -140,7 +140,7 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
             ${others.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}
             <option value="">Nobody, close them</option>
           </select>
-        </label>` : `<p class="owner-people__detail" tabindex="-1" data-first>${esc(a.name)} is the only staff member, so their open private views will be closed.</p>`}
+        </label>` : `<p class="owner-people__detail" tabindex="-1" data-first>${esc(a.name)} is the only member, so their open private views will be closed.</p>`}
         <div class="owner-add__acts owner-add__acts--tight">
           <button class="owner-pill owner-pill--danger" type="submit">Remove ${esc(a.name)}</button>
           <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff-cancel">Keep them</button>
@@ -148,7 +148,7 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
       </form>` : `
       <div class="owner-add__acts owner-add__acts--tight">
         <button class="owner-pill owner-pill--light" type="button" data-owner-act="${a.user_id ? 'reset-login' : 'create-login'}" data-admin="${esc(a.id)}">${a.user_id ? 'Reset their password' : 'Create their login'}<span class="visually-hidden"> for ${esc(a.name)}</span></button>
-        <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff" data-admin="${esc(a.id)}">Remove from staff<span class="visually-hidden">: ${esc(a.name)}</span></button>
+        <button class="owner-pill owner-pill--plain" type="button" data-owner-act="remove-staff" data-admin="${esc(a.id)}">Remove this member<span class="visually-hidden">: ${esc(a.name)}</span></button>
       </div>`;
     return `
     <li>
@@ -161,8 +161,8 @@ export function renderAdmins(company, admins, { adding = false, errors = {}, val
   };
   const list = admins.length
     ? `<ul class="owner-people">${admins.map(person).join('')}</ul>`
-    : '<p class="owner-quiet">No staff yet.</p>';
-  if (!adding) return `${note && !note.id ? `<p class="owner-people__note owner-people__note--top" role="status">${esc(note.text)}</p>` : ''}${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add a staff member</button>`;
+    : '<p class="owner-quiet">No members yet.</p>';
+  if (!adding) return `${note && !note.id ? `<p class="owner-people__note owner-people__note--top" role="status">${esc(note.text)}</p>` : ''}${list}<button class="owner-pill" type="button" data-owner-act="add-admin">Add a member</button>`;
   const input = (name, label, type, auto) => `
     <label class="owner-field">
       <span class="owner-field__label">${label}</span>
@@ -207,7 +207,7 @@ export function renderRemove(company, { open = false, summary = null, error = ''
       <ul class="owner-remove__list">
         <li>${plural(summary.works, 'artwork and its picture', 'artworks and their pictures')}</li>
         <li>${plural(summary.views, 'private view, whose link will stop working', 'private views, whose links will stop working')}</li>
-        <li>${plural(summary.staff, 'staff member, who will no longer be able to sign in', 'staff, who will no longer be able to sign in')}</li>
+        <li>${plural(summary.staff, 'member, who will no longer be able to sign in', 'members, who will no longer be able to sign in')}</li>
       </ul>
       <form data-form="remove-company" novalidate>
         <label class="owner-field">
@@ -258,7 +258,7 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           ${isNew
             ? '<p class="owner-quiet owner-quiet--gap">Save the company first, then add its logo here.</p>'
             : logoControl(logoUrl, { cls: ADMIN_CLASSES, attr: F, error: errors.logo })}
-          <p class="owner-quiet owner-quiet--gap">The company’s staff can also change the name, logo and colours on their “Your gallery” page.</p>
+          <p class="owner-quiet owner-quiet--gap">The company’s members can also change the name, logo and colours on their “Your gallery” page.</p>
         </section>
         <section class="owner-card">
           <h2>What viewers can do</h2>
@@ -270,7 +270,7 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           <p class="owner-card__about">Lets this company show private views inside a page of its own website or Shopify store, so its links carry its own address.</p>
           <select class="owner-input owner-input--short" ${F} id="allow_own_website" name="allow_own_website" data-own-site>${options([['on', 'On'], ['off', 'Off']], c.allow_own_website ? 'on' : 'off')}</select>
           <div data-own-site-page ${c.allow_own_website ? '' : 'hidden'}>
-            ${field({ name: 'website_page_url', label: 'The page on their website', value: c.website_page_url, error: errors.page, placeholder: 'https://', hint: 'Their staff find the code to paste, and can set this address themselves, on their “Your gallery” page. Private views open in a frame on this website only.' })}
+            ${field({ name: 'website_page_url', label: 'The page on their website', value: c.website_page_url, error: errors.page, placeholder: 'https://', hint: 'Their members find the code to paste, and can set this address themselves, on their “Your gallery” page. Private views open in a frame on this website only.' })}
           </div>
         </section>
       </div>
@@ -290,13 +290,13 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
           </div>
         </section>
         <section class="owner-card">
-          <h2>Staff</h2>
+          <h2>Members</h2>
           <p class="owner-card__about">Their phone number is the one viewers are given.</p>
           <div data-admins>${renderAdmins(c, admins)}</div>
         </section>
         <section class="owner-card">
           <h2><label for="state">State</label></h2>
-          <p class="owner-card__about">While paused, their links stop opening and their staff cannot sign in. Nothing is deleted.</p>
+          <p class="owner-card__about">While paused, their links stop opening and their members cannot sign in. Nothing is deleted.</p>
           <select class="owner-input" ${F} id="state" name="state" data-state>${options(STATES, c.state)}</select>
         </section>
       </div>

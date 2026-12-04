@@ -270,3 +270,18 @@
 [data-room-about] { display: block; margin-top: 0.5rem; }
 .field--room { max-width: 20rem; margin-bottom: 1.5rem; }
 .field--room select.field__input { width: 100%; }
+
+/* The sign-in choice at the front address: one toned panel per sign-in. */
+.signin-route {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 24px;
+  background: var(--card-low); border-radius: 20px; padding: 24px; margin-top: 16px;
+}
+.signin-route:first-of-type { margin-top: 32px; }
+.signin-route h2 { font-size: var(--t20); line-height: 1.1; }
+.signin-route p { grid-column: 1; color: var(--ink-quiet); font-size: var(--t14); }
+.signin-route .button { grid-row: 1 / span 2; grid-column: 2; }
+.staff .signin-route .button--quiet { background: #fff; }
+@media (max-width: 560px) {
+  .signin-route { grid-template-columns: 1fr; }
+  .signin-route .button { grid-row: auto; grid-column: 1; width: 100%; justify-content: center; margin-top: 8px; }
+}

@@ -663,13 +663,30 @@ other galleries later.
 - Checked with a copy of the owner's viewing (four works, 100 x 100 cm):
   5.9m before, 2.3m after; laptop and phone unchanged.
 
+### Sign-in choice and the word "Member" (approved 4 December 2026)
+- The site's front address now shows a sign-in choice (owner picked
+  sample B): "Member, Create and send private views." with "Sign in as a
+  member", and "Admin, Manage companies and settings." with "Sign in as
+  admin". Each opens its own sign-in page, unchanged apart from wording.
+  The front address no longer opens the demo; /view/demo still works.
+- Wording (owner's choice, 4 December 2026): a company's team are
+  "Members" wherever it shows: "Member sign in", and on the admin pages
+  (the list on each company, "Add a member", "Remove this member", the
+  count on the companies list, pause and remove notes). Members' own pages
+  and the emails never said "Staff". Code and database names unchanged.
+- Code: src/signin (renderChoice), src/main.js, src/owner, src/staff/shell.js,
+  src/styles/staff.css.
+- Checked at 1440 and 390 wide; both buttons click through; member pages
+  open for a test member. Admin pages checked by drawing them with
+  made-up data, not with a real admin login.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
   staff; ArtCMS when the owner returns with its project address and
   publishable key. Also left: the logo on the entrance wall in the room.
-- Nothing is waiting on `premium`; the room style choice and the modern
-  room were merged to `main` on 4 December 2026 (owner pushes).
+- Waiting on `premium`: the sign-in choice and "Member" wording, to
+  merge when the owner says "merge".
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
