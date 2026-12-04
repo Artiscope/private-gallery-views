@@ -680,7 +680,7 @@ other galleries later.
   open for a test member. Admin pages checked by drawing them with
   made-up data, not with a real admin login.
 
-### Sign-out, member details and "Your account" (approved 4 December 2026)
+### Sign-out, member details and "Your account" (approved and merged 4 December 2026)
 - Signing out, from member pages or the admin area, always lands on the
   home page. Anyone signed out who opens a member or admin page is sent
   there too.
@@ -704,8 +704,8 @@ other galleries later.
   account the owner must approve); a set-up guide for a new company's
   staff; ArtCMS when the owner returns with its project address and
   publishable key. Also left: the logo on the entrance wall in the room.
-- Waiting on `premium`: sign-out, member details and "Your account", to
-  merge when the owner says "merge".
+- Nothing is waiting on `premium`; everything above is merged to `main`
+  (owner pushes).
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
