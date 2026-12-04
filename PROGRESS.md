@@ -910,6 +910,15 @@ other galleries later.
   centimetres with their pictures), then removing them and their pictures;
   1440 and 390.
 
+### No head spin between works (approved and merged 4 December 2026)
+- Walking from one work to the next, the view turns once, the short way,
+  in one direction only, settled a little before arrival; it no longer
+  looks along the route and back (owner: it felt like a head spin). Along
+  one wall there is no turn at all. The calm turn limit (about 100
+  degrees a second) stays (index.js stepWalk).
+- Measured through the whole demo tour at 1440 and 390: no change of
+  turning direction on any step.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
