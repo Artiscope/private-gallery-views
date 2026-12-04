@@ -770,7 +770,7 @@ other galleries later.
   member's.
 - Checked in the demo at 1440 and 390 wide.
 
-### Night studio, step 1: admin area and the way in (approved 4 December 2026, on `premium`, not merged)
+### Night studio, step 1: admin area and the way in (approved and merged 4 December 2026)
 - Brief: docs/NIGHT-STUDIO-THEME.md (samples in reference/night-studio).
   The twelve colours are named in src/styles/tokens.css (--night-*).
 - Admin area (src/styles/owner.css, "Night studio" section): black page,
@@ -788,7 +788,7 @@ other galleries later.
   samples. Admin screens drawn from the real templates with made-up data
   (no admin login here).
 
-### Night studio, step 2: the members' pages (approved 4 December 2026, on `premium`, not merged)
+### Night studio, step 2: the members' pages (approved and merged 4 December 2026)
 - Every member page (class `night` on the shell and plain screens,
   staff.css "Night studio: the members' pages"): black page and top bar,
   orange line under the current menu item; views, create steps, Your
@@ -802,8 +802,7 @@ other galleries later.
   to picture the page after creating was deleted.
 - CLAUDE.md now records Night studio in its colour and design sections
   (step 3 of the brief).
-- Waiting on `premium`: Night studio steps 1 and 2, to merge when the
-  owner says "merge".
+- Night studio merged to `main` on 4 December 2026 (owner pushes).
 
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
