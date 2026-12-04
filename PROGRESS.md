@@ -865,6 +865,15 @@ other galleries later.
 - Checked at 1440 (scroll) and 390 (simulated pinch). A real phone is
   still to try.
 
+### Stepping back from a work you walked up to (approved and merged 4 December 2026)
+- When a viewer has walked up to a work freely and clicks it, they ease
+  slowly back from where they are (about two to four seconds), turning a
+  little squarer, eyes kept on the work, then the card shows. From across
+  the room, from behind, or with Next, the usual walk is unchanged
+  (index.js walkToWork, walkTo "gentle").
+- Checked: from 1.3m at an angle to about 4m, the view never more than a
+  degree off the work.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

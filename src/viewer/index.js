@@ -333,7 +333,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
 
   // `approach`: a point straight out from a work, so the last stretch is
   // walked head-on and the frame is square and still on arrival.
-  function walkTo(x, z, yaw, pitch, onDone, { approach = null, quick = false } = {}) {
+  function walkTo(x, z, yaw, pitch, onDone, { approach = null, quick = false, gentle = false } = {}) {
     const from = { x: camera.position.x, z: camera.position.z, ...look.get() };
     let route = planPath([from.x, from.z], [x, z]);
     if (approach && isWalkable(approach[0], approach[1]) && Math.hypot(x - from.x, z - from.z) > 2.2
@@ -366,9 +366,12 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     // 2026): about 1.3m a second, a gentle start and an unhurried stop,
     // never more than six seconds, and never rushing a big turn of the head.
     // A zoom step is a lean in or out, not a walk: quick and smooth.
+    // A gentle settle (stepping back from a work you walked up to) is slow
+    // and soft, about two seconds, whatever the distance.
     const duration = (quick ? Math.max(0.55, 0.35 + length / 1.8)
+      : gentle ? Math.max(1.8, 1.4 + length / 1.2, (turn / (Math.PI / 2)) * 1.4)
       : Math.min(6, Math.max(1.6, 0.9 + length / 1.3, (turn / (Math.PI / 2)) * 1.2))) * 1000;
-    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false, quick };
+    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false, quick: quick || gentle };
     if (state.arriving) setState({ arriving: false });
   }
 
@@ -378,7 +381,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     const e = walkEase(t);
     walk.curve.at(e, camera.position);
     const remaining = walk.length * (1 - e);
-    if (walk.length > 1.5) {
+    if (walk.length > 1.5 && !walk.quick) {
       // As a person walks: look the way you are going, then, over the last
       // couple of metres, turn to the work, settled before you stop.
       const ahead = walk.curve.at(Math.min(1, e + 0.4 / walk.length), new Vector3());
@@ -518,15 +521,30 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
     hideSteps();
+    const wasFree = state.mode === 'free' || (state.mode === 'walking' && state.heading === 'free');
     setState({ mode: 'walking', heading: 'work', index: i, zoom: 0, arriving: false }); // lets the controls update first
     const s = standPoint(placementOf(i), camera, insets);
     const p = placementOf(i);
     const dist = Math.hypot(p.centre[0] - s.x, p.centre[2] - s.z);
+    const arrive = () => { setState({ mode: 'work', index: i }); manageImages(i); };
+    // Already near the work and in front of it (having walked up to it
+    // freely): no walk round to a set spot. Ease back a little from where
+    // you are, turning gently square to the work, then the card shows
+    // (owner's request, 4 December 2026).
+    const ox = camera.position.x - p.centre[0], oz = camera.position.z - p.centre[2];
+    const here = Math.hypot(ox, oz);
+    const inFront = ox * p.normal[0] + oz * p.normal[2];
+    if (wasFree && here > 0.3 && inFront > 0.3 && here < dist + 2.5) {
+      let bx = (ox / here) * 0.4 + p.normal[0] * 0.6, bz = (oz / here) * 0.4 + p.normal[2] * 0.6;
+      const len = Math.hypot(bx, bz) || 1;
+      bx /= len; bz /= len;
+      const [x, z] = nearestWalkable(p.centre[0] + bx * dist, p.centre[2] + bz * dist);
+      const d = Math.hypot(p.centre[0] - x, p.centre[2] - z);
+      walkTo(x, z, Math.atan2(bx, bz), Math.atan2(p.centre[1] - EYE, d), arrive, { gentle: true });
+      return;
+    }
     const approach = [p.centre[0] + p.normal[0] * (dist + 1.2), p.centre[2] + p.normal[2] * (dist + 1.2)];
-    walkTo(s.x, s.z, s.yaw, s.pitch, () => {
-      setState({ mode: 'work', index: i });
-      manageImages(i);
-    }, { approach });
+    walkTo(s.x, s.z, s.yaw, s.pitch, arrive, { approach });
   }
 
   // ---- Picking things with the pointer ----
