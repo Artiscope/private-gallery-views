@@ -114,7 +114,7 @@ export async function renderCreate(app, me, { fromId = null, editId = null } = {
       <aside class="create-layout__aside" aria-label="What they will see">
         <p class="eyebrow">What they will see</p>
         <div class="preview-card">
-          <div class="preview-card__wall" data-preview-wall></div>
+          <div class="preview-card__wall" data-preview-wall style="background: ${/^#[0-9a-fA-F]{6}$/.test(me.gallery.feature_wall_colour || '') ? me.gallery.feature_wall_colour : '#3a1f2b'}"></div>
           <div class="preview-card__body">
             <p class="eyebrow" data-preview-kind>A private view</p>
             <p class="preview-card__title" data-preview-title></p>

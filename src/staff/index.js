@@ -22,7 +22,7 @@ export async function renderStaff(app, navigate) {
 
   // Arriving from a sign-in link.
   if (path === '/staff/sign-in' && url.searchParams.get('token_hash')) {
-    app.innerHTML = '<div class="staff staff--plain"><main class="staff-signin"><h1>Signing you in</h1></main></div>';
+    app.innerHTML = '<div class="staff staff--plain night"><main class="staff-signin"><h1>Signing you in</h1></main></div>';
     const ok = await completeSignIn(url.searchParams.get('token_hash'), url.searchParams.get('type'));
     history.replaceState(null, '', ok ? '/staff/viewings' : '/staff');
     if (!ok) { navigate('/sign-in'); return; }
@@ -55,7 +55,7 @@ export async function renderStaff(app, navigate) {
     }
   } catch (err) {
     console.warn(err);
-    app.innerHTML = `<div class="staff staff--plain"><main class="staff-signin">
+    app.innerHTML = `<div class="staff staff--plain night"><main class="staff-signin">
       <h1 tabindex="-1">This page did not load just now.</h1>
       <p class="staff-lead">Please check your connection and try again.</p>
       <div class="staff-actions"><button class="button" type="button" data-staff-act="reload">Try again</button></div></main></div>`;

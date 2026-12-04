@@ -11,7 +11,7 @@ export function shell(me, current, body) {
     ['/staff/account', 'Your account', 'account'],
   ];
   return `
-  <div class="staff">
+  <div class="staff night">
     <header class="staff-top">
       <a class="gallery-name" href="/staff/viewings" data-link>${esc(me.gallery.name)}</a>
       <nav class="staff-nav" aria-label="Member pages">
