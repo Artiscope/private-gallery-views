@@ -6,6 +6,7 @@
 // only: not uploaded, not stored, and gone when the page is closed.
 import { esc } from './html.js';
 import { formatSize, getShortlist } from '../data/index.js';
+import { attachTips } from './tips.js';
 import { keepHeart, featuresOf } from './work-bits.js';
 import { record } from '../data/activity.js';
 import { fitInside, readLength, photoWidthCm, artBox, clampCentre, stepEye } from './own-room-fit.js';
@@ -164,6 +165,9 @@ export function openOwnRoom(app, data, base) {
   closeOwnRoom();
   listeners = new AbortController();
   const { signal } = listeners;
+  // The same tooltips as in the room, for the heart and the other controls.
+  const stopTips = attachTips(app);
+  signal.addEventListener('abort', stopTips);
 
   const params = new URLSearchParams(location.search);
   const fromList = params.get('from') === 'list';
