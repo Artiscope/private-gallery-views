@@ -33,6 +33,7 @@ export function prepareRoom(data) {
         if (!canShow3D()) return null;
         viewer = await createViewer({
           container: stageElement(), gallery: data.gallery, works: data.works, title: data.viewing.exhibition_title,
+          roomStyle: data.viewing.room_style,
           onProgress: (p) => { progress = p; progressListeners.forEach((fn) => fn(p)); },
         });
         if (import.meta.env.DEV) window.__viewer = viewer;

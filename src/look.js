@@ -24,6 +24,24 @@ export const accentReadable = (hex) => contrast(hex, '#1f1a1c') >= 4.5;
 export const STAFF_CLASSES = { field: 'field', label: 'field__label', input: 'field__input', hint: 'field__hint', error: 'field__error' };
 export const ADMIN_CLASSES = { field: 'owner-field', label: 'owner-field__label', input: 'owner-input', hint: 'owner-field__hint', error: 'owner-error' };
 
+// The rooms a company can choose between for its viewers.
+export const ROOMS = [
+  ['classic', 'Classic', 'Panelled walls and an oak floor.'],
+  ['modern', 'Modern', 'White walls, a concrete floor and a black ceiling.'],
+];
+export const readRoom = (typed) => (ROOMS.some(([id]) => id === typed) ? typed : 'classic');
+export function roomControl(value, { cls = STAFF_CLASSES, attr = '' } = {}) {
+  const current = readRoom(value);
+  return `
+    <label class="${cls.field}">
+      <span class="${cls.label}">Room</span>
+      <select class="${cls.input}" name="room_style" data-room ${attr}>
+        ${ROOMS.map(([id, name]) => `<option value="${id}" ${id === current ? 'selected' : ''}>${name}</option>`).join('')}
+      </select>
+      <span class="${cls.hint}" data-room-about>${ROOMS.find(([id]) => id === current)[2]}</span>
+    </label>`;
+}
+
 // A drop-down of named colours with "Another colour", which reveals a field
 // for a colour code. `attr` is added to each control (the admin area needs
 // form="..." on its fields).
@@ -98,6 +116,10 @@ export function wireLook(root, form) {
   };
   root.addEventListener('change', (e) => {
     const kind = e.target.dataset?.colour;
+    if ('room' in (e.target.dataset ?? {})) {
+      const about = root.querySelector('[data-room-about]');
+      if (about) about.textContent = ROOMS.find(([id]) => id === e.target.value)?.[2] ?? '';
+    }
     if (kind) {
       const other = root.querySelector(`[data-other="${kind}"]`);
       other.hidden = e.target.value !== 'other';

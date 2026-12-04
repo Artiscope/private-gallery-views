@@ -1,7 +1,7 @@
 // The owner page's screens, written as plain text templates. Nothing here
 // talks to the database, so the screens can be checked on their own.
 import { esc } from '../visit/html.js';
-import { colourControl, readColour, logoControl, readPage, ADMIN_CLASSES } from '../look.js';
+import { colourControl, readColour, logoControl, readPage, roomControl, readRoom, ADMIN_CLASSES } from '../look.js';
 
 export const STATES = [['live', 'Live'], ['setup', 'Being set up'], ['paused', 'Paused']];
 export const SOURCES = [
@@ -23,7 +23,7 @@ export const NEW_COMPANY = {
   id: null, protected: false, name: '', logo: '', accent_colour: '', feature_wall_colour: '', privacy_notice_url: '',
   external_id: '', state: 'setup', works_source: 'manual', works_source_address: '',
   allow_keep: true, allow_room_view: true, allow_call_request: false, allow_whatsapp: false, allow_email: false, allow_scale: false, allow_own_room: false,
-  allow_own_website: false, website_page_url: '',
+  allow_own_website: false, website_page_url: '', room_style: 'classic',
 };
 
 const stateWord = (s) => STATES.find(([k]) => k === s)?.[1] ?? s;
@@ -253,6 +253,7 @@ export function renderCompany(company, admins, { notice = '', errors = {}, title
             ${field({ name: 'privacy_notice_url', label: 'Privacy notice link', value: c.privacy_notice_url, error: errors.privacy_notice_url, placeholder: 'https://' })}
             ${colourControl('wall', c.feature_wall_colour, { cls: ADMIN_CLASSES, attr: F, error: errors.wall })}
             ${colourControl('accent', c.accent_colour, { cls: ADMIN_CLASSES, attr: F, error: errors.accent })}
+            ${roomControl(c.room_style, { cls: ADMIN_CLASSES, attr: F })}
           </div>
           ${isNew
             ? '<p class="owner-quiet owner-quiet--gap">Save the company first, then add its logo here.</p>'
@@ -315,6 +316,7 @@ export function readCompany(get) {
     name: text('name').slice(0, 200),
     accent_colour: accent.value,
     feature_wall_colour: wall.value,
+    room_style: readRoom(text('room_style')),
     privacy_notice_url: text('privacy_notice_url') || null,
     state: text('state'),
     works_source: source,

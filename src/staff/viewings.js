@@ -26,7 +26,7 @@ export async function renderViewings(app, me, { notice = '' } = {}) {
           ? `<p class="eyebrow">Public show</p><h2 class="viewing__name">${esc(v.exhibition_title)}</h2>`
           : `<h2 class="viewing__name"><a href="/staff/viewings/${v.id}" data-link>${esc(v.collector_name)}</a></h2>`}
         ${need ? `<p class="viewing__needs">${need.kind === 'call' ? `Would like a call, ${esc(timeOfDay(need.time))}` : 'Sent you their shortlist'}, ${formatDate(need.at)}</p>` : ''}
-        <p class="viewing__meta">Sent ${formatDate(v.created_at)}. ${v.workCount} ${v.workCount === 1 ? 'work' : 'works'}${v.exhibition_title ? `, ${esc(v.exhibition_title)}` : ''}.</p>
+        <p class="viewing__meta">Sent ${formatDate(v.created_at)}. ${v.workCount} ${v.workCount === 1 ? 'work' : 'works'}${v.exhibition_title ? `, ${esc(v.exhibition_title)}` : ''}${v.room_style ? `, ${v.room_style === 'modern' ? 'modern' : 'classic'} room` : ''}.</p>
         <p class="viewing__status">${[
           v.kind === 'show' ? 'Public, nothing recorded' : (openings.get(v.id) ? `Opened ${formatDate(openings.get(v.id).last)}` : 'Not opened yet'),
           closed ? `Closed${v.closed_at ? ` on ${formatDate(v.closed_at)}` : ` on ${formatDate(v.ends_at)}`}` : `Open until ${formatDate(v.ends_at)}`,

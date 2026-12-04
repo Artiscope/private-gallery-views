@@ -630,12 +630,37 @@ other galleries later.
   size is right for things on the same wall as the measured object).
 - Possible later: the simple live camera view; offering it in public shows.
 
+### The modern room (approved and merged 4 December 2026)
+- Built to docs/MODERN-ROOM.md and the agreed sample
+  (reference/modern-room-agreed-sample.png). Used when a private view's
+  room style is Modern; the classic room is unchanged.
+- Smooth warm white walls 3m high with a shadow gap at the foot, a black
+  upright on the left wall, a dark beamed ceiling with black track 75cm
+  out from each wall and across the far end, one spotlight per work
+  aimed just above it, soft shadows under frames and the plinth.
+- Poured concrete floor, generated (not downloaded) by
+  scripts/make-concrete.mjs into public/textures/concrete-*.jpg.
+- Slim black frames with wide white mounts; a black plinth in place of
+  the velvet bench. Exhibition title set smaller under the wall line,
+  and left off if a tall work on the entrance wall would reach it.
+- Shadows are soft painted ones, not real-time shadows, to keep phones
+  smooth (as the brief asks).
+- Demo links: /view/demo-modern and /view/demo-modernfour.
+- Code: src/viewer/room.js (buildModernRoom), lighting.js, artworks.js,
+  hang.js (frame style), layout.js (setRoomStyle), plinth.js, title.js,
+  textures.js; src/visit/room.js passes the room style in.
+- Checked: pictures beside the sample at 1440 and 390 wide
+  (reference/modern-room-checks), classic room unchanged, no errors,
+  `npm test` passes. Not checked: a real phone, the live site.
+- Open questions (below) for the modern room.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
   staff; ArtCMS when the owner returns with its project address and
   publishable key. Also left: the logo on the entrance wall in the room.
-- Nothing is waiting on `premium`; everything above is merged to `main`.
+- Nothing is waiting on `premium`; the room style choice and the modern
+  room were merged to `main` on 4 December 2026 (owner pushes).
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
@@ -728,3 +753,10 @@ other galleries later.
 - Real privacy notice URL, and how long to keep activity (brief says
   [12 months, to confirm]); the clear-out waits for this.
 - Which address emails come from (for example viewings@yourgallery.com).
+- Modern room: should a company's wall colour be used (for example on
+  the far wall), or every wall stay white?
+- Modern room: restyle the living room behind "View in a room" to match?
+- Modern room: keep the generated concrete, or download a photographed one?
+- "Your gallery" page says "The white walls and oak floor stay"; not true
+  for the modern room. Proposed: "The walls and floor are set by the room
+  style you choose".

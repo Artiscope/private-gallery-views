@@ -62,7 +62,7 @@ export async function getMe() {
   const session = await getSession();
   if (!session) return null;
   const { data } = await db().from('staff')
-    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, allow_own_website, website_page_url, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_room )')
+    .select('id, name, email, phone, whatsapp, must_change_password, gallery:galleries ( id, name, logo, accent_colour, feature_wall_colour, room_style, allow_own_website, website_page_url, allow_keep, allow_room_view, allow_call_request, allow_whatsapp, allow_email, allow_scale, allow_own_room )')
     .eq('user_id', session.user.id).maybeSingle();
   if (data) {
     ownPage = data.gallery?.allow_own_website && data.gallery.website_page_url ? data.gallery.website_page_url : '';
@@ -193,7 +193,7 @@ export async function setArchived(id, archived) {
 // ---------- Private views ----------
 export async function listViewings() {
   const { data, error } = await db().from('viewings')
-    .select('id, kind, slug, token, collector_name, exhibition_title, created_at, ends_at, closed_at, staff_id, viewing_works ( count )')
+    .select('id, kind, slug, token, collector_name, exhibition_title, room_style, created_at, ends_at, closed_at, staff_id, viewing_works ( count )')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return data.map((v) => ({ ...v, workCount: v.viewing_works?.[0]?.count ?? 0 }));
@@ -201,7 +201,7 @@ export async function listViewings() {
 
 export async function getViewingForCopy(id) {
   const { data, error } = await db().from('viewings')
-    .select('id, collector_name, exhibition_title, note, show_prices, viewing_works ( work_id, position, is_lead )')
+    .select('id, collector_name, exhibition_title, note, show_prices, room_style, viewing_works ( work_id, position, is_lead )')
     .eq('id', id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -210,11 +210,11 @@ export async function getViewingForCopy(id) {
 }
 
 /** @returns {Promise<{ token: string }>} */
-export async function createViewing({ kind = 'private', slug = null, collectorName, note, exhibitionTitle, workIds, leadId, showPrices, endsAt }) {
+export async function createViewing({ kind = 'private', slug = null, collectorName, note, exhibitionTitle, workIds, leadId, showPrices, endsAt, roomStyle = null }) {
   const { data, error } = await db().rpc('create_viewing', {
     p: {
       kind, slug, collector_name: collectorName, note, exhibition_title: exhibitionTitle,
-      work_ids: workIds, lead_work_id: leadId, show_prices: showPrices, ends_at: endsAt,
+      work_ids: workIds, lead_work_id: leadId, show_prices: showPrices, ends_at: endsAt, room_style: roomStyle,
     },
   });
   if (error) throw error;

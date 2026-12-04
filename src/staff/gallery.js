@@ -4,7 +4,7 @@ import { esc } from '../visit/html.js';
 import { shell } from './shell.js';
 import { colourControl, readColour, logoControl, checkLogo, wireLook, WALLS, ACCENTS } from '../look.js';
 import { pictureUrl, uploadLogo, saveMyGallery, removePictures, privateEmbedCode } from '../data/staff-source.js';
-import { ownWebsiteCard, readPage } from '../look.js';
+import { ownWebsiteCard, readPage, roomControl, readRoom } from '../look.js';
 
 const FEATURES = [
   ['allow_keep', 'Keep a work'], ['allow_room_view', 'View in a room'], ['allow_own_room', 'Their own room'], ['allow_call_request', 'Request a call'],
@@ -39,6 +39,11 @@ export function galleryPage(me, { logoUrl = '', notice = '', errors = {}, values
             ${logoControl(logoUrl, { error: errors.logo })}
           </section>
           ${g.allow_own_website ? ownWebsiteCard({ code: privateEmbedCode(), value: g.website_page_url, error: errors.page }) : ''}
+          <section class="look-card">
+            <h2>Your room</h2>
+            <p class="look-card__about">The room your viewers walk through. Your works hang at their real sizes in either.</p>
+            ${roomControl(g.room_style)}
+          </section>
           <section class="look-card">
             <h2>Colours</h2>
             <p class="look-card__about">The white walls and oak floor stay. You choose the main wall and the accent.</p>
@@ -98,7 +103,7 @@ export async function renderGallery(app, me, navigate, { notice = '' } = {}) {
     if (accent.error) errors.accent = accent.error;
     const logoProblem = checkLogo(file);
     if (logoProblem) errors.logo = logoProblem;
-    const values = { name, feature_wall_colour: wall.value, accent_colour: accent.value };
+    const values = { name, feature_wall_colour: wall.value, accent_colour: accent.value, room_style: readRoom(get('room_style')) };
     if (me.gallery.allow_own_website) {
       const page = readPage(get('website_page_url'));
       if (page.error) errors.page = page.error;

@@ -1,6 +1,7 @@
 // Create a private view: one screen, three steps, then the link to copy.
 import { esc } from '../visit/html.js';
 import { shell } from './shell.js';
+import { roomControl, readRoom, ROOMS } from '../look.js';
 import { listWorks, thumbUrls, createViewing, getViewingForCopy, viewingLink, showLink, embedCode } from '../data/staff-source.js';
 
 // "Spring Exhibition 2027" becomes "spring-exhibition-2027".
@@ -87,6 +88,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
             <label class="choice"><input type="radio" name="prices" value="yes" ${copy?.show_prices === false ? '' : 'checked'}><span>Show prices</span></label>
             <label class="choice"><input type="radio" name="prices" value="no" ${copy?.show_prices === false ? 'checked' : ''}><span>Hide prices</span></label>
           </div></fieldset>
+        <div class="field--room">${roomControl(copy?.room_style ?? me.gallery.room_style)}</div>
         <label class="field field--short"><span class="field__label">Link stays open until</span>
           <span class="field__hint">After this date the link shows a polite closed page.</span>
           <input class="field__input" type="date" name="ends" value="${toDateInput(defaultEnd)}" min="${toDateInput(new Date(Date.now() + 86400000))}">
@@ -153,7 +155,9 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
     preview.note.hidden = !note;
     const n = state.chosen.length;
     const prices = show ? 'no prices' : (form.elements.prices.value === 'yes' ? 'prices shown' : 'prices hidden');
-    preview.meta.textContent = `${n} ${n === 1 ? 'work' : 'works'}, ${prices}, open until ${longDate(form.elements.ends.value)}`;
+    const room = ROOMS.find(([id]) => id === readRoom(form.elements.room_style.value))[1].toLowerCase();
+    preview.meta.textContent = `${n} ${n === 1 ? 'work' : 'works'}, ${room} room, ${prices}, open until ${longDate(form.elements.ends.value)}`;
+    form.querySelector('[data-room-about]').textContent = ROOMS.find(([id]) => id === readRoom(form.elements.room_style.value))[2];
     const lead = state.lead ? byId.get(state.lead) : null;
     preview.wall.innerHTML = lead && thumbs.get(lead.image_thumb) ? `<img src="${esc(thumbs.get(lead.image_thumb))}" alt="">` : '';
   }
@@ -260,6 +264,7 @@ export async function renderCreate(app, me, { fromId = null } = {}) {
         kind: isShow() ? 'show' : 'private', slug: isShow() ? slug : null,
         collectorName: isShow() ? null : collector, note: form.elements.note.value.trim(), exhibitionTitle: exhibition,
         workIds: state.chosen, leadId: state.lead, showPrices: form.elements.prices.value === 'yes', endsAt: endsAt.toISOString(),
+        roomStyle: readRoom(form.elements.room_style.value),
       });
       if (isShow()) showShowCreated(app, exhibition, slug, endsAt);
       else showCreated(app, me, collector, token, endsAt);

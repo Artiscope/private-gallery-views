@@ -16,16 +16,17 @@ import {
   CatmullRomCurve3, Group, CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator,
 } from 'three';
 import { colours } from '../theme.js';
-import { ROOM } from './layout.js';
-import { loadSurfaceTextures, footstepsTexture } from './textures.js';
+import { ROOM, setRoomStyle } from './layout.js';
+import { loadSurfaceTextures, loadConcrete, footstepsTexture } from './textures.js';
 import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
+import { buildPlinth } from './plinth.js';
 import { buildLivingRoom } from './living.js';
 import { buildTitleWall } from './title.js';
 import { buildPanelling } from './panelling.js';
 import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
-import { autoHang, fitsAboveSofa, sofaPlacement } from './hang.js';
+import { autoHang, fitsAboveSofa, sofaPlacement, setFrameStyle } from './hang.js';
 import { buildArtworks } from './artworks.js';
 import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, stepBackPoint } from './navigation.js';
 import { buildScaleFigure, placeFigure } from './scale-figure.js';
@@ -105,11 +106,16 @@ function fitFov(camera, insets) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
-export async function createViewer({ container, gallery, works, title, onProgress }) {
+export async function createViewer({ container, gallery, works, title, roomStyle, onProgress }) {
+  // Classic (panelled, oak) or modern (white walls, dark ceiling, concrete).
+  setRoomStyle(roomStyle);
+  setFrameStyle(ROOM.style);
+  const modern = ROOM.style === 'modern';
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  // The modern room is dimmer: the art is the brightest thing in it.
+  renderer.toneMappingExposure = modern ? 1.05 : 1.2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmallTouch() ? 1.5 : 2));
   renderer.domElement.className = 'viewer-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -136,23 +142,23 @@ export async function createViewer({ container, gallery, works, title, onProgres
   // the room is then built to that size.
   const hang = autoHang(works);
 
-  const textures = await loadSurfaceTextures(renderer);
+  const textures = { ...(await loadSurfaceTextures(renderer)), ...(modern ? await loadConcrete(renderer) : {}) };
   const roomGroup = buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, textures });
-  const benchGroup = buildBench(colours);
+  const benchGroup = modern ? buildPlinth() : buildBench(colours);
   const livingGroup = buildLivingRoom();
   scene.add(roomGroup, benchGroup, livingGroup);
-  // Panelled walls, set out round the works as they hang.
-  scene.add(...buildPanelling({
+  // Panelled walls, set out round the works as they hang (classic room).
+  if (!modern) scene.add(...buildPanelling({
     placements: hang.placements,
     featureColour: gallery.feature_wall_colour || colours.featureWall,
     wallColour: colours.plaster,
     plasterMap: textures.plaster,
   }));
-  const titleWall = buildTitleWall({ title, galleryName: gallery?.name });
+  const titleWall = buildTitleWall({ title, galleryName: gallery?.name, placements: hang.placements });
   if (titleWall) scene.add(titleWall);
   addLights(scene);
   scene.traverse((o) => {
-    if (o.material?.userData.reflective) {
+    if (o.material?.userData?.reflective) {
       o.material.envMap = reflections;
       o.material.envMapIntensity = o.material.userData.reflective;
     }
@@ -189,9 +195,10 @@ export async function createViewer({ container, gallery, works, title, onProgres
     pmrem.dispose();
     target.dispose();
     floor.material.envMap = roomReflection;
-    floor.material.envMapIntensity = 1.5;
+    // Concrete has a softer sheen than oiled oak.
+    floor.material.envMapIntensity = modern ? 0.55 : 1.5;
     box.boxMin.value.set(ROOM.main.minX, 0, ROOM.main.minZ);
-    box.boxMax.value.set(ROOM.main.maxX, ROOM.height, ROOM.main.maxZ);
+    box.boxMax.value.set(ROOM.main.maxX, ROOM.wallTop ?? ROOM.height, ROOM.main.maxZ);
     box.boxCapture.value.copy(capture.position);
     box.boxOn.value = 1;
     floor.material.needsUpdate = true;

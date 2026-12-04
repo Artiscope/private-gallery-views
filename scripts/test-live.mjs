@@ -143,5 +143,12 @@ check(badShow.status === 404, 'odd show addresses are not found');
 // Tidy: remove the test call requests made by this run.
 await adminDb.from('call_requests').delete().eq('phone', '07700 900123');
 
+// Remove this run's own test view and everything recorded against it.
+await adminDb.from('events').delete().eq('viewing_id', links.openId);
+await adminDb.from('call_requests').delete().eq('viewing_id', links.openId);
+await adminDb.from('viewing_works').delete().eq('viewing_id', links.openId);
+const { error: cleanError } = await adminDb.from('viewings').delete().eq('id', links.openId);
+if (cleanError) console.log(`Note: could not remove this run's test view: ${cleanError.message}`);
+
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll live checks passed');
 process.exit(failed ? 1 : 0);
