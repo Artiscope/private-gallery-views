@@ -5,7 +5,7 @@ export const MIN_PASSWORD = 10;
 export function renderChoosePassword({ message = '' } = {}) {
   document.title = 'Choose your own password';
   return `
-  <div class="staff staff--plain">
+  <div class="staff staff--plain night">
     <main class="staff-signin">
       <p class="eyebrow">Private views</p>
       <h1 tabindex="-1">Choose your own password</h1>
@@ -32,7 +32,7 @@ export function renderChoosePassword({ message = '' } = {}) {
 export function renderPaused() {
   document.title = 'Account paused';
   return `
-  <div class="staff staff--plain">
+  <div class="staff staff--plain night">
     <main class="staff-signin">
       <h1 tabindex="-1">This account is paused.</h1>
       <p class="staff-lead">Your private view links are closed for now, and nothing has been deleted. Please speak to the person who set up your account.</p>
@@ -44,7 +44,7 @@ export function renderPaused() {
 export function renderNotStaff() {
   document.title = 'Not set up yet';
   return `
-  <div class="staff staff--plain">
+  <div class="staff staff--plain night">
     <main class="staff-signin">
       <h1 tabindex="-1">This account is not set up for a gallery yet.</h1>
       <p class="staff-lead">Please ask your gallery to add you, then sign in again.</p>

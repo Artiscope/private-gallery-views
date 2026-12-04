@@ -12,7 +12,7 @@ export function renderSignIn({ side = 'staff', message = '', email = '' } = {}) 
   const now = SIDES[side] ?? SIDES.staff;
   document.title = side === 'admin' ? 'Admin sign in' : 'Member sign in';
   return `
-  <div class="staff staff--plain">
+  <div class="staff staff--plain night">
     <main class="staff-signin">
       <a class="signin-back" href="/" data-link>Home</a>
       <p class="eyebrow">Private views</p>
@@ -48,7 +48,7 @@ export function renderChoice() {
       </section>`;
   };
   return `
-  <div class="staff staff--plain">
+  <div class="staff staff--plain night">
     <main class="staff-signin">
       <p class="eyebrow">Private views</p>
       <h1 tabindex="-1">Sign in</h1>

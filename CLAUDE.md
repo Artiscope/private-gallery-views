@@ -50,6 +50,13 @@ screen against this list before showing it to me.
 
 ### Colour and surface
 - House colours only. Brass is an accent, about 10% of any screen.
+- Night studio for the admin area, the sign-in pages and the members'
+  pages (my choice, 4 December 2026; docs/NIGHT-STUDIO-THEME.md): black
+  about 60%, cream about 30%, warm orange only for the one thing to press
+  next on each screen and the "Live" marker. Never orange words on cream.
+  Never a cream card inside a charcoal card, or the other way round.
+  Viewers' pages and the 3D room do not use it: they keep each company's
+  own colours (from its logo, or as chosen on "Your gallery").
 - No gradients on interface surfaces, no glows, no neon, no purple-blue.
 - No drop-shadow cards, no floating blobs or decorative shapes.
 - The quieter actions on the room's glass panels are soft raised buttons
@@ -87,13 +94,28 @@ screen against this list before showing it to me.
 ## Colours
 - Plaster wall      #f4f2ee (gallery white; was #e9dfcd)
 - Main wall (room)  #2c3b33 (deep green, panelled; chosen 2 December 2026)
-- Aubergine         #3a1f2b (was the main wall; still the accent on staff pages)
+- Aubergine         #3a1f2b (was the main wall; no longer used on staff pages)
 - Oak floor         #b4895c (natural oak; was #2a1b12)
 - Brass             #c9a35c
 - Bench velvet      #27483f
 - UI panel          #1b1317
 - UI text           #efe6d6
 - UI quiet text     #b3a895
+
+Night studio (admin area, sign-in and members' pages; named in
+src/styles/tokens.css as --night-*):
+- Black             #0d0d0d (page, top bar, words on cream or orange)
+- Cream             #f3ead9 (main content, words on black)
+- Warm orange       #f58a3c (the one button to press next, "Live"); hover #ff9d55
+- Charcoal          #171615 (supporting cards)
+- Charcoal, raised  #232120 (fields and quiet buttons on black or charcoal)
+- Charcoal, button  #302d2b (quiet buttons on charcoal cards)
+- Warm grey         #a39a8b (quiet words on black or charcoal)
+- Brown grey        #5b5346 (quiet words on cream)
+- Light cream       #fffaf1 (fields on cream)
+- Deep cream        #e9dfcb (logo box, small tiles on cream)
+- Sand              #e3d8c3 ("Being set up" marker on cream)
+- Error on cream    #9a3f2b; error on black or charcoal #e88a72
 
 ## Technical rules
 - Vite + three.js (current stable), plain JavaScript modules, no

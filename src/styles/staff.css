@@ -306,3 +306,149 @@
 /* Created: the message the member's email or WhatsApp opens with. */
 .created__about { margin-top: 24px; }
 .created__message { margin-top: 12px; max-width: 38rem; padding: 16px 20px; border-radius: var(--r-control); background: var(--card); color: var(--ink); font-size: var(--t14); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ================= Night studio: the way in ================= */
+/* The home page and both sign-in pages (owner's choice, 4 December 2026;
+   docs/NIGHT-STUDIO-THEME.md). Black page, the form on a cream card, the
+   one thing to press in orange. */
+body:has(.night) { background: var(--night-black); }
+.staff.night {
+  --ink: var(--night-cream); --ink-quiet: var(--night-grey); --ink-brass: var(--night-orange); --card-low: var(--night-raised);
+  background: var(--night-black); color: var(--night-cream); color-scheme: dark;
+}
+.night :focus-visible { outline-color: var(--night-orange); }
+.night .staff-signin .eyebrow { color: var(--night-orange); }
+.night .staff-signin h1 { color: var(--night-cream); }
+.night .staff-signin > .staff-lead { color: var(--night-grey); }
+.night .signin-back { background: var(--night-raised); color: var(--night-cream); }
+.night .signin-back:hover { background: var(--night-button); }
+.night .button { background: var(--night-orange); color: var(--night-black); min-height: 48px; }
+.night .button:hover { background: var(--night-orange-up); }
+
+/* The sign-in form: cream, with black words and light cream fields. */
+.night .staff-signin .staff-form {
+  margin-top: 24px; padding: 32px; border-radius: var(--r-card);
+  background: var(--night-cream); color: var(--night-black); color-scheme: light;
+  --ink: var(--night-black); --ink-quiet: var(--night-brown);
+}
+.night .staff-signin .staff-form :focus-visible { outline-color: var(--night-black); }
+.night .staff-signin .staff-form .field:first-child { margin-top: 0; }
+.night .staff-signin .staff-form .field__input { background: var(--night-light); color: var(--night-black); }
+.night .staff-signin .staff-form .field__error { color: var(--night-error-cream); }
+.night .staff-signin .staff-form .field__input[aria-invalid="true"] { outline-color: var(--night-error-cream); }
+
+/* The home page: Member, the usual way in, on cream; Admin on charcoal. */
+.night .signin-route { background: var(--night-charcoal); color: var(--night-cream); }
+.night .signin-route h2 { color: var(--night-cream); }
+.night .signin-route p { color: var(--night-grey); }
+.night .signin-route:first-of-type { background: var(--night-cream); color: var(--night-black); }
+.night .signin-route:first-of-type :focus-visible { outline-color: var(--night-black); }
+.night .signin-route:first-of-type h2 { color: var(--night-black); }
+.night .signin-route:first-of-type p { color: var(--night-brown); }
+.staff.night .signin-route .button--quiet { background: var(--night-button); color: var(--night-cream); }
+.staff.night .signin-route .button--quiet:hover { background: #3c3835; }
+@media (max-width: 599px) { .night .staff-signin .staff-form { padding: 24px; } }
+
+/* ================= Night studio: the members' pages ================= */
+/* Step 2 of docs/NIGHT-STUDIO-THEME.md. Black page and top bar, cream for
+   the main content, charcoal for supporting pieces, orange only for the one
+   thing to press next. Replaces the aubergine accent on these pages. */
+.staff.night {
+  --paper: var(--night-black); --feature-wall: var(--night-orange); --plaster: var(--night-black);
+  --card: var(--night-charcoal); --card-low: var(--night-raised);
+  --text: var(--night-cream); --quiet: var(--night-grey);
+}
+.night .gallery-name { color: var(--night-cream); }
+.night .staff-nav__link { color: var(--night-grey); }
+.night .staff-nav__link:hover, .night .staff-nav__link[aria-current="page"] { color: var(--night-cream); }
+.night .staff-nav__link[aria-current="page"] { text-decoration-color: var(--night-orange); }
+.night .staff-head h1, .night .created h1 { color: var(--night-cream); }
+.night .staff-notice { color: var(--night-cream); }
+.night .field__error { color: var(--night-error-dark); }
+.night .field__input[aria-invalid="true"] { outline-color: var(--night-error-dark); }
+
+/* On the black page: soft buttons and fields in raised charcoal. */
+.night .text-link { background: var(--night-raised); color: var(--night-cream); }
+.night .text-link:hover { background: var(--night-button); }
+.night .button--quiet, .night .look-logo__choose, .night .look-logo__remove { background: var(--night-raised); color: var(--night-cream); }
+.night .button--quiet:hover, .night .look-logo__choose:hover { background: var(--night-button); }
+.night .field__input { background: var(--night-raised); color: var(--night-cream); }
+.night .field__input::placeholder { color: var(--night-grey); }
+.night .field__label { color: var(--night-cream); }
+.night .field__input[type="date"] { color-scheme: dark; }
+
+/* Cream: the main content. Black words, light cream fields, black quiet
+   buttons; never orange words. */
+.night .viewing, .night .create__step, .night .look-card, .night .work-form, .night .act-list li, .night .act-work, .night .remove-confirm {
+  background: var(--night-cream); color: var(--night-black); color-scheme: light;
+  --ink: var(--night-black); --ink-quiet: var(--night-brown); --ink-brass: var(--night-brown);
+  --card: var(--night-deep); --card-low: var(--night-deep); --feature-wall: var(--night-black); --plaster: var(--night-cream);
+}
+.night .work-form { padding: 32px; border-radius: var(--r-card); }
+.night .viewing :focus-visible, .night .create__step :focus-visible, .night .look-card :focus-visible, .night .work-form :focus-visible, .night .remove-confirm :focus-visible { outline-color: var(--night-black); }
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .text-link,
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .button,
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .button--quiet,
+.night :is(.look-card, .work-form) :is(.look-logo__choose, .look-logo__remove) { background: var(--night-black); color: var(--night-cream); font-weight: 600; }
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) :is(.text-link, .button):hover { background: var(--night-raised); }
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .field__input { background: var(--night-light); color: var(--night-black); }
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .field__input::placeholder { color: var(--night-brown); }
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .field__label { color: var(--night-black); }
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .field__error { color: var(--night-error-cream); }
+.night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .field__input[aria-invalid="true"] { outline-color: var(--night-error-cream); }
+.night :is(.create__step, .work-form) .field__input[type="date"] { color-scheme: light; }
+.night .work-form .button[type="submit"] { background: var(--night-orange); color: var(--night-black); }
+.night .work-form .button[type="submit"]:hover { background: var(--night-orange-up); }
+
+/* My viewings. */
+.night .viewing-group > .eyebrow { color: var(--night-grey); }
+.night .viewing__needs { color: var(--night-black); }
+.night .viewing--closed { background: var(--night-deep); }
+.night .viewing--closed .viewing__name, .night .viewing--closed .viewing__status { color: var(--night-brown); }
+.night .viewing--closed .text-link { background: var(--night-black); }
+
+/* Create a private view and Change works. */
+.night .choice { background: var(--night-deep); color: var(--night-black); }
+.night .choice:has(input:checked) { background: var(--night-black); color: var(--night-cream); }
+.night .choice input { accent-color: var(--night-cream); }
+.night .create__step .count, .night .order__num { color: var(--night-brown); }
+.night .create__works h3 { color: var(--night-brown); }
+.night .pick__wall { background: var(--night-deep); }
+.night .pick__label:has(input:checked) .pick__wall { outline-color: var(--night-black); }
+.night .pick__label input, .night .order__lead input { accent-color: var(--night-black); }
+.night .order { background: var(--night-light); }
+.night .order__lead:has(input:checked) { color: var(--night-black); }
+.night .order__moves .text-link { background: var(--night-deep); color: var(--night-black); font-weight: 600; }
+.night .create-layout__aside > .eyebrow { color: var(--night-grey); }
+.night .create-layout__aside .staff-note { color: var(--night-grey); }
+
+/* Created and saved: the message and the link on charcoal. */
+.night .created .eyebrow { color: var(--night-orange); }
+.night .created .staff-actions .button ~ .button { background: var(--night-raised); color: var(--night-cream); }
+.night .created .staff-actions .button ~ .button:hover { background: var(--night-button); }
+.night .created__link, .night .created__message, .night .created__code { background: var(--night-charcoal); color: var(--night-cream); }
+
+/* Works library: works on charcoal tiles, like small walls. */
+.night .lib-card__link { color: var(--night-cream); }
+.night .lib-card__wall { background: var(--night-charcoal); }
+.night .lib-card__nopic, .night .lib-card__meta, .night .staff-tools__count { color: var(--night-grey); }
+.night .lib-card__link:hover .lib-card__title { color: var(--night-grey); }
+.night .lib-card__pick input { accent-color: var(--night-orange); }
+.night .lib-card:has([data-pick]:checked) .lib-card__wall { outline-color: var(--night-cream); }
+.night .work-form__preview { background: var(--night-deep); color: var(--night-brown); }
+
+/* Your gallery. */
+.night .look-logo__box { background: #fff; color: var(--night-brown); }
+.night .look-list span:last-child { color: var(--night-brown); }
+.night .own-site__steps > li::before { color: var(--night-brown); }
+.night .own-site__code { background: var(--night-light); color: var(--night-black); }
+
+/* Activity. */
+.night .act-section h2 { color: var(--night-cream); }
+.night .act-big { color: var(--night-cream); }
+.night .act-work__notes { color: var(--night-brown); }
+.night .act-work__time { color: var(--night-black); }
+.night .act-work--unseen .act-work__time { color: var(--night-brown); }
+
+/* The members' plain screens (choose a password, paused, not set up). */
+.night.staff--plain .staff-actions .text-link { background: var(--night-deep); color: var(--night-black); }
