@@ -265,9 +265,9 @@ function buildCurtains(group, { door, z }) {
     }
   };
   place();
-  const set = (target, onFrame) => {
+  const set = (target, onFrame, instant = false) => {
     if (open === target && !anim) return;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = instant || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const from = open, start = performance.now();
     if (anim) cancelAnimationFrame(anim);
     const step = (now) => {
@@ -282,7 +282,7 @@ function buildCurtains(group, { door, z }) {
   };
   return {
     open: (onFrame) => set(1, onFrame),
-    close: (onFrame) => set(0, onFrame),
+    close: (onFrame, instant) => set(0, onFrame, instant),
     get isOpen() { return open > 0.5; },
   };
 }

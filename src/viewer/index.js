@@ -163,6 +163,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     galleryName: gallery?.name,
   });
   scene.add(entranceGroup);
+  entranceGroup.traverse((o) => { o.userData.entrance = true; });
   const curtains = entranceGroup.userData.curtains;
   addLights(scene);
   scene.traverse((o) => {
@@ -653,25 +654,27 @@ export async function createViewer({ container, gallery, works, title, roomStyle
       .find((h) => h.object.userData.workIndex === undefined || art.items[h.object.userData.workIndex].shown);
     if (!hit) return null;
     if (hit.object.userData.workIndex !== undefined) return { work: hit.object.userData.workIndex };
+    // From inside the gallery, the "Exit" plate, the doorway and anything
+    // seen through it all mean leaving.
+    if (hit.object.userData.entrance && roomOf(camera.position.x, camera.position.z) !== 'foyer') return { exit: true };
     if (hit.object === floor || hit.object.userData.floor) return { floor: [hit.point.x, hit.point.z] };
-    if (hit.object.userData.exit) return { exit: true };
     return null;
   }
 
-  // The "Exit" sign over the doorway: back out along the runner to where
-  // the visit began, turning to face the doorway and the title again.
-  function exitToFoyer() {
+  // Leaving (owner's request, 4 December 2026): a few steps to the doorway,
+  // a calm fade, then the visit screens take the visitor back to the
+  // welcome page they first opened (state mode 'left').
+  function leaveGallery() {
     if (walk) return;
     if (state.index >= 0) art.items[state.index].leaveDetail();
     if (visiting >= 0) hangBack();
     if (state.scale) { figure.visible = false; state.scale = false; }
     hideSteps();
-    setState({ mode: 'walking', heading: 'entrance', zoom: 0 });
-    // Walk out facing the way you go, then turn round to the doorway.
-    const a = arrival();
-    walkTo(a.x, a.z + 0.35, Math.PI, 0, () => {
-      walkTo(a.x, a.z, 0, 0.05, () => setState({ mode: 'entrance' }), { gentle: true });
-      curtains?.close(requestRender);
+    setState({ mode: 'walking', heading: 'left', zoom: 0 });
+    const midX = (ROOM.door.x0 + ROOM.door.x1) / 2;
+    walkTo(midX, ROOM.main.maxZ - 0.9, Math.PI, 0, () => {
+      fade.classList.add('viewer-fade--on');
+      setTimeout(() => setState({ mode: 'left' }), 450);
     });
   }
 
@@ -679,7 +682,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     const hit = pick(x, y);
     if (!hit) return;
     if (hit.work !== undefined) { goTo(hit.work); return; }
-    if (hit.exit) { exitToFoyer(); return; }
+    if (hit.exit) { leaveGallery(); return; }
     const { yaw, pitch } = look.get();
     // Stop short of the wall ahead, so it never fills the view.
     const [px, pz] = calmStop(camera.position.x, camera.position.z, ...nearestWalkable(...hit.floor), yaw);
@@ -767,6 +770,19 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     inLivingRoom,
     returnToGallery,
     leaveLivingRoom,
+    // Coming back in after leaving: start afresh in the lobby, curtains
+    // drawn, the tour from the beginning.
+    returnToLobby() {
+      walk = null;
+      hideSteps(true);
+      const a = arrival();
+      camera.position.set(a.x, EYE, a.z);
+      look.set(0, 0.05);
+      curtains?.close(requestRender, true);
+      fade.classList.remove('viewer-fade--on');
+      setState({ mode: 'entrance', heading: null, index: -1, zoom: 0, arriving: false });
+      requestRender();
+    },
     // Zoom in one gentle step (owner's choice, 4 December 2026): from the
     // usual standing place to about 75cm away in ZOOM_STEPS even steps.
     lookCloser() { zoomTo(state.zoom + 1); },
