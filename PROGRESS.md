@@ -787,7 +787,23 @@ other galleries later.
   demo welcome, list and room unchanged; 1440 and 390 wide beside the
   samples. Admin screens drawn from the real templates with made-up data
   (no admin login here).
-- Next: step 2, the members' pages, sample first.
+
+### Night studio, step 2: the members' pages (approved 4 December 2026, on `premium`, not merged)
+- Every member page (class `night` on the shell and plain screens,
+  staff.css "Night studio: the members' pages"): black page and top bar,
+  orange line under the current menu item; views, create steps, Your
+  gallery and account cards, the work form, activity rows on cream with
+  black quiet buttons; works library tiles in charcoal; the message after
+  creating on charcoal. One orange button per screen.
+- The create page's "What they will see" card now shows the company's own
+  wall colour. The aubergine accent is gone from these pages.
+- Checked: every text on eight member pages measured, lowest 5.73 to 1;
+  demo welcome and list unchanged; 1440 and 390 wide. A throwaway view made
+  to picture the page after creating was deleted.
+- CLAUDE.md now records Night studio in its colour and design sections
+  (step 3 of the brief).
+- Waiting on `premium`: Night studio steps 1 and 2, to merge when the
+  owner says "merge".
 
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
