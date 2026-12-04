@@ -23,7 +23,8 @@
   margin-top: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem;
 }
 .welcome__privacy { color: #9d9284; font-size: var(--t12); line-height: 1.6; max-width: 30rem; }
-.welcome__privacy a { color: var(--text); text-underline-offset: 0.3em; text-decoration-color: rgba(201, 163, 92, 0.55); }
+.welcome__privacy a { color: var(--text); font-weight: 600; text-decoration: none; }
+.welcome__privacy a:hover { color: var(--brass); }
 
 /* The lead work, hung on the feature wall, wide screens only. */
 .welcome__wall { display: none; }

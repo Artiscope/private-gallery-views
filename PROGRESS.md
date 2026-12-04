@@ -704,6 +704,18 @@ other galleries later.
   heading, for anyone who chose Member instead of Admin or the other way
   round. Words, no arrow. Checked at 1440 and 390 wide.
 
+### No underlined links; upright type everywhere (approved and merged 4 December 2026)
+- Owner's choice: no underlined links. The quieter actions on member,
+  admin, sign-in and viewer pages are soft, flat, fully rounded buttons in
+  a light tone (lighter still on a toned card). The room's glass panels
+  keep their raised soft buttons. Titles show a colour change on hover
+  instead of an underline. The line under the current menu item stays.
+- All lettering is upright (CLAUDE.md), settled in one rule in base.css;
+  older italic styles (personal note, preview card, room captions) no
+  longer show as italic.
+- Checked at 1440 and 390 wide: My viewings, Works library, Create, Your
+  gallery, welcome, list, the room's work card.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

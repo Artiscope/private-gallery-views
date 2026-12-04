@@ -53,14 +53,18 @@ a.gallery-name { display: inline-flex; align-items: center; min-height: var(--to
 }
 .button:hover { background: #d4b06c; }
 
+/* The quieter actions: soft, flat, fully rounded buttons in a light tone,
+   never underlined words (owner's choice, 4 December 2026). On the dark
+   viewer pages the tone is a pale veil; staff.css gives the light pages
+   their own. The room's glass panels raise them (visit.css). */
 .text-link {
-  display: inline-flex; align-items: center; min-height: var(--touch);
-  font: 600 var(--t16)/1.2 var(--sans); color: var(--text); letter-spacing: 0;
-  text-decoration: underline; text-decoration-color: rgba(201, 163, 92, 0.5);
-  text-decoration-thickness: 1px; text-underline-offset: 0.4em;
-  cursor: pointer; background: none; border: 0; padding: 0;
+  display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 16px;
+  font: 600 var(--t14)/1.2 var(--sans); color: var(--text); letter-spacing: 0;
+  text-decoration: none; text-align: left;
+  cursor: pointer; background: rgba(239, 230, 214, 0.1); border: 0; border-radius: var(--r-pill);
+  transition: background-color 200ms ease;
 }
-.text-link:hover { text-decoration-color: var(--brass); }
+.text-link:hover { background: rgba(239, 230, 214, 0.18); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -76,6 +80,9 @@ a.gallery-name { display: inline-flex; align-items: center; min-height: var(--to
 h1, h2, h3, .gallery-name, .tour-panel__title, .closer-bar__title, .lib-card__title, .pick__title,
 .preview-card__title, .act-big, .sent-note { font-weight: 600; letter-spacing: -0.01em; }
 .count, .sent-note, .order__num { font-style: normal; font-weight: 500; }
+/* Upright everywhere (CLAUDE.md): this settles any italic left in older
+   rules, on every page, the room's panels included. */
+body, body * { font-style: normal !important; }
 
 /* Buttons and chips are fully rounded. */
 .button, .room-chip, .contact-option, .fullscreen-chip, .staff .choice { border-radius: var(--r-pill); }
