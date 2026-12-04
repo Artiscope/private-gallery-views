@@ -21,18 +21,20 @@ const END_SHARE = 0.6;                // end spaces are this share of the gap be
 
 const GENEROUS_GAP = 1.1;             // a length is accepted once every gap is at least this
 
-// The walls in walking order, after the feature wall. Each has a start
-// point, a direction of travel and the way it faces. Read from ROOM each
-// time, as the main room's length changes with the viewing.
+// The walls in walking order after the feature wall, clockwise as seen from
+// above (owner's choice, 4 December 2026): down the right-hand wall to the
+// entrance, across it, into the living room, then up the left-hand wall.
+// Each has a start point, a direction of travel and the way it faces. Read
+// from ROOM each time, as the main room's length changes with the viewing.
 function circuitWalls() {
   const { main, side, opening } = ROOM;
   const art = LIVING.artWall;
   return [
-    { id: 'left', room: 'main', start: [main.minX, main.minZ], dir: [0, 1], normal: [1, 0], length: opening.minZ - main.minZ },
+    { id: 'right', room: 'main', start: [main.maxX, main.minZ], dir: [0, 1], normal: [-1, 0], length: main.maxZ - main.minZ },
+    { id: 'entrance', room: 'main', start: [main.maxX, main.maxZ], dir: [-1, 0], normal: [0, -1], length: main.maxX - main.minX },
     // Above the living room sofa: one work at most, sized to sit over it.
-    { id: 'side-end', room: 'side', start: [side.minX, art.z0], dir: [0, 1], normal: [1, 0], length: art.z1 - art.z0, maxWorks: 1, sofa: true },
-    { id: 'entrance', room: 'main', start: [main.minX, main.maxZ], dir: [1, 0], normal: [0, -1], length: main.maxX - main.minX },
-    { id: 'right', room: 'main', start: [main.maxX, main.maxZ], dir: [0, -1], normal: [-1, 0], length: main.maxZ - main.minZ },
+    { id: 'side-end', room: 'side', start: [side.minX, art.z1], dir: [0, -1], normal: [1, 0], length: art.z1 - art.z0, maxWorks: 1, sofa: true },
+    { id: 'left', room: 'main', start: [main.minX, opening.minZ], dir: [0, -1], normal: [1, 0], length: opening.minZ - main.minZ },
   ];
 }
 function featureWall() {
@@ -113,8 +115,9 @@ function place(work, wall, t) {
   };
 }
 
-// Feature wall: lead in the centre, `before` works to its right and
-// `after` works to its left (as you face it), spaced evenly each side.
+// Feature wall: lead in the centre, `before` works to one side and `after`
+// works to the other, spaced evenly. The tour goes clockwise, so the works
+// after the lead hang to its right as you face it (see hangAt).
 function featureFit(lead, before, after) {
   const half = featureWall().length / 2;
   const sideFit = (list) => {
@@ -185,8 +188,8 @@ function hangAt(works) {
   let best = null;
   const walls = circuitWalls();
 
-  for (let a = 0; a <= Math.min(2, ring.length); a++) {          // after the lead, to its left
-    for (let b = 0; b <= Math.min(2, ring.length - a); b++) {     // before the lead, to its right
+  for (let a = 0; a <= Math.min(2, ring.length); a++) {          // after the lead, to its right
+    for (let b = 0; b <= Math.min(2, ring.length - a); b++) {     // before the lead, to its left
       const after = ring.slice(0, a);
       const before = ring.slice(ring.length - b).reverse();       // nearest the lead first
       const feature = featureFit(lead, before, after);
@@ -229,8 +232,9 @@ function hangAt(works) {
 
   const byId = new Map();
   byId.set(lead.id, place(lead, FEATURE, FEATURE.length / 2));
-  before.forEach((w, i) => byId.set(w.id, place(w, FEATURE, FEATURE.length / 2 - feature.before[i])));
-  after.forEach((w, i) => byId.set(w.id, place(w, FEATURE, FEATURE.length / 2 + feature.after[i])));
+  // Clockwise: the next works hang to the lead's right, the last to its left.
+  before.forEach((w, i) => byId.set(w.id, place(w, FEATURE, FEATURE.length / 2 + feature.before[i])));
+  after.forEach((w, i) => byId.set(w.id, place(w, FEATURE, FEATURE.length / 2 - feature.after[i])));
   walls.forEach((wall, wi) => {
     const group = groups[wi];
     if (!group.length) return;

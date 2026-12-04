@@ -28,7 +28,7 @@ import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
 import { autoHang, fitsAboveSofa, sofaPlacement, setFrameStyle } from './hang.js';
 import { buildArtworks } from './artworks.js';
-import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, stepBackPoint } from './navigation.js';
+import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, nearestDistance, stepBackPoint } from './navigation.js';
 import { buildScaleFigure, placeFigure } from './scale-figure.js';
 import { createQuality } from './quality.js';
 
@@ -266,7 +266,9 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   const listeners = new Set();
   // mode: entrance | walking | work | closer | free. While walking, `heading`
   // says what you are walking to (work, closer or free).
-  const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false, visiting: -1 };
+  // zoom: how many steps closer than the usual standing place (0 to ZOOM_STEPS).
+  const ZOOM_STEPS = 4;
+  const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false, visiting: -1, zoom: 0, zoomSteps: ZOOM_STEPS };
   const emit = () => listeners.forEach((fn) => fn({ ...state }));
   const setState = (patch) => {
     Object.assign(state, patch);
@@ -418,11 +420,30 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     walkToWork(i);
   }
 
+  // Zoom step `level`: 0 is the usual standing place, ZOOM_STEPS the closest.
+  // The distance shrinks by the same share each step, so every step feels
+  // alike, near or far.
+  function zoomTo(level) {
+    if (state.index < 0 || walk || !['work', 'closer'].includes(state.mode)) return;
+    const i = state.index;
+    level = Math.max(0, Math.min(ZOOM_STEPS, level));
+    if (level === state.zoom) return;
+    if (level === 0) { art.items[i].leaveDetail(); goTo(i); return; }
+    const p = placementOf(i);
+    const s = standPoint(p, camera, insets);
+    const far = Math.hypot(p.centre[0] - s.x, p.centre[2] - s.z);
+    const near = Math.min(nearestDistance(p), far);
+    const c = closePoint(p, far * (near / far) ** (level / ZOOM_STEPS));
+    if (state.zoom === 0) art.items[i].loadDetail().then(requestRender).catch(() => {});
+    setState({ mode: 'walking', heading: 'closer', zoom: level });
+    walkTo(c.x, c.z, c.yaw, c.pitch, () => setState({ mode: 'closer' }));
+  }
+
   function walkToWork(i) {
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
     hideSteps();
-    setState({ mode: 'walking', heading: 'work', index: i }); // lets the controls update first
+    setState({ mode: 'walking', heading: 'work', index: i, zoom: 0 }); // lets the controls update first
     const s = standPoint(placementOf(i), camera, insets);
     walkTo(s.x, s.z, s.yaw, s.pitch, () => {
       setState({ mode: 'work', index: i });
@@ -527,18 +548,13 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     livesAtHome: ownsSofa,
     seeAtHome,
     returnToGallery,
-    lookCloser() {
-      if (state.index < 0 || walk) return;
-      const i = state.index;
-      const c = closePoint(placementOf(i));
-      setState({ mode: 'walking', heading: 'closer' });
-      art.items[i].loadDetail().then(requestRender).catch(() => {});
-      walkTo(c.x, c.z, c.yaw, c.pitch, () => setState({ mode: 'closer' }));
-    },
+    // Zoom in one gentle step (owner's choice, 4 December 2026): from the
+    // usual standing place to about 75cm away in ZOOM_STEPS even steps.
+    lookCloser() { zoomTo(state.zoom + 1); },
     // One level back: from close up to the work, from the work to the room.
     stepBack() {
       if (walk) return;
-      if (state.mode === 'closer') { art.items[state.index].leaveDetail(); goTo(state.index); return; }
+      if (state.mode === 'closer') { zoomTo(state.zoom - 1); return; }
       if (state.mode === 'work') {
         const { yaw } = look.get();
         const [x, z] = stepBackPoint(camera.position.x, camera.position.z, yaw);
