@@ -849,7 +849,10 @@ other galleries later.
   tile (staff/shell.js, .staff-logo), linking to My viewings; the company
   name shows when there is no logo. The picture link is fetched once per
   visit (staff/index.js).
-- Checked at 1440 and 390 with the test company.
+- The logo's backing is read from the logo itself (visit/logo-colours.js):
+  light lettering sits straight on the black (Grove), dark lettering on
+  cream, a logo with its own box keeps that colour.
+- Checked at 1440 and 390 with the test company, and with Grove's logo.
 
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
