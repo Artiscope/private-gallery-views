@@ -699,6 +699,11 @@ other galleries later.
   and phone. NOT checked by the builder: the admin pages with a real admin
   login, and a real password change. Owner to try both once live.
 
+### Back to the home page from sign-in (approved and merged 4 December 2026)
+- Both sign-in pages have a quiet "Back to the home page" link above the
+  heading, for anyone who chose Member instead of Admin or the other way
+  round. Words, no arrow. Checked at 1440 and 390 wide.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

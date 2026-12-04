@@ -291,3 +291,9 @@
 .account .staff-actions { margin-top: 1.5rem; }
 .owner .account .look-card { background: var(--card); }
 .account > :only-child { max-width: 36rem; }
+
+/* On each sign-in page: the way back to the home page's two choices. */
+.signin-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 24px;
+  font-size: var(--t14); color: var(--ink-quiet); text-decoration: underline; text-underline-offset: 0.3em; text-decoration-color: rgba(122, 92, 36, 0.45); }
+.signin-back:hover { color: var(--ink); }
+.staff-signin .signin-back + .eyebrow { margin-bottom: 1.5rem; }
