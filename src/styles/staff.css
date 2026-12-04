@@ -317,7 +317,9 @@ body:has(.night) { background: var(--night-black); }
   background: var(--night-black); color: var(--night-cream); color-scheme: dark;
 }
 .night :focus-visible { outline-color: var(--night-orange); }
-.night .staff-signin .eyebrow { color: var(--night-orange); }
+/* "Private views" in the same lettering as the heading under it (owner's
+   choice, 4 December 2026): semibold, sentence case, cream. */
+.night .staff-signin .eyebrow { color: var(--night-cream); font: 600 var(--t20)/1.1 var(--sans); letter-spacing: -0.01em; text-transform: none; }
 .night .staff-signin h1 { color: var(--night-cream); }
 .night .staff-signin > .staff-lead { color: var(--night-grey); }
 .night .signin-back { background: var(--night-raised); color: var(--night-cream); }
@@ -334,19 +336,19 @@ body:has(.night) { background: var(--night-black); }
 .night .staff-signin .staff-form :focus-visible { outline-color: var(--night-black); }
 .night .staff-signin .staff-form .field:first-child { margin-top: 0; }
 .night .staff-signin .staff-form .field__input { background: var(--night-light); color: var(--night-black); }
+.night .staff-signin .staff-form :is(.field__label, .field__hint, .field__optional) { color: var(--night-black); }
+.night .staff-signin .staff-form .field__hint { color: var(--night-brown); }
 .night .staff-signin .staff-form .field__error { color: var(--night-error-cream); }
 .night .staff-signin .staff-form .field__input[aria-invalid="true"] { outline-color: var(--night-error-cream); }
 
-/* The home page: Member, the usual way in, on cream; Admin on charcoal. */
-.night .signin-route { background: var(--night-charcoal); color: var(--night-cream); }
-.night .signin-route h2 { color: var(--night-cream); }
-.night .signin-route p { color: var(--night-grey); }
-.night .signin-route:first-of-type { background: var(--night-cream); color: var(--night-black); }
-.night .signin-route:first-of-type :focus-visible { outline-color: var(--night-black); }
-.night .signin-route:first-of-type h2 { color: var(--night-black); }
-.night .signin-route:first-of-type p { color: var(--night-brown); }
-.staff.night .signin-route .button--quiet { background: var(--night-button); color: var(--night-cream); }
-.staff.night .signin-route .button--quiet:hover { background: #3c3835; }
+/* The home page: Member and Admin as equals (owner's choice, 4 December
+   2026), each on cream with its own orange button. */
+.night .signin-route { background: var(--night-cream); color: var(--night-black); }
+.night .signin-route :focus-visible { outline-color: var(--night-black); }
+.night .signin-route h2 { color: var(--night-black); }
+.night .signin-route p { color: var(--night-brown); }
+.staff.night .signin-route .button, .staff.night .signin-route .button--quiet { background: var(--night-orange); color: var(--night-black); }
+.staff.night .signin-route .button:hover, .staff.night .signin-route .button--quiet:hover { background: var(--night-orange-up); }
 @media (max-width: 599px) { .night .staff-signin .staff-form { padding: 24px; } }
 
 /* ================= Night studio: the members' pages ================= */
