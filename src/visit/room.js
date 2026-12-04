@@ -113,7 +113,7 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
 
     <section class="closer-bar" data-show-in="closer" aria-label="Looking closer">
       <p class="closer-bar__title" data-closer-title></p>
-      ${zoomButtons({ out: 'step-back' })}
+      ${zoomButtons({ out: 'step-back', closer: 'closer' })}
     </section>
 
     <p class="true-size-note" data-show-in="work" aria-hidden="true">Shown at true size, hung at eye level</p>
@@ -240,6 +240,8 @@ export function attachTourUi(root, data) {
         shownIndex = s.index;
       }
       ui.querySelector('[data-closer-title]').textContent = `${w.title}, ${w.artist}`;
+      // Zoom in stops at the closest step.
+      ui.querySelectorAll('[data-act="closer"]').forEach((b) => { b.disabled = s.zoom >= s.zoomSteps; });
       const scaleBtn = body.querySelector('[data-act="scale"]');   // absent when switched off
       if (scaleBtn) {
         scaleBtn.textContent = s.scale ? 'Hide scale' : 'Show scale';

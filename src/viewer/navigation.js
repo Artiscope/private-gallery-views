@@ -144,11 +144,13 @@ export function standPoint(placement, camera, insets = { top: 0, bottom: 0, left
   const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
   const avail = Math.max(0.35, 1 - insets.top - insets.bottom);
   const availW = Math.max(0.35, 1 - (insets.left || 0) - (insets.right || 0));
-  const needH = (placement.height + 0.4) / (avail * 0.9) / 2 / Math.tan(vHalf);
-  const needW = (placement.width + 0.3) / (availW * 0.85) / 2 / Math.tan(hHalf);
+  // The work fills about two thirds of the clear view, with the wall round
+  // it, as you would stand in a gallery (owner's choice, 4 December 2026).
+  const needH = (placement.height + 0.4) / (avail * 0.66) / 2 / Math.tan(vHalf);
+  const needW = (placement.width + 0.3) / (availW * 0.66) / 2 / Math.tan(hHalf);
   const roomDepth = placement.room === 'side' ? 5 : (placement.wall === 'feature' ? ROOM.main.maxZ - ROOM.main.minZ : 8);
   // Above the sofa, stand back past the coffee table, as you would at home.
-  const minD = placement.wall === 'side-end' ? 3.4 : 1.2;
+  const minD = placement.wall === 'side-end' ? 3.4 : 1.8;
   const d = Math.min(Math.max(minD, needH, needW), roomDepth - 0.6);
   const [cx, , cz] = placement.centre;
   const [nx, , nz] = placement.normal;
@@ -161,16 +163,18 @@ export function standPoint(placement, camera, insets = { top: 0, bottom: 0, left
   return { x, z, yaw, pitch };
 }
 
-// Close to the surface, for looking at detail: about 75cm away.
-export function closePoint(placement) {
+// The closest you can come to a work: about 75cm, or above the sofa the
+// front of the coffee table.
+export function nearestDistance(placement) {
+  if (placement.wall !== 'side-end') return 0.75;
+  const t = LIVING.table;
+  return t.x + t.w / 2 + CLEAR + 0.05 - ROOM.side.minX;
+}
+
+// Straight out from a work at distance `d` (the closest, if not given).
+export function closePoint(placement, d = nearestDistance(placement)) {
   const [cx, , cz] = placement.centre;
   const [nx, , nz] = placement.normal;
-  // Above the sofa, the closest you can come is the front of the coffee table.
-  let d = 0.75;
-  if (placement.wall === 'side-end') {
-    const t = LIVING.table;
-    d = t.x + t.w / 2 + CLEAR + 0.05 - ROOM.side.minX;
-  }
   return { x: cx + nx * d, z: cz + nz * d, yaw: Math.atan2(nx, nz), pitch: Math.atan2(placement.centre[1] - EYE, d) };
 }
 

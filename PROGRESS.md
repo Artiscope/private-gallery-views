@@ -759,6 +759,17 @@ other galleries later.
 - Checked end to end with a throwaway view (created, changed, seen as a
   viewer through the server, then deleted); laptop and phone.
 
+### Standing distance, gentle zoom, clockwise tour (approved and merged 4 December 2026)
+- At a work the viewer stands further back: the work fills about two
+  thirds of the clear view, never closer than 1.8m (navigation.js).
+- Zoom "+" and "-" move in four even steps each way, from the usual place
+  to about 75cm; "+" switches off at the closest (index.js, zoomTo).
+- The tour goes clockwise: after the lead on the far wall, down the right
+  wall, across the entrance wall, into the living room, up the left wall
+  (hang.js). Views already live re-hang this way; the order stays the
+  member's.
+- Checked in the demo at 1440 and 390 wide.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
