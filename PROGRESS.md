@@ -663,7 +663,7 @@ other galleries later.
 - Checked with a copy of the owner's viewing (four works, 100 x 100 cm):
   5.9m before, 2.3m after; laptop and phone unchanged.
 
-### Sign-in choice and the word "Member" (approved 4 December 2026)
+### Sign-in choice and the word "Member" (approved and merged 4 December 2026)
 - The site's front address now shows a sign-in choice (owner picked
   sample B): "Member, Create and send private views." with "Sign in as a
   member", and "Admin, Manage companies and settings." with "Sign in as
@@ -685,8 +685,8 @@ other galleries later.
   account the owner must approve); a set-up guide for a new company's
   staff; ArtCMS when the owner returns with its project address and
   publishable key. Also left: the logo on the entrance wall in the room.
-- Waiting on `premium`: the sign-in choice and "Member" wording, to
-  merge when the owner says "merge".
+- Nothing is waiting on `premium`; everything above is merged to `main`
+  (owner pushes).
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
