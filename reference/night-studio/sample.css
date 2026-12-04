@@ -1,0 +1,66 @@
+/* Option A, "Night studio": black is the page, cream is the main content,
+   orange is only the thing to press next and the "Live" marker. */
+body { background: #0d0d0d; }
+.owner.t-ob {
+  --black: #0d0d0d; --cream: #f3ead9; --orange: #f58a3c; --orange-up: #ff9d55; --char: #171615;
+  --paper: #0d0d0d; --ink: #f3ead9; --ink-quiet: #a39a8b; --ink-brass: #f58a3c; --feature-wall: #f58a3c; --plaster: #0d0d0d;
+  background: var(--black); color: var(--cream); min-height: 100vh; color-scheme: dark;
+}
+.t-ob .owner-top, .t-ob .owner-main { max-width: 90rem; margin: 0 auto; }
+.t-ob .owner-top { padding-top: 2rem; padding-bottom: 2rem; }
+.t-ob .owner-brand__name { color: var(--cream); }
+.t-ob .owner-brand__area { color: var(--orange); }
+.t-ob .owner-nav .owner-pill { background: #232120; color: var(--cream); }
+.t-ob .owner-nav .owner-pill--plain { background: transparent; color: var(--ink-quiet); }
+.t-ob :focus-visible { outline-color: var(--orange); }
+
+/* The page title sits straight on the black. */
+.t-ob .owner-head { margin: 2rem 0 3rem; align-items: flex-end; }
+.t-ob .owner-head h1 { color: var(--cream); font-size: var(--t56); line-height: 1; }
+.t-ob .owner-head .owner-lead { color: var(--ink-quiet); font-size: var(--t20); margin-top: 1rem; }
+.t-ob .owner-head--company { margin: 0.5rem 0 2rem; align-items: center; }
+.t-ob .owner-head--company h1 { font-size: var(--t40); }
+.t-ob .owner-back { color: var(--ink-quiet); }
+.t-ob .button, .t-ob .owner-pill--strong { background: var(--orange); color: var(--black); min-height: 48px; padding: 0 2rem; }
+.t-ob .button:hover { background: var(--orange-up); }
+
+/* Cream: the main content. Words on it are black. */
+.t-ob .owner-row, .t-ob .owner-col--wide .owner-card {
+  background: var(--cream); color: var(--black); color-scheme: light;
+  --ink: #0d0d0d; --ink-quiet: #5b5346; --field: #fffaf1; --card: #e9dfcb; --card-low: #e9dfcb;
+}
+.t-ob .owner-list { gap: 0.5rem; }
+.t-ob .owner-row { padding: 2rem 3rem; }
+.t-ob .owner-card { padding: 3rem; }
+.t-ob .owner-row .owner-pill, .t-ob .owner-col--wide .owner-pill, .t-ob .owner-col--wide .look-logo__choose, .t-ob .owner-col--wide .button--quiet { background: var(--black); color: var(--cream); font-weight: 600; }
+.t-ob .owner-row .owner-pill:hover { background: #2a2725; }
+.t-ob .owner-col--wide .owner-input { background: #fffaf1; color: var(--black); }
+.t-ob .owner-col--wide .look-logo__box { background: #e9dfcb; color: #5b5346; }
+.t-ob .owner-col--wide :focus-visible, .t-ob .owner-row :focus-visible { outline-color: var(--black); }
+.t-ob .owner-chip--live { background: var(--orange); color: var(--black); font-weight: 600; }
+.t-ob .owner-chip--setup { background: #e3d8c3; color: #5b5346; }
+.t-ob .owner-chip--paused { background: var(--black); color: var(--cream); }
+.t-ob .owner-head .owner-chip--setup { background: #232120; color: var(--ink-quiet); }
+
+/* Charcoal: the supporting cards beside it. */
+.t-ob .owner-cols, .t-ob .owner-col { gap: 0.5rem; }
+.t-ob .owner-col:not(.owner-col--wide) .owner-card { background: var(--char); color: var(--cream); --field: #232120; }
+.t-ob .owner-col:not(.owner-col--wide) .owner-card h2 { color: var(--cream); }
+.t-ob .owner-col:not(.owner-col--wide) .owner-input { background: #232120; color: var(--cream); }
+.t-ob .owner-col:not(.owner-col--wide) .owner-people li { background: #232120; color: var(--ink-quiet); }
+.t-ob .owner-col:not(.owner-col--wide) .owner-people__name { color: var(--cream); }
+.t-ob .owner-col:not(.owner-col--wide) .owner-pill { background: #302d2b; color: var(--cream); }
+.t-ob .owner-col:not(.owner-col--wide) .owner-pill--plain { background: transparent; color: var(--ink-quiet); }
+.t-ob .owner-col:not(.owner-col--wide) [data-admins] > .owner-pill { background: var(--cream); color: var(--black); font-weight: 600; }
+.t-ob .owner-remove { background: transparent; padding: 2rem 3rem; color: var(--ink-quiet); }
+.t-ob .owner-remove h2 { color: var(--cream); }
+.t-ob .owner-pill--danger { background: #232120; color: var(--cream); }
+.t-ob .owner-foot { color: var(--ink-quiet); margin-top: 3rem; }
+@media (max-width: 599px) {
+  .t-ob .owner-top { padding-top: 1rem; padding-bottom: 1rem; }
+  .t-ob .owner-head { margin: 1rem 0 2rem; }
+  .t-ob .owner-head h1 { font-size: var(--t40); }
+  .t-ob .owner-head--company h1 { font-size: var(--t28); }
+  .t-ob .owner-head .owner-lead { font-size: var(--t16); }
+  .t-ob .owner-row, .t-ob .owner-card, .t-ob .owner-remove { padding: 1.5rem; }
+}
