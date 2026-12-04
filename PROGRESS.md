@@ -716,7 +716,7 @@ other galleries later.
 - Checked at 1440 and 390 wide: My viewings, Works library, Create, Your
   gallery, welcome, list, the room's work card.
 
-### Modern room questions answered (4 December 2026)
+### Modern room questions answered (approved and merged 4 December 2026)
 - Far wall: takes the company's chosen wall colour; the other walls stay
   white. A company with no colour chosen keeps an all-white room.
 - Living room behind "View in a room": unchanged for both room styles.
@@ -818,9 +818,7 @@ other galleries later.
   the 3D room carry the sense of scale.
 - Mistyped-link page has no button. A gallery-wide contact address could
   be added there.
-- Test on a real phone before the stage 5 checkpoint.
 - A test email address and WhatsApp number, to try those buttons for real.
-- Whether the feature wall should also be white.
 - Real privacy notice URL, and how long to keep activity (brief says
   [12 months, to confirm]); the clear-out waits for this.
 - Which address emails come from (for example viewings@yourgallery.com).
