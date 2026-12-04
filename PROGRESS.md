@@ -812,6 +812,22 @@ other galleries later.
 - Fixed: the field labels on the sign-in forms had turned cream on the
   cream card in step 2 and could not be seen. Now black (16.3 to 1).
 
+### Design rules tidy-up (approved and merged 4 December 2026)
+- Every spacing value in the styles is on the house scale (118 were off).
+  Page edges and large gaps step once at 768px instead of growing with the
+  window: --gutter 24/48, --step-s 24/32, --step-m 32/64, --step-l 48/96,
+  --step-xl 64/96 (tokens.css).
+- Text boxes identical everywhere (end of staff.css): label 14px medium,
+  8px above; box 48px tall, 16px padding, 16px text, 12px corners; hint
+  14px. The personal-note box is 16px like the rest.
+- Titles at 1.0 to 1.1 line spacing; one-off colours in the admin and
+  member styles replaced with house colours. The "Home" button is cream
+  with black words so it reads as a button (owner's request).
+- Checked by measuring every page at 1440 and 390: type sizes, spacing,
+  text boxes, letter spacing, contrast; all pass.
+- Left on purpose: about 29 one-off colours on the viewers' pages and room
+  (glass panels, viewer messages); a separate sample if the owner wants.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

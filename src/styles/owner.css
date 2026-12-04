@@ -1,7 +1,7 @@
 /* Admin area: Night studio (docs/NIGHT-STUDIO-THEME.md, owner's choice,
    4 December 2026), its colours in the section at the end. Space and tone
    instead of lines, words instead of icons, the fixed type and spacing scales. */
-.owner { --field: #ebe6dd; }
+.owner { --field: var(--night-light); }
 .owner h1 { font-size: var(--t40); line-height: 1.05; }
 .owner h2 { font-size: var(--t20); line-height: 1.1; }
 .owner .staff-signin h1 { font-size: var(--t40); }
@@ -23,11 +23,11 @@
   font: 500 var(--t14)/1.2 var(--sans); text-decoration: none; text-align: center; cursor: pointer;
   transition: background-color 200ms ease;
 }
-.owner-pill:hover { background: #dcd6cb; }
+.owner-pill:hover { background: var(--night-deep); }
 .owner-pill--plain { background: transparent; color: var(--ink-quiet); padding: 0 1rem; }
 .owner-pill--plain:hover { background: transparent; color: var(--ink); }
 .owner-pill--strong { background: var(--feature-wall); color: var(--plaster); }
-.owner-pill--strong:hover { background: #4a2a38; }
+.owner-pill--strong:hover { background: var(--night-orange-up); }
 .owner-pill:disabled, .owner .button:disabled { opacity: 0.6; cursor: default; }
 
 .owner-main { max-width: 80rem; padding: 2rem var(--gutter) 4rem; }
@@ -36,15 +36,15 @@
 .owner-lead { margin-top: 0.75rem; color: var(--ink-quiet); }
 .owner-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 .owner-back { display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 16px; font: 600 var(--t14)/1.2 var(--sans); color: var(--ink); text-decoration: none; background: var(--card-low); border-radius: var(--r-pill); }
-.owner-back:hover { background: #dcd6cb; }
+.owner-back:hover { background: var(--night-deep); }
 .owner-foot { margin-top: 2rem; max-width: 35rem; font-size: var(--t14); color: var(--ink-quiet); }
 .owner-quiet { font-size: var(--t14); color: var(--ink-quiet); margin-bottom: 1rem; }
-.owner-error { display: block; color: #9c3b26; font-size: var(--t14); margin-top: 0.5rem; }
+.owner-error { display: block; color: var(--night-error-cream); font-size: var(--t14); margin-top: 0.5rem; }
 
 .owner-chip { display: inline-block; font-size: var(--t12); font-weight: 500; line-height: 1.5; padding: 0.25rem 0.75rem; border-radius: var(--r-pill); white-space: nowrap; }
-.owner-chip--live { background: #dde6e0; color: #1f3a32; }
+.owner-chip--live { background: var(--night-orange); color: var(--night-black); }
 .owner-chip--setup { background: var(--card-low); color: var(--ink-quiet); }
-.owner-chip--paused { background: #eadfe3; color: var(--feature-wall); }
+.owner-chip--paused { background: var(--night-black); color: var(--feature-wall); }
 
 /* Screen 1: one row per company. */
 .owner-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
@@ -75,9 +75,9 @@
   font: 400 var(--t16)/1.2 var(--sans);
 }
 .owner .staff-signin .owner-input { background: #fff; }
-.owner-input::placeholder { color: #6f655d; }
+.owner-input::placeholder { color: var(--night-brown); }
 .owner-input:focus-visible { outline: 2px solid var(--feature-wall); outline-offset: 2px; }
-.owner-input[aria-invalid="true"] { outline: 2px solid #b0503a; }
+.owner-input[aria-invalid="true"] { outline: 2px solid var(--night-error-dark); }
 .owner-input--short { width: 7rem; flex: none; }
 
 .owner-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 0.75rem 0; }
@@ -115,10 +115,10 @@
 /* Remove this company */
 .owner-remove { margin-top: 1.5rem; max-width: 44rem; }
 .owner-remove .owner-field { max-width: 24rem; margin-top: 1rem; }
-.owner-remove__list { margin: 0 0 0.5rem; padding-left: 1.25rem; font-size: var(--t14); color: var(--ink-quiet); }
+.owner-remove__list { margin: 0 0 0.5rem; padding-left: 1.5rem; font-size: var(--t14); color: var(--ink-quiet); }
 .owner-card__about--last { margin-bottom: 0; }
-.owner-pill--danger { background: #9c3b26; color: #fff; }
-.owner-pill--danger:hover { background: #853120; }
+.owner-pill--danger { background: var(--night-error-cream); color: #fff; }
+.owner-pill--danger:hover { background: var(--night-raised); }
 
 @media (max-width: 599px) {
   .owner h1, .owner .staff-signin h1 { font-size: var(--t28); }
@@ -205,7 +205,7 @@ body:has(.owner) { background: var(--night-black); }
 .owner .owner-col:not(.owner-col--wide) .owner-people__name { color: var(--night-cream); }
 .owner .owner-col:not(.owner-col--wide) .owner-people__note { color: var(--night-cream); }
 .owner .owner-col:not(.owner-col--wide) .owner-pill { background: var(--night-button); color: var(--night-cream); }
-.owner .owner-col:not(.owner-col--wide) .owner-pill:hover { background: #3c3835; }
+.owner .owner-col:not(.owner-col--wide) .owner-pill:hover { background: var(--night-raised); }
 .owner .owner-col:not(.owner-col--wide) .owner-pill--plain { background: transparent; color: var(--night-grey); }
 .owner .owner-col:not(.owner-col--wide) .owner-pill--plain:hover { color: var(--night-cream); }
 .owner .owner-col:not(.owner-col--wide) .owner-pill--strong { background: var(--night-cream); color: var(--night-black); font-weight: 600; }
@@ -216,7 +216,7 @@ body:has(.owner) { background: var(--night-black); }
 .owner .owner-remove h2 { color: var(--night-cream); }
 .owner .owner-remove .owner-input { background: var(--night-raised); color: var(--night-cream); }
 .owner .owner-pill--danger { background: var(--night-error-cream); color: #fff; }
-.owner .owner-pill--danger:hover { background: #853120; }
+.owner .owner-pill--danger:hover { background: var(--night-raised); }
 .owner .owner-foot { color: var(--night-grey); margin-top: 3rem; }
 
 /* The admin's own plain screens ("This page is for the admin"). */
