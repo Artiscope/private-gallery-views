@@ -804,7 +804,7 @@ other galleries later.
   (step 3 of the brief).
 - Night studio merged to `main` on 4 December 2026 (owner pushes).
 
-### Sign-in pages, owner's corrections (approved 4 December 2026)
+### Sign-in pages, owner's corrections (approved and merged 4 December 2026)
 - Home page: Admin now looks the same as Member, cream with an orange
   button (owner's choice; two orange buttons on this one screen).
 - "Private views" above the sign-in headings is set in the heading's
