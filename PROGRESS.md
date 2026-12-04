@@ -950,6 +950,19 @@ other galleries later.
 - Checked at 1440 and 390: the turn measured clockwise throughout; picking
   work 13 from work 4 walked there.
 
+### Try another work in the living room (approved and merged 4 December 2026)
+- After "View in a room", the card reads "In the living room" and shows
+  "Try another work here": small pictures of every work that fits above
+  the sofa, the one on the wall outlined and kept in view. Tapping one, or
+  "Previous work" / "Next work", swaps the picture with a soft pale fade
+  and no walk (index.js swapAtHome, inLivingRoom; room.js homeChoices,
+  stepHome; visit.css .home-strip, .viewer-fade--soft).
+- "Back to the gallery" sits beside "More" (the three bottom labels were
+  too wide together): a visitor walks back to its own place; the sofa's
+  own work carries on with the tour.
+- Checked at 1440 and 390: swap kept the camera still; Next work moved on;
+  Back to the gallery walked to work 13 with the usual card.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

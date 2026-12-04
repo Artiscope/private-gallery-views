@@ -137,6 +137,13 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
   </div>`;
 }
 
+// The works that can hang above the living room sofa, in tour order: the
+// one that lives there and every one small enough to visit.
+function homeChoices(data) {
+  if (!viewer) return [];
+  return data.works.map((_, i) => i).filter((i) => viewer.livesAtHome(i) || viewer.canSeeAtHome(i));
+}
+
 function workBody(data, work, index) {
   const kept = getShortlist(data.viewing.token).includes(work.id);
   const features = featuresOf(data.gallery);
@@ -159,8 +166,17 @@ function workBody(data, work, index) {
     <p class="work-panel__facts">${esc(facts.charAt(0).toUpperCase() + facts.slice(1))}</p>
     ${data.viewing.show_prices && work.price ? `<p class="work-panel__price">${esc(work.price)}</p>` : ''}
     ${enquireBlock(data.staff, work, data.viewing, features)}
+    <div class="home-strip" hidden>
+      <p class="home-strip__label">Try another work here</p>
+      <ul class="home-strip__list">${homeChoices(data).map((i) => `
+        <li><button class="home-strip__item" type="button" data-home="${i}" aria-label="${esc(`${data.works[i].title}, ${data.works[i].artist}`)}"${i === index ? ' aria-current="true"' : ''}>
+          <img src="${esc(data.works[i].images.thumb)}" alt="" loading="lazy">
+        </button></li>`).join('')}
+      </ul>
+    </div>
     <div class="work-panel__tools">
       <button class="text-link" type="button" data-act="home" hidden>View in a room</button>
+      <button class="text-link" type="button" data-act="gallery" hidden>Back to the gallery</button>
       ${extras ? '<button class="text-link" type="button" data-act="more" aria-expanded="false">More</button>' : ''}
     </div>
     ${extras ? `<div class="work-panel__tools work-panel__more" hidden>${extras}</div>` : ''}`;
@@ -181,8 +197,16 @@ export function attachTourUi(root, data) {
   const onClick = (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'begin') viewer.beginTour();
-    if (act === 'next') viewer.next();
-    if (act === 'previous') viewer.previous();
+    if (act === 'next') { if (viewer.inLivingRoom()) stepHome(1); else viewer.next(); }
+    if (act === 'previous') { if (viewer.inLivingRoom()) stepHome(-1); else viewer.previous(); }
+    if (act === 'gallery') {
+      const { index, visiting } = viewer.state;
+      // A visitor goes back to its own place; the sofa's own work carries on
+      // with the tour from the living room.
+      if (visiting === index) viewer.returnToGallery(); else viewer.next();
+    }
+    const home = e.target.closest('[data-home]');
+    if (home) viewer.swapAtHome(Number(home.dataset.home));
     if (act === 'continue') viewer.continueTour();
     if (act === 'free') viewer.lookFreely();
     if (act === 'step-back') viewer.stepBack();
@@ -218,6 +242,14 @@ export function attachTourUi(root, data) {
     }
   };
 
+  // Previous and Next in the living room change the work above the sofa.
+  function stepHome(by) {
+    const choices = homeChoices(data);
+    const at = choices.indexOf(viewer.state.index);
+    if (choices.length < 2) return;
+    viewer.swapAtHome(choices[(at + by + choices.length) % choices.length]);
+  }
+
   // "All works": every work in the room, to go straight to one rather than
   // stepping through them (owner's request, 4 December 2026).
   const picker = ui.querySelector('.works-picker');
@@ -250,8 +282,8 @@ export function attachTourUi(root, data) {
   const onKey = (e) => {
     if (e.target.closest?.('input, textarea, select, dialog')) return;
     const { mode } = viewer.state;
-    if (e.key === 'ArrowRight') { e.preventDefault(); if (mode === 'entrance') viewer.beginTour(); else viewer.next(); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); if (mode !== 'entrance') viewer.previous(); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); if (mode === 'entrance') viewer.beginTour(); else if (viewer.inLivingRoom()) stepHome(1); else viewer.next(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); if (mode !== 'entrance') { if (viewer.inLivingRoom()) stepHome(-1); else viewer.previous(); } }
     if (e.key === 'Escape' && !picker.hidden) { openPicker(false); return; }
     if (e.key === 'Escape' && (mode === 'work' || mode === 'closer')) viewer.stepBack();
   };
@@ -324,8 +356,24 @@ export function attachTourUi(root, data) {
       const homeBtn = body.querySelector('[data-act="home"]');
       homeBtn.hidden = !features.room || !viewer.canSeeAtHome(s.index);
       homeBtn.textContent = s.visiting === s.index ? 'Return to the gallery' : 'View in a room';
-      ui.querySelector('[data-act="next"]').textContent = s.index === s.total - 1 ? 'Return to the first work' : 'Next';
-      ui.querySelector('[data-act="previous"]').style.visibility = s.index <= 0 ? 'hidden' : '';
+      // In the living room the card offers other works for above the sofa,
+      // and Previous and Next change the picture there (owner's request,
+      // 4 December 2026).
+      const living = viewer.inLivingRoom() && homeChoices(data).length > 1;
+      body.querySelector('.count').textContent = living ? 'In the living room' : `${s.index + 1} of ${s.total}`;
+      body.querySelector('.home-strip').hidden = !living;
+      if (living) {
+        // Keep the work on the wall in view in the row of pictures.
+        const list = body.querySelector('.home-strip__list');
+        const cur = list.querySelector('[aria-current]');
+        if (cur) list.scrollLeft = Math.max(0, cur.parentElement.offsetLeft - list.offsetLeft - (list.clientWidth - cur.offsetWidth) / 2);
+      }
+      if (living) homeBtn.hidden = true;
+      ui.querySelector('[data-act="all"]').hidden = living;
+      body.querySelector('[data-act="gallery"]').hidden = !living;
+      ui.querySelector('[data-act="next"]').textContent = living ? 'Next work' : s.index === s.total - 1 ? 'Return to the first work' : 'Next';
+      ui.querySelector('[data-act="previous"]').textContent = living ? 'Previous work' : 'Previous';
+      ui.querySelector('[data-act="previous"]').style.visibility = !living && s.index <= 0 ? 'hidden' : '';
     }
 
     // Keep keyboard focus on something visible when the controls change.
