@@ -144,6 +144,7 @@
 }
 .viewer-fade { position: absolute; inset: 0; background: #0e0a09; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
 .viewer-fade--on { opacity: 1; }
+.viewer-fade--soft { transition: opacity 320ms ease; background: #f4f2ee; }
 
 .room-ui { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
 .room-ui a, .room-ui button { pointer-events: auto; }
@@ -823,3 +824,14 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .works-picker__name { font-size: var(--t16); font-weight: 600; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .works-picker__artist { font-size: var(--t14); color: #4a413b; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 899px) { .works-picker__list { max-height: 48vh; } }
+
+/* In the living room: small pictures of the works that can hang above the
+   sofa, to try another without leaving (owner's request, 4 December 2026). */
+.home-strip { margin-top: 16px; }
+.home-strip__label { font-size: var(--t14); font-weight: 600; color: #1f1a1c; margin-bottom: 8px; }
+.home-strip__list { list-style: none; margin: 0; padding: 4px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.home-strip__list::-webkit-scrollbar { display: none; }
+.home-strip__item { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, 0.06); cursor: pointer; transition: opacity 0.3s ease; }
+.home-strip__item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.home-strip__item:hover { opacity: 0.85; }
+.home-strip__item[aria-current] { outline: 2px solid #1f1a1c; outline-offset: 2px; }

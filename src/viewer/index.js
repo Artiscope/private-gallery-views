@@ -502,6 +502,40 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     walkToWork(i);
   }
 
+  // Trying another work above the sofa without leaving the living room
+  // (owner's request, 4 December 2026): a soft dip, the picture changes,
+  // and the view settles square to the new work. `i` may be the work that
+  // lives there, which simply takes its place back.
+  const inLivingRoom = () => state.index >= 0 && (visiting === state.index || ownsSofa(state.index));
+  function swapAtHome(i) {
+    if (walk || i === state.index || !inLivingRoom() || !(canVisit(i) || ownsSofa(i))) return;
+    const swap = () => {
+      art.items[state.index].leaveDetail();
+      hangBack();
+      if (!ownsSofa(i)) {
+        visitPlacement = sofaPlacement(works[i]);
+        art.items[i].hangAt(visitPlacement);
+        if (sofaIndex >= 0) art.items[sofaIndex].setShown(false);
+        visiting = i;
+        state.visiting = i;
+      }
+      if (state.scale) { figure.visible = false; state.scale = false; }
+      const s = standPoint(placementOf(i), camera, insets);
+      camera.position.set(s.x, EYE, s.z);
+      look.set(s.yaw, s.pitch);
+      setState({ mode: 'work', heading: 'work', index: i, zoom: 0, arriving: false });
+      manageImages(i);
+      requestRender();
+    };
+    if (reducedMotion()) { swap(); return; }
+    fade.classList.add('viewer-fade--soft', 'viewer-fade--on');
+    setTimeout(() => {
+      swap();
+      requestAnimationFrame(() => fade.classList.remove('viewer-fade--on'));
+      setTimeout(() => fade.classList.remove('viewer-fade--soft'), 400);
+    }, 320);
+  }
+
   function returnToGallery() {
     if (visiting < 0 || walk) return;
     const i = visiting;
@@ -667,6 +701,8 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     canSeeAtHome: canVisit,
     livesAtHome: ownsSofa,
     seeAtHome,
+    swapAtHome,
+    inLivingRoom,
     returnToGallery,
     // Zoom in one gentle step (owner's choice, 4 December 2026): from the
     // usual standing place to about 75cm away in ZOOM_STEPS even steps.
