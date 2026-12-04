@@ -16,8 +16,11 @@
 .staff .button--quiet { background: var(--card-low); color: var(--ink); }
 .staff .button--quiet:hover { background: #dcd6cb; }
 .button:disabled { opacity: 0.6; cursor: default; }
-.staff .text-link { color: var(--ink); text-decoration-color: rgba(122, 92, 36, 0.45); }
-.staff .text-link:hover { text-decoration-color: var(--ink-brass); }
+.staff .text-link { color: var(--ink); background: var(--card-low); }
+.staff .text-link:hover { background: #dcd6cb; }
+/* On a toned card the soft button takes the lighter tone instead. */
+.viewing--closed .text-link, .look-card .text-link, .owner-people .text-link { background: var(--card); }
+.viewing--closed .text-link:hover, .look-card .text-link:hover { background: #fff; }
 
 .staff-top {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem;
@@ -85,7 +88,7 @@
 .lib-card__wall { background: var(--card-low); aspect-ratio: 5 / 4; display: flex; align-items: center; justify-content: center; padding: 12%; margin-bottom: 0.75rem; border-radius: var(--r-control); }
 .lib-card__nopic { color: var(--ink-quiet); font-size: var(--t14); }
 .lib-card__title { font-family: var(--serif); font-size: var(--t20); line-height: 1.15; }
-.lib-card__link:hover .lib-card__title { text-decoration: underline; text-decoration-color: var(--ink-brass); text-underline-offset: 0.2em; }
+.lib-card__link:hover .lib-card__title { color: var(--ink-brass); }
 .lib-card__meta { color: var(--ink-quiet); font-size: var(--t14); }
 
 /* Your gallery: a company's own name, logo and colours (also used in the
@@ -112,7 +115,7 @@
 }
 .look-logo__choose:hover { background: #dcd6cb; }
 .look-logo__choose:focus-within { outline: 2px solid var(--feature-wall); outline-offset: 2px; }
-.look-logo__remove { min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink-quiet); font: 400 var(--t14)/1.2 var(--sans); text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+.look-logo__remove { min-height: var(--touch); padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--card-low); color: var(--ink); font: 600 var(--t14)/1.2 var(--sans); text-decoration: none; cursor: pointer; }
 .look-logo__note { flex: 1 1 100%; font-size: var(--t12); color: var(--ink-quiet); }
 .look-wall { border-radius: var(--r-control); overflow: hidden; }
 .look-wall__main { height: 9rem; transition: background-color 400ms ease; }
@@ -227,13 +230,13 @@
 .viewing__who { flex: 1 1 22rem; min-width: 0; }
 .viewing__name { font-size: var(--t28); line-height: 1.1; }
 .viewing__name a { color: inherit; text-decoration: none; }
-.viewing__name a:hover { text-decoration: underline; text-decoration-color: var(--ink-brass); text-underline-offset: 0.2em; }
+.viewing__name a:hover { color: var(--ink-brass); }
 .viewing__needs { color: var(--feature-wall); font-weight: 600; font-size: var(--t14); margin-top: 0.25rem; }
 .viewing__meta { color: var(--ink-quiet); font-size: var(--t14); margin-top: 0.25rem; }
 .viewing__status { color: var(--ink); font-size: var(--t14); margin-top: 0.25rem; }
 .viewing--closed { background: #e9e5de; }
 .viewing--closed .viewing__name, .viewing--closed .viewing__status { color: var(--ink-quiet); }
-.viewing__acts { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.viewing__acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .viewing__acts .text-link { font-size: var(--t14); }
 .viewing__confirm { flex: 1 1 100%; padding-top: 0.5rem; }
 .viewing__confirm .staff-actions { margin-top: 1rem; }
@@ -293,7 +296,7 @@
 .account > :only-child { max-width: 36rem; }
 
 /* On each sign-in page: the way back to the home page's two choices. */
-.signin-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 24px;
-  font-size: var(--t14); color: var(--ink-quiet); text-decoration: underline; text-underline-offset: 0.3em; text-decoration-color: rgba(122, 92, 36, 0.45); }
-.signin-back:hover { color: var(--ink); }
+.signin-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 24px; padding: 0 16px;
+  font: 600 var(--t14)/1.2 var(--sans); color: var(--ink); text-decoration: none; background: var(--card-low); border-radius: var(--r-pill); }
+.signin-back:hover { background: #dcd6cb; }
 .staff-signin .signin-back + .eyebrow { margin-bottom: 1.5rem; }

@@ -35,8 +35,8 @@
 .owner-head--company { margin-top: 1rem; }
 .owner-lead { margin-top: 0.75rem; color: var(--ink-quiet); }
 .owner-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
-.owner-back { display: inline-flex; align-items: center; min-height: var(--touch); font-size: var(--t14); color: var(--ink-quiet); text-underline-offset: 0.3em; }
-.owner-back:hover { color: var(--ink); }
+.owner-back { display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 16px; font: 600 var(--t14)/1.2 var(--sans); color: var(--ink); text-decoration: none; background: var(--card-low); border-radius: var(--r-pill); }
+.owner-back:hover { background: #dcd6cb; }
 .owner-foot { margin-top: 2rem; max-width: 35rem; font-size: var(--t14); color: var(--ink-quiet); }
 .owner-quiet { font-size: var(--t14); color: var(--ink-quiet); margin-bottom: 1rem; }
 .owner-error { display: block; color: #9c3b26; font-size: var(--t14); margin-top: 0.5rem; }
