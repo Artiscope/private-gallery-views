@@ -402,8 +402,8 @@ body:has(.night) { background: var(--night-black); }
 .night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .field__error { color: var(--night-error-cream); }
 .night :is(.viewing, .create__step, .look-card, .work-form, .remove-confirm) .field__input[aria-invalid="true"] { outline-color: var(--night-error-cream); }
 .night :is(.create__step, .work-form) .field__input[type="date"] { color-scheme: light; }
-.night .work-form .button[type="submit"] { background: var(--night-orange); color: var(--night-black); }
-.night .work-form .button[type="submit"]:hover { background: var(--night-orange-up); }
+.night .work-form .button[type="submit"]:not([data-again]) { background: var(--night-orange); color: var(--night-black); }
+.night .work-form .button[type="submit"]:not([data-again]):hover { background: var(--night-orange-up); }
 
 /* My viewings. */
 .night .viewing-group > .eyebrow { color: var(--night-grey); }
@@ -480,3 +480,16 @@ body:has(.night) { background: var(--night-black); }
 .staff-logo:focus-visible { outline: 2px solid var(--night-orange); outline-offset: 2px; }
 /* A light logo with no box of its own sits straight on the black. */
 .staff-logo--bare { padding-left: 0; padding-right: 0; }
+
+/* Add a work: size in one row (width x height, cm or inches), and the
+   optional details folded away under "More details". */
+.size-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.size-row__box { flex: 1 1 7rem; min-width: 0; max-width: 10rem; }
+.size-row__box .field__input { width: 100%; }
+.size-row__by { font-size: var(--t16); color: var(--ink-quiet); }
+.size-row__unit { flex: 0 0 auto; }
+.size-row__note { margin-top: 8px; }
+.more-details { margin-top: 24px; }
+.more-details > summary { list-style: none; display: inline-flex; cursor: pointer; }
+.more-details > summary::-webkit-details-marker { display: none; }
+.more-details[open] > summary { margin-bottom: 8px; }

@@ -131,19 +131,39 @@ export function removedNotice(what, result) {
   return `Removed ${what}.${closed ? ` ${closed} private ${closed === 1 ? 'view had no other works and was' : 'views had no other works and were'} closed.` : ''}`;
 }
 
-export async function renderWorkForm(app, me, id, navigate) {
+// Details carried from the work just saved with "Save and add another":
+// the things a series usually shares. Kept for this visit only.
+const CARRY_KEY = 'work-carry';
+const readCarry = () => { try { return JSON.parse(sessionStorage.getItem(CARRY_KEY) || 'null'); } catch { return null; } };
+
+// "100 x 80", "100x80 cm", "39 x 31 in": both numbers at once, and the unit if given.
+export function parseSize(text) {
+  const m = String(text).trim().toLowerCase().replace(/,/g, '.').match(/^(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?)\s*(cm|in|inch|inches|")?$/);
+  if (!m) return null;
+  return { width: Number(m[1]), height: Number(m[2]), unit: m[3] ? (m[3] === 'cm' ? 'cm' : 'in') : null };
+}
+const round1 = (n) => Math.round(n * 10) / 10;
+
+export async function renderWorkForm(app, me, id, navigate, { notice = '' } = {}) {
   const work = id ? await getWork(id) : null;
   if (id && !work) { navigate('/staff/works'); return; }
   document.title = work ? `Edit ${work.title}` : 'Add a work';
-  const thumbs = work ? await thumbUrls([work]) : new Map();
-  const v = (k) => esc(work?.[k] ?? '');
-  const framed = work ? work.framed : true;
-  const frame = work?.frame_colour || FRAME_COLOURS[0][0];
+  const [thumbs, library] = await Promise.all([work ? thumbUrls([work]) : new Map(), listWorks().catch(() => [])]);
+  const artists = [...new Set(library.map((w) => (w.artist || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en-GB'));
+  const carry = work ? null : readCarry();
+  const start = work ?? carry ?? {};
+  const v = (k) => esc(start?.[k] ?? '');
+  const framed = start.framed ?? true;
+  const frame = start.frame_colour || FRAME_COLOURS[0][0];
+  const unit = carry?.unit === 'in' ? 'in' : 'cm';
+  const extrasUsed = work && ['year', 'medium', 'price', 'url', 'notes'].some((k) => work[k]);
 
   app.innerHTML = shell(me, 'works', `
     <section class="staff-head"><div>
       <a class="text-link" href="/staff/works" data-link>Return to the works library</a>
       <h1 tabindex="-1">${work ? 'Edit this work' : 'Add a work'}</h1>
+      ${notice ? `<p class="staff-notice" role="status">${esc(notice)}</p>` : ''}
+      ${carry ? '<p class="staff-lead">The artist and the shared details are kept from the last work. Change anything that differs.</p>' : ''}
     </div></section>
     <form class="staff-form work-form" novalidate>
       <div class="work-form__picture">
@@ -156,16 +176,29 @@ export async function renderWorkForm(app, me, id, navigate) {
         <span class="field__error" data-err="picture" hidden></span>
       </div>
       <div class="work-form__fields">
-        ${field('Title', 'title', v('title'), { required: true })}
-        ${field('Artist', 'artist', v('artist'), { required: true })}
-        <div class="field-row">
-          ${field('Year', 'year', v('year'))}
-          ${field('Medium', 'medium', v('medium'), { hint: 'For example, oil on canvas' })}
-        </div>
-        <div class="field-row">
-          ${field('Width in cm', 'width_cm', v('width_cm'), { required: true, inputmode: 'decimal' })}
-          ${field('Height in cm', 'height_cm', v('height_cm'), { required: true, inputmode: 'decimal' })}
-        </div>
+        ${field('Title', 'title', work ? v('title') : '', { required: true })}
+        <label class="field"><span class="field__label">Artist</span>
+          <input class="field__input" name="artist" value="${v('artist')}" list="artist-names" autocomplete="off" required>
+          <datalist id="artist-names">${artists.map((a) => `<option value="${esc(a)}"></option>`).join('')}</datalist>
+          <span class="field__error" data-err="artist" hidden></span></label>
+        <fieldset class="field">
+          <legend class="field__label">Size</legend>
+          <span class="field__hint">Width, then height. Type "100 x 80" to fill both at once, or just the width and the height follows the picture.</span>
+          <div class="size-row">
+            <label class="size-row__box"><span class="visually-hidden">Width</span>
+              <input class="field__input" name="width_cm" value="${work ? v('width_cm') : ''}" inputmode="decimal" placeholder="Width" autocomplete="off"></label>
+            <span class="size-row__by" aria-hidden="true">x</span>
+            <label class="size-row__box"><span class="visually-hidden">Height</span>
+              <input class="field__input" name="height_cm" value="${work ? v('height_cm') : ''}" inputmode="decimal" placeholder="Height" autocomplete="off"></label>
+            <div class="choices size-row__unit">
+              <label class="choice"><input type="radio" name="unit" value="cm" ${unit === 'cm' ? 'checked' : ''}><span>cm</span></label>
+              <label class="choice"><input type="radio" name="unit" value="in" ${unit === 'in' ? 'checked' : ''}><span>inches</span></label>
+            </div>
+          </div>
+          <span class="field__error" data-err="width_cm" hidden></span>
+          <span class="field__error" data-err="height_cm" hidden></span>
+          <span class="field__hint size-row__note" data-size-note hidden></span>
+        </fieldset>
         <fieldset class="field">
           <legend class="field__label">Framed</legend>
           <div class="choices">
@@ -179,14 +212,22 @@ export async function renderWorkForm(app, me, id, navigate) {
             ${FRAME_COLOURS.map(([hex, name]) => `<label class="choice"><input type="radio" name="frame_colour" value="${hex}" ${hex === frame ? 'checked' : ''}><span class="swatch" style="background:${hex}"></span><span>${name}</span></label>`).join('')}
           </div>
         </fieldset>
-        ${field('Price', 'price', v('price'), { hint: 'Shown only in viewings set to show prices' })}
-        ${field('Link', 'url', v('url'), { hint: 'A web page with more about this work (optional)', type: 'url' })}
-        <label class="field"><span class="field__label">Notes</span>
-          <span class="field__hint">For the gallery only. Viewers never see these.</span>
-          <textarea class="field__input field__input--area" name="notes" rows="3">${v('notes')}</textarea></label>
+        <details class="more-details" ${extrasUsed ? 'open' : ''}>
+          <summary class="text-link" data-more>${extrasUsed ? 'Fewer details' : 'More details (optional)'}</summary>
+          <div class="field-row">
+            ${field('Year', 'year', v('year'))}
+            ${field('Medium', 'medium', v('medium'), { hint: 'For example, oil on canvas' })}
+          </div>
+          ${field('Price', 'price', v('price'), { hint: 'Shown only in viewings set to show prices' })}
+          ${field('Link', 'url', work ? v('url') : '', { hint: 'A web page with more about this work', type: 'url' })}
+          <label class="field"><span class="field__label">Notes <span class="field__optional">(optional)</span></span>
+            <span class="field__hint">For the gallery only. Viewers never see these.</span>
+            <textarea class="field__input field__input--area" name="notes" rows="3">${work ? v('notes') : ''}</textarea></label>
+        </details>
         <p class="field__error" data-err="form" hidden></p>
         <div class="staff-actions">
           <button class="button" type="submit">Save work</button>
+          ${work ? '' : '<button class="button button--quiet" type="submit" data-again>Save and add another</button>'}
           <a class="text-link" href="/staff/works" data-link>Cancel</a>
           ${work ? `<button class="text-link staff-actions__end" type="button" data-archive>${work.archived ? 'Bring this work back' : 'Archive this work'}</button>
           <button class="text-link" type="button" data-remove>Remove this work</button>` : ''}
@@ -207,6 +248,37 @@ export async function renderWorkForm(app, me, id, navigate) {
     form.querySelector('[data-frame]').hidden = form.elements.framed.value !== 'yes';
   }));
 
+  // Size: "100 x 80" fills both boxes; otherwise the height follows the
+  // picture's shape until it is typed by hand.
+  let aspect = null;                        // height / width of the picture
+  let heightByHand = Boolean(work);
+  const note = form.querySelector('[data-size-note]');
+  const showNote = (text) => { note.textContent = text; note.hidden = !text; };
+  const followPicture = () => {
+    const w = Number(String(form.elements.width_cm.value).replace(',', '.'));
+    if (heightByHand || !aspect || !(w > 0)) return;
+    form.elements.height_cm.value = String(round1(w * aspect));
+    showNote('Height filled in from the picture. Change it if the work is cropped in the photo.');
+  };
+  form.elements.width_cm.addEventListener('input', () => {
+    const both = parseSize(form.elements.width_cm.value);
+    if (both) {
+      form.elements.width_cm.value = String(both.width);
+      form.elements.height_cm.value = String(both.height);
+      if (both.unit) form.querySelector(`[name="unit"][value="${both.unit}"]`).checked = true;
+      heightByHand = true;
+      showNote('');
+      return;
+    }
+    followPicture();
+  });
+  form.elements.height_cm.addEventListener('input', () => { heightByHand = form.elements.height_cm.value.trim() !== ''; showNote(''); });
+  form.querySelector('.work-form__preview img')?.addEventListener('load', (e) => { aspect = e.target.naturalHeight / e.target.naturalWidth; });
+  const shown = form.querySelector('.work-form__preview img');
+  if (shown?.complete && shown.naturalWidth) aspect = shown.naturalHeight / shown.naturalWidth;
+  const details = form.querySelector('.more-details');
+  details.addEventListener('toggle', () => { form.querySelector('[data-more]').textContent = details.open ? 'Fewer details' : 'More details (optional)'; });
+
   const err = (name, text) => {
     const el = form.querySelector(`[data-err="${name}"]`);
     if (!el) return;
@@ -224,6 +296,14 @@ export async function renderWorkForm(app, me, id, navigate) {
     try {
       images = await prepareImages(file);
       preview.innerHTML = `<img src="${URL.createObjectURL(images.thumb)}" alt="">`;
+      aspect = images.height / images.width;
+      followPicture();
+      // An empty title starts from the file's name ("blue-study_2.jpg" becomes
+      // "Blue study 2"), ready to check or change.
+      if (!form.elements.title.value.trim()) {
+        const guess = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (guess && !/^(img|dsc|image|photo|whatsapp image)\b/i.test(guess)) form.elements.title.value = guess.charAt(0).toUpperCase() + guess.slice(1);
+      }
     } catch {
       images = null;
       preview.innerHTML = '<span>No picture yet</span>';
@@ -260,11 +340,14 @@ export async function renderWorkForm(app, me, id, navigate) {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const again = Boolean(e.submitter?.hasAttribute('data-again'));
     const f = form.elements;
+    const inches = f.unit.value === 'in';
     const num = (s) => Number(String(s).replace(',', '.'));
+    const cm = (s) => (inches ? round1(num(s) * 2.54) : num(s));
     const values = {
       title: f.title.value.trim(), artist: f.artist.value.trim(), year: f.year.value.trim(), medium: f.medium.value.trim(),
-      width_cm: num(f.width_cm.value), height_cm: num(f.height_cm.value),
+      width_cm: cm(f.width_cm.value), height_cm: cm(f.height_cm.value),
       framed: f.framed.value === 'yes', frame_colour: f.frame_colour.value,
       price: f.price.value.trim(), url: f.url.value.trim(), notes: f.notes.value.trim(),
     };
@@ -272,22 +355,34 @@ export async function renderWorkForm(app, me, id, navigate) {
     const need = (cond, name, text) => { err(name, cond ? '' : text); if (!cond && !first) first = name; };
     need(values.title, 'title', 'Please enter the title.');
     need(values.artist, 'artist', 'Please enter the artist.');
-    need(values.width_cm > 0 && values.width_cm <= 2000, 'width_cm', 'Please enter the width in centimetres, for example 120.');
-    need(values.height_cm > 0 && values.height_cm <= 2000, 'height_cm', 'Please enter the height in centimetres, for example 90.');
+    need(values.width_cm > 0 && values.width_cm <= 2000, 'width_cm', inches ? 'Please enter the width in inches, for example 40.' : 'Please enter the width, for example 120.');
+    need(values.height_cm > 0 && values.height_cm <= 2000, 'height_cm', inches ? 'Please enter the height in inches, for example 30.' : 'Please enter the height, for example 90.');
     need(!values.url || /^https?:\/\/\S+$/.test(values.url), 'url', 'Please enter a full web address starting with https://');
     need(work?.image_thumb || images, 'picture', 'Please choose a picture of the work.');
-    if (first) { (form.elements[first] || form.querySelector(`[data-err="${first}"]`))?.focus?.(); return; }
+    if (first) {
+      if (['url'].includes(first)) details.open = true;
+      (form.elements[first] || form.querySelector(`[data-err="${first}"]`))?.focus?.();
+      return;
+    }
 
-    const button = form.querySelector('[type="submit"]');
+    const button = e.submitter || form.querySelector('[type="submit"]');
+    const label = button.textContent;
     button.disabled = true;
     button.textContent = 'Saving';
     try {
       await saveWork(me.gallery.id, work?.id, values, images);
+      if (again) {
+        const { artist, year, medium, framed: fr, frame_colour, price } = values;
+        try { sessionStorage.setItem(CARRY_KEY, JSON.stringify({ artist, year, medium, framed: fr, frame_colour, price, unit: inches ? 'in' : 'cm' })); } catch { /* carry is a courtesy */ }
+        navigate('/staff/works/new', { notice: `Saved ${values.title}. Add the next one.` });
+        return;
+      }
+      try { sessionStorage.removeItem(CARRY_KEY); } catch { /* fine */ }
       navigate('/staff/works', { notice: `Saved ${values.title}.` });
     } catch (ex) {
       console.warn(ex);
       button.disabled = false;
-      button.textContent = 'Save work';
+      button.textContent = label;
       err('form', 'This could not be saved just now. Please try again in a moment.');
     }
   });
