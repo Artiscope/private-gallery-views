@@ -1024,6 +1024,21 @@ other galleries later.
 - Checked at 1440 and 390: arrival, walk in through the portal, the view
   back from inside.
 
+### Welcome in the lobby, walk in on its own, leave to the welcome page (approved and merged 4 December 2026)
+- The lobby panel greets the visitor: "Welcome to [company], [viewer]"
+  ("Welcome to [company]" for a public show), the exhibition title above
+  in small capitals, then the artists, works and closing date, and the
+  salesperson's note.
+- After about 9 seconds the visitor is walked in through the portal on
+  their own, the curtains parting; "Go in now" goes straight away
+  (visit/room.js autoIn). Inside, the walking guide and "Begin the tour".
+- Selecting the "Exit" plate, the doorway or anything seen through it
+  from inside leaves: a few steps to the doorway, a fade, then the
+  welcome page (viewer state mode 'left'; index.js leaveGallery).
+- Entering again after leaving starts afresh in the lobby, curtains drawn
+  and the tour from the beginning (viewer.returnToLobby).
+- Checked at 1440 and 390, including leave and enter again.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

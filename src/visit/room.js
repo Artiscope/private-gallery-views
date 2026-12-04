@@ -107,8 +107,8 @@ export function renderRoomUi({ gallery, viewing, staff, works = [], viewing: { t
 
     <section class="tour-panel" data-show-in="entrance free" aria-label="Tour">
       <div data-show-in="entrance">
-        ${viewing.kind === 'show' ? '' : `<p class="eyebrow">For ${esc(viewing.collector_name)}</p>`}
-        ${viewing.exhibition_title ? `<p class="tour-panel__title">${esc(viewing.exhibition_title)}</p>` : ''}
+        ${viewing.exhibition_title ? `<p class="eyebrow">${esc(viewing.exhibition_title)}</p>` : ''}
+        <p class="tour-panel__title">Welcome to ${esc(gallery.name)}${viewing.kind === 'show' ? '' : `, ${esc(viewing.collector_name)}`}</p>
         ${artistsLine(works) ? `<p class="tour-panel__about">${esc(artistsLine(works))}</p>` : ''}
         <p class="tour-panel__quiet" data-rooms></p>
         ${viewing.note ? `<p class="tour-panel__note">${esc(viewing.note)}</p>${staff?.name ? `<p class="tour-panel__sign">${esc(staff.name)}, ${esc(gallery.name)}</p>` : ''}` : ''}
@@ -119,14 +119,13 @@ export function renderRoomUi({ gallery, viewing, staff, works = [], viewing: { t
           <li>Drag to look around.</li>
           <li>Select the floor to walk there.</li>
           <li>Select a work to stand in front of it.</li>
-          <li>Select Exit over the doorway to go back to the entrance.</li>
+          <li>Select the doorway or Exit to leave the gallery.</li>
           <li data-guide-tour>Continue the tour takes you from work to work.</li>
         </ul>
       </div>
       <p class="tour-panel__hint" data-show-in="free" data-guide-short>Drag to look around. Select the floor to walk, or a work to stand in front of it.</p>
       <div class="tour-panel__actions">
-        <button class="button" type="button" data-act="begin" data-show-in="entrance">Begin the tour</button>
-        <button class="text-link" type="button" data-act="free" data-show-in="entrance">Look around freely</button>
+        <button class="button" type="button" data-act="go-in" data-show-in="entrance">Go in now</button>
         <button class="button" type="button" data-act="continue" data-show-in="free">Continue the tour</button>
         <button class="text-link" type="button" data-act="leave-living" data-show-in="free" hidden>Back to the gallery</button>
         <button class="text-link" type="button" data-act="guide-done" data-show-in="free">Got it</button>
@@ -224,9 +223,17 @@ export function attachTourUi(root, data) {
   const standTimer = createStandTimer(token);
   cleanup.push(() => standTimer.dispose());
 
+  // In the lobby the welcome shows for a few moments, then the visitor is
+  // walked slowly in through the curtains on their own (owner's request,
+  // 4 December 2026). "Go in now" goes straight away.
+  if (viewer.state.mode === 'left') viewer.returnToLobby();
+  const autoIn = setTimeout(() => { if (viewer.state.mode === 'entrance') viewer.lookFreely(); }, 9000);
+  cleanup.push(() => clearTimeout(autoIn));
+
   const onClick = (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'begin') viewer.beginTour();
+    if (act === 'go-in') { clearTimeout(autoIn); viewer.lookFreely(); }
     if (act === 'next') { if (viewer.inLivingRoom()) stepHome(1); else viewer.next(); }
     if (act === 'previous') { if (viewer.inLivingRoom()) stepHome(-1); else viewer.previous(); }
     // Out of the living room: a visiting work goes back to its own place
@@ -363,6 +370,8 @@ export function attachTourUi(root, data) {
     if (s.zoom > 0 && lastZoom === 0 && s.index >= 0) record(token, 'looked_closer', { workId: works[s.index].id });
     lastZoom = s.zoom;
     const view = s.mode === 'walking' ? s.heading : s.mode;
+    // Left by the doorway or Exit: back to the welcome page.
+    if (s.mode === 'left') { ui.querySelector(`a[href="${uiBase}"]`)?.click(); return; }
     // Panels step back while walking and return on arrival.
     // The card eases away as you set off and eases back in over the last half
     // second of the walk, settled the moment you stop.
