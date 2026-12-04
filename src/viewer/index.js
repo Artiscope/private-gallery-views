@@ -45,6 +45,7 @@ function smoothPath(pts) {
   for (let i = 1; i < samples.length; i++) lengths.push(lengths[i - 1] + samples[i].distanceTo(samples[i - 1]));
   const total = lengths[lengths.length - 1] || 1;
   return {
+    length: total,
     at(t, target) {
       const d = Math.min(1, Math.max(0, t)) * total;
       let i = 1;
@@ -268,7 +269,8 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   // says what you are walking to (work, closer or free).
   // zoom: how many steps closer than the usual standing place (0 to ZOOM_STEPS).
   const ZOOM_STEPS = 4;
-  const state = { mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false, visiting: -1, zoom: 0, zoomSteps: ZOOM_STEPS };
+  // arriving: the last half second of a walk, when the card eases in.
+  const state = { arriving: false, mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false, visiting: -1, zoom: 0, zoomSteps: ZOOM_STEPS };
   const emit = () => listeners.forEach((fn) => fn({ ...state }));
   const setState = (patch) => {
     Object.assign(state, patch);
@@ -290,11 +292,18 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   });
   look.set(0, 0);
 
-  function walkTo(x, z, yaw, pitch, onDone) {
+  // `approach`: a point straight out from a work, so the last stretch is
+  // walked head-on and the frame is square and still on arrival.
+  function walkTo(x, z, yaw, pitch, onDone, { approach = null } = {}) {
     const from = { x: camera.position.x, z: camera.position.z, ...look.get() };
+    let route = planPath([from.x, from.z], [x, z]);
+    if (approach && isWalkable(approach[0], approach[1]) && Math.hypot(x - from.x, z - from.z) > 2.2
+        && Math.hypot(approach[0] - from.x, approach[1] - from.z) > 0.8) {
+      route = [...planPath([from.x, from.z], approach), [x, z]];
+    }
     // Drop way-points that sit on top of each other.
     const pts = [];
-    for (const p of planPath([from.x, from.z], [x, z])) {
+    for (const p of route) {
       const last = pts[pts.length - 1];
       if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
       if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.05) pts.push(p);
@@ -314,11 +323,12 @@ export async function createViewer({ container, gallery, works, title, roomStyle
       return;
     }
     const curve = smoothPath(pts);
-    // A calm, steady walk: about a second and a half across a short gap,
-    // gliding at roughly 2.4m a second on longer walks, never more than five
-    // seconds, and long enough that a big turn of the head is never rushed.
-    const duration = Math.min(5, Math.max(1.4, 0.75 + length / 2.4, (turn / (Math.PI / 2)) * 1.1)) * 1000;
-    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone };
+    // A person's strolling pace in a gallery (owner's choice, 4 December
+    // 2026): about 1.3m a second, a gentle start and an unhurried stop,
+    // never more than six seconds, and never rushing a big turn of the head.
+    const duration = Math.min(6, Math.max(1.6, 0.9 + length / 1.3, (turn / (Math.PI / 2)) * 1.2)) * 1000;
+    walk = { curve, from, yaw, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false };
+    if (state.arriving) setState({ arriving: false });
   }
 
   function stepWalk(now) {
@@ -326,11 +336,30 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     const t = Math.min(1, (now - walk.start) / walk.duration);
     const e = walkEase(t);
     walk.curve.at(e, camera.position);
-    // The head turns towards where you are going a little ahead of the feet,
-    // and is settled before you arrive, so the view never swings at the end.
-    const turnT = turnEase(t / 0.75);
-    look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
+    const remaining = walk.length * (1 - e);
+    if (walk.length > 1.5) {
+      // As a person walks: look the way you are going, then, over the last
+      // couple of metres, turn to the work, settled before you stop.
+      const ahead = walk.curve.at(Math.min(1, e + 0.4 / walk.length), new Vector3());
+      const dx = ahead.x - camera.position.x, dz = ahead.z - camera.position.z;
+      const travelYaw = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(-dx, -dz) : walk.yaw;
+      const lookUp = turnEase(Math.min(1, (performance.now() - walk.start) / 700));   // ease off the start view
+      const toWork = turnEase((2.6 - remaining) / 2.0);                                 // 0 until 2.6m out, 1 by 0.6m
+      const travelling = walk.from.yaw + angleDiff(walk.from.yaw, travelYaw) * lookUp;
+      look.set(travelling + angleDiff(travelling, walk.yaw) * toWork,
+        walk.from.pitch * (1 - lookUp) + walk.pitch * toWork);
+    } else {
+      const turnT = turnEase(t / 0.75);
+      look.set(walk.from.yaw + angleDiff(walk.from.yaw, walk.yaw) * turnT, walk.from.pitch + (walk.pitch - walk.from.pitch) * turnT);
+    }
+    // A barely-there rise and fall in step, about a centimetre, fading in and
+    // out with the pace, so walking never feels like gliding on rails.
+    const pace = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
+    camera.position.y = EYE + 0.009 * pace * (Math.abs(Math.sin((Math.PI * walk.length * e) / 0.72)) - 0.5);
+    // The card starts to ease in for the last half second of the walk.
+    if (!walk.arriving && walk.duration - (now - walk.start) < 520) { walk.arriving = true; setState({ arriving: true }); }
     if (t >= 1) {
+      camera.position.y = EYE;
       const done = walk.onDone;
       walk = null;
       done?.();
@@ -443,12 +472,15 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     if (state.index >= 0 && state.index !== i) art.items[state.index].leaveDetail();
     if (state.scale && state.index !== i) { figure.visible = false; state.scale = false; }
     hideSteps();
-    setState({ mode: 'walking', heading: 'work', index: i, zoom: 0 }); // lets the controls update first
+    setState({ mode: 'walking', heading: 'work', index: i, zoom: 0, arriving: false }); // lets the controls update first
     const s = standPoint(placementOf(i), camera, insets);
+    const p = placementOf(i);
+    const dist = Math.hypot(p.centre[0] - s.x, p.centre[2] - s.z);
+    const approach = [p.centre[0] + p.normal[0] * (dist + 1.2), p.centre[2] + p.normal[2] * (dist + 1.2)];
     walkTo(s.x, s.z, s.yaw, s.pitch, () => {
       setState({ mode: 'work', index: i });
       manageImages(i);
-    });
+    }, { approach });
   }
 
   // ---- Picking things with the pointer ----

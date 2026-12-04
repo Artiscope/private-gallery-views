@@ -396,7 +396,10 @@ button, a, .choice { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .call-dialog { border-radius: var(--r-card); }
 
 /* While walking, the panels step back and return on arrival. */
-.work-panel, .tour-panel, .closer-bar { transition: opacity 500ms ease; }
+.work-panel, .tour-panel, .closer-bar { transition: opacity 500ms ease, transform 500ms ease; }
+/* While walking the card waits a little lower, then rises gently into place. */
+.room-ui--walking .work-panel, .room-ui--walking .closer-bar { transform: translateY(8px); }
+@media (prefers-reduced-motion: reduce) { .room-ui--walking .work-panel, .room-ui--walking .closer-bar { transform: none; } }
 .room-ui--walking .work-panel, .room-ui--walking .closer-bar { opacity: 0; pointer-events: none; }
 
 /* Entering: the room fades up from dark, then the panel arrives. */

@@ -828,6 +828,22 @@ other galleries later.
 - Left on purpose: about 29 one-off colours on the viewers' pages and room
   (glass panels, viewer messages); a separate sample if the owner wants.
 
+### Walking like a person in the room (approved and merged 4 December 2026)
+- Pace about 1.3m a second, gentle start and stop, at most 6 seconds
+  (index.js walkTo). You look where you walk, then turn to the work over
+  the last couple of metres; longer walks finish head-on through a point
+  straight out from the work.
+- A barely-there step, under half a centimetre, back to eye height on
+  arrival; off with reduced motion.
+- Where you stop (navigation.js standPoint): about one and a half times
+  the work's diagonal, never under 1.5m, and the work at most 40 to 55% of
+  the clear view (small works keep more wall round them). Laptop: large
+  180 x 120 about 3.8m, small 40 x 50 about 2.1m.
+- The card eases away as you set off and rises back into place over the
+  last half second of the walk.
+- Checked in the demo at 1440 and 390. The feel of the walk is for the
+  owner to judge by walking it.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's

@@ -144,14 +144,22 @@ export function standPoint(placement, camera, insets = { top: 0, bottom: 0, left
   const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
   const avail = Math.max(0.35, 1 - insets.top - insets.bottom);
   const availW = Math.max(0.35, 1 - (insets.left || 0) - (insets.right || 0));
-  // The work fills about two thirds of the clear view, with the wall round
-  // it, as you would stand in a gallery (owner's choice, 4 December 2026).
-  const needH = (placement.height + 0.4) / (avail * 0.66) / 2 / Math.tan(vHalf);
-  const needW = (placement.width + 0.3) / (availW * 0.66) / 2 / Math.tan(hHalf);
+  // Where a person would stand (owner's choice, 4 December 2026): about one
+  // and a half times the work's diagonal away, never closer than 1.5m, and
+  // far enough back that the work sits clean in the clear part of the
+  // screen, at most about 55% of its height and 60% of its width, with calm
+  // wall round it.
+  const diagonal = Math.hypot(placement.width, placement.height);
+  const bySize = 1.5 * diagonal;
+  // Small works keep more wall round them, as they would on a real wall:
+  // a 50cm work fills about 42% of the clear height, a large one 55%.
+  const share = Math.min(0.55, Math.max(0.4, 0.34 + 0.15 * Math.max(placement.height, placement.width)));
+  const needH = placement.height / (avail * share) / 2 / Math.tan(vHalf);
+  const needW = placement.width / (availW * (share + 0.05)) / 2 / Math.tan(hHalf);
   const roomDepth = placement.room === 'side' ? 5 : (placement.wall === 'feature' ? ROOM.main.maxZ - ROOM.main.minZ : 8);
   // Above the sofa, stand back past the coffee table, as you would at home.
-  const minD = placement.wall === 'side-end' ? 3.4 : 1.8;
-  const d = Math.min(Math.max(minD, needH, needW), roomDepth - 0.6);
+  const minD = placement.wall === 'side-end' ? 3.4 : 1.5;
+  const d = Math.min(Math.max(minD, bySize, needH, needW), roomDepth - 0.6);
   const [cx, , cz] = placement.centre;
   const [nx, , nz] = placement.normal;
   const [x, z] = nearestWalkable(cx + nx * d, cz + nz * d);
