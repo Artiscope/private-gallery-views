@@ -221,7 +221,9 @@ export function attachTourUi(root, data) {
   const unsubscribe = viewer.on((s) => {
     const view = s.mode === 'walking' ? s.heading : s.mode;
     // Panels step back while walking and return on arrival.
-    ui.classList.toggle('room-ui--walking', s.mode === 'walking');
+    // The card eases away as you set off and eases back in over the last half
+    // second of the walk, settled the moment you stop.
+    ui.classList.toggle('room-ui--walking', s.mode === 'walking' && !s.arriving);
     // Time spent standing at (or close to) a work.
     standTimer.standAt((s.mode === 'work' || s.mode === 'closer') && s.index >= 0 ? works[s.index].id : null);
     const focusedAct = document.activeElement?.closest?.('.room-ui') ? document.activeElement.dataset.act : null;
