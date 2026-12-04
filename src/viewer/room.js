@@ -90,8 +90,10 @@ function wall(group, material, { x, z, width, y0 = 0, y1 = ROOM.height, facing }
   return m;
 }
 
-export function buildRoom({ colours, featureWallColour, textures }) {
-  if (ROOM.style === 'modern') return buildModernRoom({ colours, textures });
+// `chosenWallColour` is the company's own choice, if it made one: in the
+// modern room only the far wall takes it, and stays white without one.
+export function buildRoom({ colours, featureWallColour, chosenWallColour = null, textures }) {
+  if (ROOM.style === 'modern') return buildModernRoom({ colours, textures, farWallColour: chosenWallColour });
   const group = new Group();
   const H = ROOM.height;
   const { main, side, opening } = ROOM;
@@ -353,7 +355,7 @@ function cornerShade() {
 export const TRACK_OUT = 0.75;        // track's distance from the walls
 export const TRACK_Y = 3.0;           // underside of the track
 
-function buildModernRoom({ colours, textures }) {
+function buildModernRoom({ colours, textures, farWallColour = null }) {
   const group = new Group();
   const H = ROOM.height;
   const top = ROOM.wallTop;
@@ -366,6 +368,12 @@ function buildModernRoom({ colours, textures }) {
     color: '#f2efea', roughness: 0.94, metalness: 0,
     emissive: '#67625b',
   });
+  // The far wall in the company's colour (owner's choice, 4 December 2026),
+  // with the same soft base light, in proportion to how dark the colour is.
+  const far = farWallColour ? new MeshStandardMaterial({
+    color: farWallColour, roughness: 0.94, metalness: 0,
+    emissive: new Color(farWallColour).multiplyScalar(0.42),
+  }) : white;
   // Above the walls the room is dark: drawn flat so no light shows on it.
   const dark = new MeshBasicMaterial({ color: '#060505', toneMapped: false });
   // Beams: their undersides catch a little of the light from below, their
@@ -432,8 +440,8 @@ function buildModernRoom({ colours, textures }) {
     { x: main.minX, z: (main.minZ + opening.minZ) / 2, width: opening.minZ - main.minZ, facing: '+x' },
     { x: main.minX, z: (opening.maxZ + main.maxZ) / 2, width: main.maxZ - opening.maxZ, facing: '+x' },
   ];
-  for (const r of runs) {
-    wall(group, white, { ...r, y1: top });
+  for (const [i, r] of runs.entries()) {
+    wall(group, i === 0 ? far : white, { ...r, y1: top });
     wall(group, dark, { ...r, y0: top });
   }
   // Over the opening: white up to the wall line if the opening is lower.

@@ -696,8 +696,8 @@ other galleries later.
   refused. Test member_details_test.sql (12 checks, all pass).
 - Checked: member name saved and put back, wrong current password refused,
   a member refused by the server and by the database, sign-out, laptop
-  and phone. NOT checked by the builder: the admin pages with a real admin
-  login, and a real password change. Owner to try both once live.
+  and phone. The admin pages and a real password change were not checked
+  by the builder; the owner tried them live on 4 December 2026: working.
 
 ### Back to the home page from sign-in (approved and merged 4 December 2026)
 - Both sign-in pages have a quiet "Home" button (owner shortened it from
@@ -715,6 +715,15 @@ other galleries later.
   longer show as italic.
 - Checked at 1440 and 390 wide: My viewings, Works library, Create, Your
   gallery, welcome, list, the room's work card.
+
+### Modern room questions answered (approved and merged 4 December 2026)
+- Far wall: takes the company's chosen wall colour; the other walls stay
+  white. A company with no colour chosen keeps an all-white room.
+- Living room behind "View in a room": unchanged for both room styles.
+- Concrete floor: keep the generated one; nothing downloaded.
+- "Your gallery" Colours line now reads "The walls and floor are set by
+  the room style you choose. You choose the main wall and the accent."
+- Checked at 1440 and 390 wide in the modern demo (deep green far wall).
 
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
@@ -809,16 +818,7 @@ other galleries later.
   the 3D room carry the sense of scale.
 - Mistyped-link page has no button. A gallery-wide contact address could
   be added there.
-- Test on a real phone before the stage 5 checkpoint.
 - A test email address and WhatsApp number, to try those buttons for real.
-- Whether the feature wall should also be white.
 - Real privacy notice URL, and how long to keep activity (brief says
   [12 months, to confirm]); the clear-out waits for this.
 - Which address emails come from (for example viewings@yourgallery.com).
-- Modern room: should a company's wall colour be used (for example on
-  the far wall), or every wall stay white?
-- Modern room: restyle the living room behind "View in a room" to match?
-- Modern room: keep the generated concrete, or download a photographed one?
-- "Your gallery" page says "The white walls and oak floor stay"; not true
-  for the modern room. Proposed: "The walls and floor are set by the room
-  style you choose".

@@ -46,7 +46,7 @@ export function galleryPage(me, { logoUrl = '', notice = '', errors = {}, values
           </section>
           <section class="look-card">
             <h2>Colours</h2>
-            <p class="look-card__about">The white walls and oak floor stay. You choose the main wall and the accent.</p>
+            <p class="look-card__about">The walls and floor are set by the room style you choose. You choose the main wall and the accent.</p>
             <div class="look-pair">
               ${colourControl('wall', g.feature_wall_colour, { error: errors.wall })}
               ${colourControl('accent', g.accent_colour, { error: errors.accent })}
