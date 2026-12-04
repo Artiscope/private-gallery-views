@@ -170,7 +170,16 @@
 .tour-panel__title { font-family: var(--serif); font-size: var(--t28); line-height: 1.1; }
 .tour-panel .eyebrow { margin-bottom: 0.5rem; }
 .tour-panel__quiet { color: var(--quiet); margin-top: 0.5rem; font-size: var(--t14); }
+.tour-panel__about { color: var(--text); margin-top: 0.75rem; line-height: 1.5; }
+.tour-panel__note {
+  color: var(--text); margin-top: 1rem; line-height: 1.5; max-width: 60ch;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tour-panel__sign { display: block; color: var(--quiet); font-size: var(--t14); margin-top: 0.25rem; }
 .tour-panel__hint { color: var(--text); }
+.walk-guide .eyebrow { margin-bottom: 0.5rem; }
+.walk-guide__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.walk-guide__list li { color: var(--text); line-height: 1.5; }
 .tour-panel__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 2rem; margin-top: 1.5rem; }
 .tour-panel__actions .button { min-height: 48px; padding: 0 2rem; }
 .tour-panel [hidden] { display: none !important; }

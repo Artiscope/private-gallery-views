@@ -22,13 +22,13 @@ import { buildRoom } from './room.js';
 import { buildBench } from './bench.js';
 import { buildPlinth } from './plinth.js';
 import { buildLivingRoom } from './living.js';
-import { buildTitleWall } from './title.js';
+import { buildEntrance } from './entrance.js';
 import { buildPanelling } from './panelling.js';
 import { addLights, makeEnvironment } from './lighting.js';
 import { attachLook } from './look.js';
-import { autoHang, fitsAboveSofa, sofaPlacement, setFrameStyle } from './hang.js';
+import { autoHang, fitsAboveSofa, sofaPlacement } from './hang.js';
 import { buildArtworks } from './artworks.js';
-import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, nearestDistance, stepBackPoint } from './navigation.js';
+import { EYE, isWalkable, nearestWalkable, planPath, standPoint, closePoint, nearestDistance, stepBackPoint, calmStop, roomOf } from './navigation.js';
 import { buildScaleFigure, placeFigure } from './scale-figure.js';
 import { createQuality } from './quality.js';
 
@@ -110,7 +110,6 @@ function fitFov(camera, insets) {
 export async function createViewer({ container, gallery, works, title, roomStyle, onProgress }) {
   // Classic (panelled, oak) or modern (white walls, dark ceiling, concrete).
   setRoomStyle(roomStyle);
-  setFrameStyle(ROOM.style);
   const modern = ROOM.style === 'modern';
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
@@ -155,8 +154,14 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     wallColour: colours.plaster,
     plasterMap: textures.plaster,
   }));
-  const titleWall = buildTitleWall({ title, galleryName: gallery?.name, placements: hang.placements });
-  if (titleWall) scene.add(titleWall);
+  // The foyer, where the visitor arrives facing the title and the doorway.
+  const entranceGroup = buildEntrance({
+    plasterMap: textures.plaster,
+    title,
+    galleryName: gallery?.name,
+  });
+  scene.add(entranceGroup);
+  const curtains = entranceGroup.userData.curtains;
   addLights(scene);
   scene.traverse((o) => {
     if (o.material?.userData?.reflective) {
@@ -207,7 +212,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     floor.visible = true; // keep the stand-in reflection
   }
   const solids = [];
-  for (const g of [roomGroup, benchGroup, livingGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
+  for (const g of [roomGroup, benchGroup, livingGroup, entranceGroup]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
 
   const figure = buildScaleFigure();
   scene.add(figure);
@@ -257,6 +262,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   const camera = new PerspectiveCamera(60, 1, 0.05, 60);
   // Share of the screen covered by controls, set by whoever draws them.
   let insets = { top: 0, bottom: 0, left: 0, right: 0 };
+  // The visitor arrives in the foyer, facing the doorway and the title.
   camera.position.set(ROOM.entrance.x, EYE, ROOM.entrance.z);
 
   let dirty = true;
@@ -271,7 +277,11 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   const ZOOM_STEPS = 4;
   // arriving: the last half second of a walk, when the card eases in.
   const state = { arriving: false, mode: 'entrance', heading: null, index: -1, total: works.length, roomsUsed: hang.roomsUsed, scale: false, visiting: -1, zoom: 0, zoomSteps: ZOOM_STEPS };
-  const emit = () => listeners.forEach((fn) => fn({ ...state }));
+  // `place`: the room the visitor is in, 'foyer', 'main' or 'side'.
+  const emit = () => {
+    const place = roomOf(camera.position.x, camera.position.z);
+    listeners.forEach((fn) => fn({ ...state, place }));
+  };
   const setState = (patch) => {
     Object.assign(state, patch);
     // Nothing lies over a work while the visitor stands at it: the grain
@@ -290,7 +300,8 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     onTap: (x, y) => tap(x, y),
     onHover: (x, y) => hover(x, y),
   });
-  look.set(0, 0);
+  // Looking a little up, at the doorway and the lettering above it.
+  look.set(0, 0.11);
 
   // Zoom at a work with the scroll wheel or trackpad, and by pinching on a
   // phone or tablet, one gentle step at a time (owner's request, 4 December
@@ -336,6 +347,8 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   function walkTo(x, z, yaw, pitch, onDone, { approach = null, quick = false, gentle = false, spin = 0 } = {}) {
     const from = { x: camera.position.x, z: camera.position.z, ...look.get() };
     let route = planPath([from.x, from.z], [x, z]);
+    // Leaving the foyer for the gallery: the curtains part as you go.
+    if (roomOf(from.x, from.z) === 'foyer' && roomOf(x, z) !== 'foyer') curtains?.open(requestRender);
     if (approach && isWalkable(approach[0], approach[1]) && Math.hypot(x - from.x, z - from.z) > 2.2
         && Math.hypot(approach[0] - from.x, approach[1] - from.z) > 0.8) {
       // Use the head-on point only if the route carries on through it towards
@@ -382,7 +395,12 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     // A zoom step is a lean in or out, not a walk: quick and smooth.
     // A gentle settle (stepping back from a work you walked up to) is slow
     // and soft, about two seconds, whatever the distance.
-    const duration = (quick ? Math.max(0.55, 0.35 + length / 1.8)
+    // Walking in from the foyer is the slow, ceremonial walk along the
+    // runner and through the doorway (owner's request, 4 December 2026):
+    // about 1.6m a second, never hurried.
+    const fromFoyer = !quick && roomOf(from.x, from.z) === 'foyer';
+    const duration = (fromFoyer ? Math.min(11, Math.max(3, 1 + length / 1.6, (turn / (Math.PI / 2)) * 1.4))
+      : quick ? Math.max(0.55, 0.35 + length / 1.8)
       : gentle ? Math.max(1.8, 1.4 + length / 1.2, (turn / (Math.PI / 2)) * 1.4)
       : Math.min(6, Math.max(1.6, 0.9 + length / 1.3, (turn / (Math.PI / 2)) * 1.2))) * 1000;
     walk = { curve, from, yaw, delta, pitch, start: performance.now(), duration, onDone, length: curve.length, arriving: false, quick: quick || gentle };
@@ -543,6 +561,19 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     walkToWork(i);
   }
 
+  // Out of the living room (owner's request, 4 December 2026): a visiting
+  // work goes back to its own wall and the visitor with it; otherwise the
+  // visitor walks through the opening and stops just inside the gallery,
+  // looking down the room.
+  function leaveLivingRoom() {
+    if (walk) return;
+    if (visiting >= 0) { returnToGallery(); return; }
+    if (state.index >= 0) art.items[state.index].leaveDetail();
+    const { main, opening } = ROOM;
+    setState({ mode: 'walking', heading: 'free', zoom: 0 });
+    walkTo(main.minX + 1.6, (opening.minZ + opening.maxZ) / 2, -0.35, 0, () => setState({ mode: 'free' }));
+  }
+
   // `spin`: -1 going forward round the room (clockwise), 1 going back.
   function goTo(index, spin = 0) {
     const i = ((index % works.length) + works.length) % works.length;
@@ -618,16 +649,36 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     if (!hit) return null;
     if (hit.object.userData.workIndex !== undefined) return { work: hit.object.userData.workIndex };
     if (hit.object === floor || hit.object.userData.floor) return { floor: [hit.point.x, hit.point.z] };
+    if (hit.object.userData.exit) return { exit: true };
     return null;
+  }
+
+  // The "Exit" sign over the doorway: back out along the runner to where
+  // the visit began, turning to face the doorway and the title again.
+  function exitToFoyer() {
+    if (walk) return;
+    if (state.index >= 0) art.items[state.index].leaveDetail();
+    if (visiting >= 0) hangBack();
+    if (state.scale) { figure.visible = false; state.scale = false; }
+    hideSteps();
+    setState({ mode: 'walking', heading: 'entrance', zoom: 0 });
+    // Walk out facing the way you go, then turn round to the doorway.
+    walkTo(ROOM.entrance.x, ROOM.entrance.z + 0.35, Math.PI, 0, () => {
+      walkTo(ROOM.entrance.x, ROOM.entrance.z, 0, 0.11, () => setState({ mode: 'entrance' }), { gentle: true });
+      curtains?.close(requestRender);
+    });
   }
 
   function tap(x, y) {
     const hit = pick(x, y);
     if (!hit) return;
     if (hit.work !== undefined) { goTo(hit.work); return; }
-    const [px, pz] = nearestWalkable(...hit.floor);
-    showSteps(px, pz);
+    if (hit.exit) { exitToFoyer(); return; }
     const { yaw, pitch } = look.get();
+    // Stop short of the wall ahead, so it never fills the view.
+    const [px, pz] = calmStop(camera.position.x, camera.position.z, ...nearestWalkable(...hit.floor), yaw);
+    if (Math.hypot(px - camera.position.x, pz - camera.position.z) < 0.2) return;
+    showSteps(px, pz);
     setState({ mode: 'walking', heading: 'free' });
     walkTo(px, pz, yaw, Math.max(pitch, -0.1), () => {
       hideSteps();
@@ -640,7 +691,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     if (walk || x === null) { if (stepsTarget && !walk) hideSteps(); return; }
     const hit = pick(x, y);
     const overFloor = hit?.floor && isWalkable(...hit.floor);
-    renderer.domElement.style.cursor = hit?.work !== undefined || overFloor ? 'pointer' : '';
+    renderer.domElement.style.cursor = hit?.work !== undefined || hit?.exit || overFloor ? 'pointer' : '';
     if (overFloor) showSteps(hit.floor[0], hit.floor[1]);
     else if (stepsTarget) hideSteps();
   }
@@ -704,6 +755,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     swapAtHome,
     inLivingRoom,
     returnToGallery,
+    leaveLivingRoom,
     // Zoom in one gentle step (owner's choice, 4 December 2026): from the
     // usual standing place to about 75cm away in ZOOM_STEPS even steps.
     lookCloser() { zoomTo(state.zoom + 1); },
@@ -711,6 +763,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
     stepBack() {
       if (walk) return;
       if (state.mode === 'closer') { zoomTo(state.zoom - 1); return; }
+      if (state.mode === 'work' && inLivingRoom()) { leaveLivingRoom(); return; }
       if (state.mode === 'work') {
         const { yaw } = look.get();
         const [x, z] = stepBackPoint(camera.position.x, camera.position.z, yaw);
@@ -725,7 +778,14 @@ export async function createViewer({ container, gallery, works, title, roomStyle
       insets = next;
       resize();
     },
-    lookFreely() { if (!walk) setState({ mode: 'free' }); },
+    // From the foyer, a slow walk along the runner and through the doorway,
+    // stopping just inside the gallery, looking down the room.
+    lookFreely() {
+      if (walk) return;
+      if (roomOf(camera.position.x, camera.position.z) !== 'foyer') { setState({ mode: 'free' }); return; }
+      setState({ mode: 'walking', heading: 'free' });
+      walkTo((ROOM.door.x0 + ROOM.door.x1) / 2, ROOM.main.maxZ - 1.5, 0, 0, () => setState({ mode: 'free' }));
+    },
     continueTour() { goTo(state.index < 0 ? 0 : state.index); },
     async measureFps(seconds = 3) {
       let frames = 0;

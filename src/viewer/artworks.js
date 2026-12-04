@@ -7,9 +7,9 @@
 import {
   Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, MeshBasicMaterial,
   MeshStandardMaterial, CanvasTexture, TextureLoader, SRGBColorSpace, AdditiveBlending, Color,
-  CircleGeometry, RingGeometry,
+  CircleGeometry, RingGeometry, Shape, ExtrudeGeometry, RepeatWrapping,
 } from 'three';
-import { FRAME_WIDTH, MODERN_FRAME, mountWidth, CENTRE_HEIGHT } from './hang.js';
+import { FRAME_WIDTH, CENTRE_HEIGHT, DOOR_CLEAR } from './hang.js';
 import { TRACK_OUT, TRACK_Y } from './room.js';
 import { ROOM } from './layout.js';
 import { scallopTexture, haloTexture } from './textures.js';
@@ -22,12 +22,13 @@ const SCALLOP_WIDTH = 3.4;
 // The two ends of each wall a work can hang on, so a scallop of light stops
 // at the end of its wall and never spills over a doorway.
 function wallEnds(id) {
-  const { main, side, opening } = ROOM;
+  const { main, side, opening, door } = ROOM;
   return {
     feature: [[main.minX, main.minZ], [main.maxX, main.minZ]],
     left: [[main.minX, main.minZ], [main.minX, opening.minZ]],
     right: [[main.maxX, main.minZ], [main.maxX, main.maxZ]],
-    entrance: [[main.minX, main.maxZ], [main.maxX, main.maxZ]],
+    entrance: [[door.x1 + DOOR_CLEAR, main.maxZ], [main.maxX, main.maxZ]],
+    'entrance-left': [[main.minX, main.maxZ], [door.x0 - DOOR_CLEAR, main.maxZ]],
     'side-back': [[side.minX, side.minZ], [side.maxX, side.minZ]],
     'side-end': [[side.minX, side.minZ], [side.minX, side.maxZ]],
     'side-front': [[side.minX, side.maxZ], [side.maxX, side.maxZ]],
@@ -55,11 +56,116 @@ function scallopGeometry(p, scallopWidth = SCALLOP_WIDTH, height = ROOM.height) 
   return geo;
 }
 
-// Frames stand 5cm proud of the wall, with the picture set 1.2cm back
-// inside them, so the frame's inner edges catch the light as real
-// mouldings do. Unframed canvases are deep gallery-wrapped stretchers.
-const FRAME_DEPTH = 0.05;
-const FRAME_RECESS = 0.012;
+// Frames (owner's request, 4 December 2026): a slim 2cm moulding that fits
+// the work exactly, 4cm deep, mitred at the corners, with soft rounded
+// edges. The picture sits 6mm back inside it, so the inner edges catch the
+// light as a fine museum frame does. Unframed canvases are deep
+// gallery-wrapped stretchers.
+const FRAME_DEPTH = 0.04;
+const FRAME_RECESS = 0.006;
+
+// The frame finishes offered on the work form (staff/shell.js).
+// Each wood's tone as lit in the room (the swatch is the colour as seen).
+const WOODS = { '#2b1d14': '#4a3222', '#b4895c': '#dcb886' };
+const GILT = '#b8955a';
+
+// Wood grain along a moulding: long soft streaks with the odd darker line,
+// pale enough to be multiplied by the frame's own colour. One texture is
+// 0.5m of moulding along and 6cm across.
+let grainTexture = null;
+function woodGrain() {
+  if (grainTexture) return grainTexture;
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e9e9e9';
+  g.fillRect(0, 0, c.width, c.height);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 260; i++) {
+    const y = rnd() * c.height;
+    const dark = rnd() < 0.18;
+    g.strokeStyle = dark ? `rgba(70,50,35,${0.25 + rnd() * 0.25})` : `rgba(${rnd() < 0.5 ? '255,255,255' : '120,100,80'},${0.08 + rnd() * 0.14})`;
+    g.lineWidth = dark ? 0.8 + rnd() * 1.2 : 1 + rnd() * 3;
+    g.beginPath();
+    const amp = 1 + rnd() * 3, freq = 0.004 + rnd() * 0.01, phase = rnd() * 6.3;
+    for (let x = 0; x <= c.width; x += 16) {
+      const yy = y + Math.sin(x * freq + phase) * amp;
+      if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+    }
+    g.stroke();
+  }
+  grainTexture = new CanvasTexture(c);
+  grainTexture.colorSpace = SRGBColorSpace;
+  grainTexture.wrapS = grainTexture.wrapT = RepeatWrapping;
+  grainTexture.repeat.set(2, 1 / 0.06);
+  grainTexture.anisotropy = 8;
+  return grainTexture;
+}
+
+// A faint shadow just inside a frame's edge, a little deeper along the
+// top, where the light comes from: transparent in the middle.
+function lipTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const band = (x0, y0, x1, y1, a, w) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, `rgba(0,0,0,${a})`);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    if (x0 === x1) g.fillRect(0, Math.min(y0, y1), 256, w); else g.fillRect(Math.min(x0, x1), 0, w, 256);
+  };
+  band(0, 0, 0, 10, 0.42, 10);       // top
+  band(0, 256, 0, 250, 0.16, 6);     // bottom
+  band(0, 0, 7, 0, 0.26, 7);         // left
+  band(256, 0, 249, 0, 0.26, 7);     // right
+  const t = new CanvasTexture(c);
+  return t;
+}
+
+// One side of a mitred frame: a trapezium, the long edge `length` along x
+// at y = 0 and the inner edge `width` below it, pushed out `depth`, with
+// rounded edges. Its texture runs along the moulding.
+const sideCache = new Map();
+function frameSide(length, width, depth) {
+  const key = `${length.toFixed(4)}|${width}|${depth}`;
+  if (sideCache.has(key)) return sideCache.get(key);
+  const r = 0.0025;
+  const s = new Shape();
+  s.moveTo(-length / 2 + r, -r);
+  s.lineTo(length / 2 - r, -r);
+  s.lineTo(length / 2 - width + r * 0.4, -width + r);
+  s.lineTo(-length / 2 + width - r * 0.4, -width + r);
+  s.closePath();
+  const geo = new ExtrudeGeometry(s, {
+    depth: depth - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3, curveSegments: 1,
+  });
+  geo.translate(0, 0, r);
+  sideCache.set(key, geo);
+  return geo;
+}
+
+// Frame finishes: waxed oak with its grain, satin black, painted white,
+// and a soft burnished gilt.
+const finishCache = new Map();
+function frameFinish(hex) {
+  const colour = (hex || '#16110f').toLowerCase();
+  if (finishCache.has(colour)) return finishCache.get(colour);
+  let mat;
+  if (WOODS[colour]) {
+    mat = new MeshStandardMaterial({ color: WOODS[colour], map: woodGrain(), roughness: 0.5, metalness: 0 });
+  } else if (colour === GILT) {
+    mat = new MeshStandardMaterial({ color: '#c7a565', map: woodGrain(), roughness: 0.32, metalness: 0.75 });
+  } else if (colour === '#f2efe9') {
+    mat = new MeshStandardMaterial({ color: colour, roughness: 0.55, metalness: 0 });
+  } else {
+    // Black and any other colour: a close-grained satin finish.
+    mat = new MeshStandardMaterial({ color: colour, map: woodGrain(), roughness: 0.42, metalness: 0.04 });
+  }
+  finishCache.set(colour, mat);
+  return mat;
+}
 const CANVAS_DEPTH = 0.038;
 
 // The wall label: a small printed card beside each work, 12cm by 8cm.
@@ -200,16 +306,10 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   const lampGlow = new MeshBasicMaterial({ color: new Color('#fff0d2') });
   const canvasEdge = new MeshStandardMaterial({ color: '#d8cfbf', roughness: 0.9 });
   const labelGeo = new PlaneGeometry(LABEL_W, LABEL_H);
-  const frameMats = new Map();
-  const frameMat = (hex) => {
-    if (!frameMats.has(hex)) frameMats.set(hex, new MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.05 }));
-    return frameMats.get(hex);
-  };
 
   // The modern room: one spotlight per work on the black track, aimed just
   // above the work, throwing a soft warm oval that fades to grey between
-  // works. Works are framed in slim black mouldings round a wide white
-  // mount (unframed canvases stay canvases).
+  // works.
   const modern = ROOM.style === 'modern';
   const MODERN_SCALLOP_W = 2.9;
   const modernScallopMat = new MeshBasicMaterial({
@@ -225,10 +325,8 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
   const headGeo = new CylinderGeometry(0.042, 0.048, 0.15, 20);
   const lensGeo = new CircleGeometry(0.03, 20);
   const lensHaloGeo = new PlaneGeometry(0.22, 0.22);
-  const blackFrame = new MeshStandardMaterial({ color: '#141211', roughness: 0.6, metalness: 0.05 });
-  // The mount reads as white paper under the spotlight, like the picture.
-  const mountMat = new MeshBasicMaterial({ color: new Color('#ebe7df'), toneMapped: false });
-  const mountEdgeMat = new MeshBasicMaterial({ color: new Color('#d8d3c9'), toneMapped: false });
+  const frameBack = new MeshBasicMaterial({ color: '#0d0b0a' });
+  const lipMat = new MeshBasicMaterial({ map: lipTexture(), color: '#000000', transparent: true, depthWrite: false, toneMapped: false });
 
   const loadTexture = async (url) => {
     const t = await loader.loadAsync(url);
@@ -313,44 +411,29 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     // Frame, or the canvas edge if unframed.
     const depth = work.framed ? FRAME_DEPTH : CANVAS_DEPTH;
     const solidParts = [];
-    if (work.framed && modern) {
-      // Slim black mouldings round a wide white mount, the picture set in
-      // the mount's window.
-      const fw = MODERN_FRAME;
-      const fd = 0.035;
-      for (const [bw, bh, x, y] of [
-        [W, fw, 0, H / 2 - fw / 2], [W, fw, 0, -H / 2 + fw / 2],
-        [fw, H - 2 * fw, -W / 2 + fw / 2, 0], [fw, H - 2 * fw, W / 2 - fw / 2, 0],
-      ]) {
-        const bar = new Mesh(new BoxGeometry(bw, bh, fd), blackFrame);
-        bar.position.set(x, y, fd / 2 + 0.003);
-        piece.add(bar);
-        solidParts.push(bar);
-      }
-      const card = new Mesh(new PlaneGeometry(W - 2 * fw, H - 2 * fw), mountMat);
-      card.position.z = fd - 0.006;
-      piece.add(card);
-      solidParts.push(card);
-      // The bevelled cut edge of the mount round the picture.
-      const edge = new Mesh(new PlaneGeometry(w + 0.008, h + 0.008), mountEdgeMat);
-      edge.position.z = fd - 0.0055;
-      piece.add(edge);
-    } else if (work.framed) {
-      // Four mouldings round a recessed picture, with a backing behind it.
-      const mat = frameMat(work.frame_colour || '#16110f');
+    if (work.framed) {
+      // Four mitred mouldings that meet the picture's edge exactly.
+      const mat = frameFinish(work.frame_colour);
       const fw = FRAME_WIDTH;
-      for (const [bw, bh, x, y] of [
-        [W, fw, 0, H / 2 - fw / 2], [W, fw, 0, -H / 2 + fw / 2],
-        [fw, H - 2 * fw, -W / 2 + fw / 2, 0], [fw, H - 2 * fw, W / 2 - fw / 2, 0],
+      for (const [len, x, y, rz] of [
+        [W, 0, H / 2, 0], [W, 0, -H / 2, Math.PI],
+        [H, -W / 2, 0, Math.PI / 2], [H, W / 2, 0, -Math.PI / 2],
       ]) {
-        const bar = new Mesh(new BoxGeometry(bw, bh, depth), mat);
-        bar.position.set(x, y, depth / 2 + 0.003);
+        const bar = new Mesh(frameSide(len, fw, depth), mat);
+        bar.position.set(x, y, 0.003);
+        bar.rotation.z = rz;
         piece.add(bar);
         solidParts.push(bar);
       }
-      const back = new Mesh(new PlaneGeometry(W - 2 * fw, H - 2 * fw), mat);
-      back.position.z = 0.004;
+      // A dark backing behind the picture, so no wall shows at its edges.
+      const back = new Mesh(new PlaneGeometry(w + 0.004, h + 0.004), frameBack);
+      back.position.z = depth - FRAME_RECESS - 0.002;
       piece.add(back);
+      // The moulding's soft shadow falling just inside onto the picture.
+      const lip = new Mesh(new PlaneGeometry(w, h), lipMat);
+      lip.position.z = depth - FRAME_RECESS + 0.0012;
+      lip.renderOrder = 2;
+      piece.add(lip);
     } else {
       const body = new Mesh(new BoxGeometry(W, H, depth), canvasEdge);
       body.position.z = depth / 2 + 0.003;
@@ -362,7 +445,7 @@ export function buildArtworks(placements, { colours, renderer, reflections }) {
     // Until (or if never) the image arrives, a quiet neutral panel shows.
     const pictureMat = new MeshBasicMaterial({ color: '#cfc8bc', toneMapped: false });
     const picture = new Mesh(new PlaneGeometry(w, h), pictureMat);
-    picture.position.z = work.framed && modern ? 0.035 - 0.005 : work.framed ? depth + 0.003 - FRAME_RECESS : depth + 0.0035;
+    picture.position.z = work.framed ? depth + 0.003 - FRAME_RECESS : depth + 0.0035;
 
     // The wall label, to the right of the work, level with its foot.
     const label = new Mesh(labelGeo, new MeshStandardMaterial({ map: labelTexture(work), roughness: 0.85 }));

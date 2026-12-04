@@ -14,7 +14,9 @@
 import { ROOM, LIVING, MAIN_LENGTH, setMainLength } from './layout.js';
 
 export const CENTRE_HEIGHT = 1.5;     // metres, centre of every work
-export const FRAME_WIDTH = 0.035;     // metres, each side, when framed
+// Slim mouldings that fit the work exactly, with no mount (owner's request,
+// 4 December 2026), in both rooms.
+export const FRAME_WIDTH = 0.02;      // metres, each side, when framed
 const MIN_GAP = 0.8;                  // between frames
 const END_MARGIN = 0.25;              // from each corner or opening edge
 const END_SHARE = 0.6;                // end spaces are this share of the gap between frames
@@ -26,12 +28,16 @@ const GENEROUS_GAP = 1.1;             // a length is accepted once every gap is 
 // entrance, across it, into the living room, then up the left-hand wall.
 // Each has a start point, a direction of travel and the way it faces. Read
 // from ROOM each time, as the main room's length changes with the viewing.
+// The entrance wall has the front doorway in its middle, so it is two
+// stretches, one each side of the door and its casing.
+export const DOOR_CLEAR = 0.2;        // the door's casing and a little wall
 function circuitWalls() {
-  const { main, side, opening } = ROOM;
+  const { main, side, opening, door } = ROOM;
   const art = LIVING.artWall;
   return [
     { id: 'right', room: 'main', start: [main.maxX, main.minZ], dir: [0, 1], normal: [-1, 0], length: main.maxZ - main.minZ },
-    { id: 'entrance', room: 'main', start: [main.maxX, main.maxZ], dir: [-1, 0], normal: [0, -1], length: main.maxX - main.minX },
+    { id: 'entrance', room: 'main', start: [main.maxX, main.maxZ], dir: [-1, 0], normal: [0, -1], length: main.maxX - door.x1 - DOOR_CLEAR },
+    { id: 'entrance-left', room: 'main', start: [door.x0 - DOOR_CLEAR, main.maxZ], dir: [-1, 0], normal: [0, -1], length: door.x0 - DOOR_CLEAR - main.minX },
     // Above the living room sofa: one work at most, sized to sit over it.
     { id: 'side-end', room: 'side', start: [side.minX, art.z1], dir: [0, -1], normal: [1, 0], length: art.z1 - art.z0, maxWorks: 1, sofa: true },
     { id: 'left', room: 'main', start: [main.minX, opening.minZ], dir: [0, -1], normal: [1, 0], length: opening.minZ - main.minZ },
@@ -45,16 +51,9 @@ function featureWall() {
 // Extra cost for using a wall. The wall behind the visitor as they arrive is
 // used last. The living room wall is a small reward, so a viewing of three
 // or more works always has one at home above the sofa.
-const WALL_USE_COST = { left: 0, right: 0, entrance: 3, 'side-end': -1.5 };
+const WALL_USE_COST = { left: 0, right: 0, entrance: 3, 'entrance-left': 3, 'side-end': -1.5 };
 
-// The modern room frames works in slim black mouldings with a wide white
-// mount, so a framed work takes more wall there. Set before hanging.
-let modernFrames = false;
-export const MODERN_FRAME = 0.022;                     // moulding, each side
-export function setFrameStyle(style) { modernFrames = style === 'modern'; }
-export const mountWidth = (w) => (modernFrames && w.framed
-  ? Math.min(0.12, 0.03 + (0.13 * Math.min(w.width_cm, w.height_cm)) / 100) : 0);
-const border = (w) => (w.framed ? 2 * ((modernFrames ? MODERN_FRAME : FRAME_WIDTH) + mountWidth(w)) : 0);
+const border = (w) => (w.framed ? 2 * FRAME_WIDTH : 0);
 export const outerWidth = (w) => w.width_cm / 100 + border(w);
 export const outerHeight = (w) => w.height_cm / 100 + border(w);
 
