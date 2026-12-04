@@ -630,7 +630,7 @@ other galleries later.
   size is right for things on the same wall as the measured object).
 - Possible later: the simple live camera view; offering it in public shows.
 
-### The modern room (approved 4 December 2026, on `premium`, not merged)
+### The modern room (approved and merged 4 December 2026)
 - Built to docs/MODERN-ROOM.md and the agreed sample
   (reference/modern-room-agreed-sample.png). Used when a private view's
   room style is Modern; the classic room is unchanged.
@@ -659,8 +659,8 @@ other galleries later.
   account the owner must approve); a set-up guide for a new company's
   staff; ArtCMS when the owner returns with its project address and
   publishable key. Also left: the logo on the entrance wall in the room.
-- Waiting on `premium`: the room style choice and the modern room, to
-  merge when the owner says "merge".
+- Nothing is waiting on `premium`; the room style choice and the modern
+  room were merged to `main` on 4 December 2026 (owner pushes).
 - Done 2 December 2026: code uploaded to the private GitHub repository
   Artiscope/private-gallery-views (branch main).
 - Done 2 December 2026: live on Vercel at
