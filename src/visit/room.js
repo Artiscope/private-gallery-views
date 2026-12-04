@@ -105,8 +105,16 @@ export function renderRoomUi({ gallery, viewing, viewing: { token } }, base) {
 
     <section class="work-panel" data-show-in="work" aria-label="About this work">
       <div class="work-panel__body" aria-live="polite"></div>
+      <div class="works-picker" hidden>
+        <div class="works-picker__top">
+          <h2 class="works-picker__title" tabindex="-1">All works</h2>
+          <button class="text-link" type="button" data-act="all-close">Back to this work</button>
+        </div>
+        <ul class="works-picker__list"></ul>
+      </div>
       <nav class="work-panel__nav" aria-label="Tour">
         <button class="text-link" type="button" data-act="previous">Previous</button>
+        <button class="text-link" type="button" data-act="all" aria-expanded="false">All works</button>
         <button class="text-link" type="button" data-act="next">Next</button>
       </nav>
     </section>
@@ -194,7 +202,49 @@ export function attachTourUi(root, data) {
       if (visiting === index) viewer.returnToGallery(); else viewer.seeAtHome(index);
     }
     if (act === 'reload') location.reload();
+    if (act === 'all') openPicker(true);
+    if (act === 'all-close') openPicker(false);
+    const go = e.target.closest('[data-go]');
+    if (go) {
+      const i = Number(go.dataset.go);
+      const from = viewer.state.index;
+      openPicker(false);
+      if (i !== from) {
+        // Walk the way round that is shorter in the tour: forward
+        // (clockwise) or back.
+        const ahead = (i - from + works.length) % works.length;
+        viewer.goTo(i, ahead <= works.length / 2 ? -1 : 1);
+      }
+    }
   };
+
+  // "All works": every work in the room, to go straight to one rather than
+  // stepping through them (owner's request, 4 December 2026).
+  const picker = ui.querySelector('.works-picker');
+  const pickerList = picker.querySelector('.works-picker__list');
+  const nav = ui.querySelector('.work-panel__nav');
+  function openPicker(open) {
+    if (open) {
+      const here = viewer.state.index;
+      pickerList.innerHTML = works.map((w, i) => `
+        <li><button class="works-picker__item" type="button" data-go="${i}" ${i === here ? 'aria-current="true"' : ''}>
+          <img class="works-picker__thumb" src="${esc(w.images.thumb)}" alt="" loading="lazy">
+          <span class="works-picker__words">
+            <span class="works-picker__name">${esc(w.title)}</span>
+            <span class="works-picker__artist">${esc(w.artist)}${i === here ? ', you are here' : ''}</span>
+          </span>
+        </button></li>`).join('');
+    }
+    picker.hidden = !open;
+    body.hidden = open;
+    nav.hidden = open;
+    ui.querySelector('[data-act="all"]').setAttribute('aria-expanded', String(open));
+    if (open) {
+      picker.querySelector('.works-picker__title').focus({ preventScroll: true });
+      pickerList.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    } else ui.querySelector('[data-act="all"]').focus({ preventScroll: true });
+    document.dispatchEvent(new Event('panel-resized'));
+  }
   ui.addEventListener('click', onClick);
 
   const onKey = (e) => {
@@ -202,6 +252,7 @@ export function attachTourUi(root, data) {
     const { mode } = viewer.state;
     if (e.key === 'ArrowRight') { e.preventDefault(); if (mode === 'entrance') viewer.beginTour(); else viewer.next(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); if (mode !== 'entrance') viewer.previous(); }
+    if (e.key === 'Escape' && !picker.hidden) { openPicker(false); return; }
     if (e.key === 'Escape' && (mode === 'work' || mode === 'closer')) viewer.stepBack();
   };
   document.addEventListener('keydown', onKey);
@@ -242,6 +293,7 @@ export function attachTourUi(root, data) {
     // The card eases away as you set off and eases back in over the last half
     // second of the walk, settled the moment you stop.
     ui.classList.toggle('room-ui--walking', s.mode === 'walking' && !s.arriving);
+    if (s.mode !== 'work' && !picker.hidden) { picker.hidden = true; body.hidden = false; nav.hidden = false; }
     // Time spent standing at (or close to) a work.
     standTimer.standAt((s.mode === 'work' || s.mode === 'closer') && s.index >= 0 ? works[s.index].id : null);
     const focusedAct = document.activeElement?.closest?.('.room-ui') ? document.activeElement.dataset.act : null;

@@ -938,6 +938,18 @@ other galleries later.
   (viewings.js acts, staff.css).
 - Checked at 1440 and 390, with "More" open and closed.
 
+### Clockwise turns and "All works" in the room (approved and merged 4 December 2026)
+- A big turn (over about 150 degrees) now goes the way the tour goes:
+  clockwise on "Next", the other way on "Previous". The half turn from the
+  last work on the right-hand wall to the living room sofa could swing
+  anticlockwise before (index.js walkTo `spin`, goTo).
+- The work card's bottom row reads "Previous", "All works", "Next". "All
+  works" lists every work (picture, title, artist, "you are here"); picking
+  one walks straight to it the shorter way round; "Back to this work" or
+  Escape closes the list (room.js openPicker, visit.css .works-picker).
+- Checked at 1440 and 390: the turn measured clockwise throughout; picking
+  work 13 from work 4 walked there.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
