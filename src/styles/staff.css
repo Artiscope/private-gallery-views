@@ -471,3 +471,10 @@ body:has(.night) { background: var(--night-black); }
 .staff :is(.field__input, .owner-input) { box-sizing: border-box; min-height: 48px; padding: 0 16px; font: 400 var(--t16)/1.5 var(--sans); border: 0; border-radius: var(--r-control); }
 .staff textarea:is(.field__input, .owner-input) { padding: 12px 16px; }
 .staff :is(.field__error, .owner-error) { display: block; font: 400 var(--t14)/1.5 var(--sans); margin-top: 8px; }
+
+/* The company's logo at the top of every member page (owner's request,
+   4 December 2026), on a cream tile so a dark logo reads on the black. The
+   company name shows instead when there is no logo. */
+.staff-logo { display: inline-flex; align-items: center; height: 48px; max-width: 12rem; padding: 8px 16px; border-radius: var(--r-control); background: var(--night-cream); }
+.staff-logo img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.staff-logo:focus-visible { outline: 2px solid var(--night-orange); outline-offset: 2px; }

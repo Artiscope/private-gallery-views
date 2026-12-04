@@ -844,6 +844,13 @@ other galleries later.
 - Checked in the demo at 1440 and 390. The feel of the walk is for the
   owner to judge by walking it.
 
+### Company logo at the top of member pages (approved and merged 4 December 2026)
+- The top of every member page shows the company's logo on a small cream
+  tile (staff/shell.js, .staff-logo), linking to My viewings; the company
+  name shows when there is no logo. The picture link is fetched once per
+  visit (staff/index.js).
+- Checked at 1440 and 390 with the test company.
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
