@@ -716,6 +716,15 @@ other galleries later.
 - Checked at 1440 and 390 wide: My viewings, Works library, Create, Your
   gallery, welcome, list, the room's work card.
 
+### Modern room questions answered (4 December 2026)
+- Far wall: takes the company's chosen wall colour; the other walls stay
+  white. A company with no colour chosen keeps an all-white room.
+- Living room behind "View in a room": unchanged for both room styles.
+- Concrete floor: keep the generated one; nothing downloaded.
+- "Your gallery" Colours line now reads "The walls and floor are set by
+  the room style you choose. You choose the main wall and the accent."
+- Checked at 1440 and 390 wide in the modern demo (deep green far wall).
+
 ## Next
 - Order agreed with the owner: emails to staff (needs an email service
   account the owner must approve); a set-up guide for a new company's
@@ -815,10 +824,3 @@ other galleries later.
 - Real privacy notice URL, and how long to keep activity (brief says
   [12 months, to confirm]); the clear-out waits for this.
 - Which address emails come from (for example viewings@yourgallery.com).
-- Modern room: should a company's wall colour be used (for example on
-  the far wall), or every wall stay white?
-- Modern room: restyle the living room behind "View in a room" to match?
-- Modern room: keep the generated concrete, or download a photographed one?
-- "Your gallery" page says "The white walls and oak floor stay"; not true
-  for the modern room. Proposed: "The walls and floor are set by the room
-  style you choose".

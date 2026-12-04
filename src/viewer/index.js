@@ -143,7 +143,7 @@ export async function createViewer({ container, gallery, works, title, roomStyle
   const hang = autoHang(works);
 
   const textures = { ...(await loadSurfaceTextures(renderer)), ...(modern ? await loadConcrete(renderer) : {}) };
-  const roomGroup = buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, textures });
+  const roomGroup = buildRoom({ colours, featureWallColour: gallery.feature_wall_colour || colours.featureWall, chosenWallColour: gallery.feature_wall_colour || null, textures });
   const benchGroup = modern ? buildPlinth() : buildBench(colours);
   const livingGroup = buildLivingRoom();
   scene.add(roomGroup, benchGroup, livingGroup);
